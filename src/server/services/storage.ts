@@ -87,7 +87,7 @@ export function ensureMediaBucket() {
   return ready;
 }
 
-export async function presignMediaUpload(objectKey: string, mimeType: string, byteSize: number) {
+export async function presignMediaUpload(objectKey: string, mimeType: string) {
   await ensureMediaBucket();
   return getSignedUrl(
     browserS3(),
@@ -95,7 +95,6 @@ export async function presignMediaUpload(objectKey: string, mimeType: string, by
       Bucket: env().S3_BUCKET,
       Key: objectKey,
       ContentType: mimeType,
-      ContentLength: byteSize,
     }),
     { expiresIn: 10 * 60 },
   );

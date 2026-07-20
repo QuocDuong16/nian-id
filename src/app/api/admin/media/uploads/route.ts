@@ -41,6 +41,13 @@ function isCompatible(declared: string, detected: string) {
   );
 }
 
+function storageUnavailableMessage(error: unknown) {
+  if (error instanceof Error && error.name === "SignatureDoesNotMatch") {
+    return "Storage credentials do not match. Restart the app and storage with the same credential source.";
+  }
+  return "Object storage is temporarily unavailable. Please try again in a moment.";
+}
+
 export async function POST(request: Request) {
   try {
     await requireAdmin();
@@ -70,11 +77,7 @@ export async function POST(request: Request) {
     .returning({ id: mediaAssets.id });
   if (!asset) return NextResponse.json({ error: "Could not reserve media" }, { status: 500 });
   try {
-    const uploadUrl = await presignMediaUpload(
-      objectKey,
-      parsed.data.mimeType,
-      parsed.data.byteSize,
-    );
+    const uploadUrl = await presignMediaUpload(objectKey, parsed.data.mimeType);
     return NextResponse.json({
       assetId: asset.id,
       uploadUrl,
@@ -82,10 +85,8 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     await db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Storage unavailable" },
-      { status: 503 },
-    );
+    console.error("[media-upload] Could not prepare object storage", error);
+    return NextResponse.json({ error: storageUnavailableMessage(error) }, { status: 503 });
   }
 }
 

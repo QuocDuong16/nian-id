@@ -64,8 +64,9 @@ PostgreSQL quản lý profile, bản dịch VI/EN, About và stats, project/case
 
 - Admin dùng GitHub OAuth và **numeric GitHub ID allowlist**; mọi Server Action/API admin đều kiểm tra lại session.
 - Contact form dùng Zod validation, signed dwell token, same-origin check, honeypot, spam score, giới hạn 5 lần/15 phút và 20 lần/ngày. IP không được lưu thô; chỉ HMAC hash được giữ.
-- Upload cho phép danh sách MIME hẹp, giới hạn 12 MB ảnh / 35 MB audio, presigned URL 10 phút, rồi HEAD + kiểm tra magic bytes trước khi asset thành `ready`. SVG không được phép.
+- Upload cho phép danh sách MIME hẹp, giới hạn 12 MB ảnh / 35 MB audio, presigned URL 10 phút, rồi HEAD + kiểm tra kích thước và magic bytes trước khi asset thành `ready`. `content-length` không nằm trong chữ ký vì reverse proxy có thể đổi cách truyền body; kích thước thực vẫn được xác minh trước khi publish. SVG không được phép.
 - `S3_ENDPOINT` là địa chỉ nội bộ cho app; `S3_BROWSER_ENDPOINT` là HTTPS endpoint mà browser truy cập. Việc tách hai biến tránh phát presigned URL chứa hostname nội bộ của Compose.
+- Với stack RustFS đi kèm, `RUSTFS_ACCESS_KEY` và `RUSTFS_SECRET_KEY` là nguồn credential duy nhất cho cả storage lẫn app. Chỉ khai báo `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` khi dùng nhà cung cấp S3 bên ngoài.
 - Nội dung Markdown không render raw HTML. Security headers, `robots.txt`, canonical/hreflang, JSON-LD và sitemap được cấu hình sẵn.
 
 ## Ephemeris
