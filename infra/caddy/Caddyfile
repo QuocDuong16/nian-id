@@ -1,21 +1,18 @@
 {
   auto_https off
-  servers {
-    trusted_proxies static private_ranges
-  }
 }
 
-{$APP_DOMAIN} {
+http://{$APP_DOMAIN} {
   encode zstd gzip
   reverse_proxy app:3000
 }
 
-{$STORAGE_DOMAIN} {
+http://{$STORAGE_DOMAIN} {
   encode zstd gzip
   reverse_proxy storage:9000
 }
 
-{$ANALYTICS_DOMAIN} {
+http://{$ANALYTICS_DOMAIN} {
   encode zstd gzip
   reverse_proxy umami:3000
 }
