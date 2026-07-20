@@ -1,0 +1,114 @@
+name: nian-id
+
+services:
+  postgres:
+    image: postgres:18.3-alpine
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      POSTGRES_DB: nian_id
+      POSTGRES_USER: nian_id
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nian_id -d nian_id"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  storage:
+    image: rustfs/rustfs:1.0.0-beta.2
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.production}
+    command: ["/data"]
+    volumes:
+      - storage-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: operations
+    env_file: ${ENV_FILE:-.env.production}
+    command: ["bun", "src/db/migrate.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: production
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.production}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      storage:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  umami:
+    image: ghcr.io/umami-software/umami:3.2.0
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.production}
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DB_PASSWORD}@postgres:5432/umami
+      APP_SECRET: ${UMAMI_APP_SECRET}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000/api/heartbeat >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+
+  ephemeris:
+    profiles: ["ops"]
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      target: operations
+    env_file: ${ENV_FILE:-.env.production}
+    command: ["bun", "scripts/sync-ephemeris.ts"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    env_file: ${ENV_FILE:-.env.production}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+      umami:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  storage-data:
+  caddy-data:
+  caddy-config:

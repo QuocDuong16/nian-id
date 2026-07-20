@@ -1,0 +1,9 @@
+.git
+.env
+.env.*
+.next
+node_modules
+backups
+playwright-report
+test-results
+nasa_solar_system_babylon.html

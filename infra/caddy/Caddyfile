@@ -1,0 +1,14 @@
+{$APP_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy app:3000
+}
+
+{$STORAGE_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy storage:9000
+}
+
+{$ANALYTICS_DOMAIN} {
+  encode zstd gzip
+  reverse_proxy umami:3000
+}

@@ -1,0 +1,11 @@
+.env
+.env.local
+.env.*.local
+.next/
+node_modules/
+coverage/
+playwright-report/
+test-results/
+backups/
+*.tsbuildinfo
+
