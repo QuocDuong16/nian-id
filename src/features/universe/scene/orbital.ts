@@ -5,6 +5,9 @@ import type { Vector3Tuple } from "@/features/universe/ephemeris/interpolate";
 const DEG = Math.PI / 180;
 const DAY_MS = 86_400_000;
 
+export const MIN_PORTFOLIO_DIRECT_INTENSITY = 0.18;
+export const MAX_PORTFOLIO_DIRECT_INTENSITY = 3.2;
+
 function mod360(value: number) {
   return ((value % 360) + 360) % 360;
 }
@@ -77,10 +80,26 @@ export function displayDistance(au: number) {
 }
 
 export function presentationPosition(vector: Vector3Tuple): Vector3Tuple {
-  const length = Math.hypot(...vector);
+  const length = physicalDistanceAu(vector);
   if (length < 1e-8) return [0, 0, 0];
   const scale = displayDistance(length) / length;
   return [vector[0] * scale, vector[1] * scale, vector[2] * scale];
+}
+
+export function physicalDistanceAu(vector: Vector3Tuple) {
+  return Math.hypot(...vector);
+}
+
+export function relativeSolarIrradiance(distanceAu: number) {
+  if (!Number.isFinite(distanceAu) || distanceAu <= 0) return 0;
+  return 1 / (distanceAu * distanceAu);
+}
+
+export function portfolioDirectIntensity(distanceAu: number) {
+  return Math.min(
+    MAX_PORTFOLIO_DIRECT_INTENSITY,
+    Math.max(MIN_PORTFOLIO_DIRECT_INTENSITY, relativeSolarIrradiance(distanceAu)),
+  );
 }
 
 export function presentationRadius(radiusKm: number, bodyKey: BodyKey) {

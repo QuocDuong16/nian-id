@@ -3,10 +3,13 @@ import { Engine } from "@babylonjs/core/Engines/engine";
 import { PointerEventTypes } from "@babylonjs/core/Events/pointerEvents";
 import { GlowLayer } from "@babylonjs/core/Layers/glowLayer";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { Light } from "@babylonjs/core/Lights/light";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
+import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Scalar } from "@babylonjs/core/Maths/math.scalar";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { FresnelParameters } from "@babylonjs/core/Materials/fresnelParameters";
 import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
@@ -18,6 +21,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem";
 import { PointsCloudSystem } from "@babylonjs/core/Particles/pointsCloudSystem";
+import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline";
 import { Scene } from "@babylonjs/core/scene";
 import type { CloudPoint } from "@babylonjs/core/Particles/cloudPoint";
 import type { Nullable } from "@babylonjs/core/types";
@@ -28,9 +32,20 @@ import { bodies, type BodyDefinition } from "./bodies";
 import {
   approximatePosition,
   orbitGuide,
+  physicalDistanceAu,
+  portfolioDirectIntensity,
   presentationPosition,
   presentationRadius,
 } from "./orbital";
+import {
+  axialRotationAngle,
+  createRotationClock,
+  ROTATION_REFERENCE_EPOCH_MS,
+  setRotationClockMode,
+  type RotationMode,
+} from "./rotation";
+
+export type { RotationMode } from "./rotation";
 
 export type UniverseMode = "solar" | "galaxy";
 
@@ -41,8 +56,25 @@ export type UniverseController = {
   setOrbits: (visible: boolean) => void;
   setLabels: (visible: boolean) => void;
   setAsteroids: (visible: boolean) => void;
+  setRotationMode: (mode: RotationMode) => void;
   dispose: () => void;
 };
+
+type UniverseQuality = "low" | "high";
+
+type AtmosphereProfile = {
+  color: string;
+  alpha: number;
+  rimPower: number;
+};
+
+const ATMOSPHERE_PROFILES: Partial<Record<BodyKey, AtmosphereProfile>> = {
+  earth: { color: "#69b9ff", alpha: 0.42, rimPower: 3.2 },
+  venus: { color: "#f2c684", alpha: 0.32, rimPower: 2.8 },
+  neptune: { color: "#4e7dff", alpha: 0.38, rimPower: 3.4 },
+};
+
+const EARTH_CLOUD_ROTATION_DAYS = 0.96;
 
 type UniverseOptions = {
   canvas: HTMLCanvasElement;
@@ -83,12 +115,12 @@ function makeTexture(
   return texture;
 }
 
-function bodyTexture(scene: Scene, body: BodyDefinition) {
+function bodyTexture(scene: Scene, body: BodyDefinition, quality: UniverseQuality) {
   const random = randomGenerator(hashSeed(body.key));
   return makeTexture(
     scene,
     `texture-${body.key}`,
-    body.key === "sun" ? 1024 : 512,
+    body.key === "sun" ? (quality === "low" ? 512 : 1024) : quality === "low" ? 256 : 512,
     (context, size) => {
       const gradient = context.createLinearGradient(0, 0, 0, size);
       if (body.key === "earth") {
@@ -149,12 +181,87 @@ function bodyTexture(scene: Scene, body: BodyDefinition) {
   );
 }
 
-function bodyMaterial(scene: Scene, body: BodyDefinition) {
+function bodyNormalTexture(scene: Scene, body: BodyDefinition, quality: UniverseQuality) {
+  const random = randomGenerator(hashSeed(`${body.key}-normal`));
+  return makeTexture(
+    scene,
+    `normal-${body.key}`,
+    quality === "low" ? 128 : 256,
+    (context, size) => {
+      context.fillStyle = "rgb(128, 128, 255)";
+      context.fillRect(0, 0, size, size);
+      context.globalAlpha = 0.38;
+
+      if (["jupiter", "saturn", "uranus", "neptune", "venus"].includes(body.key)) {
+        for (let band = 0; band < 48; band += 1) {
+          const y = random() * size;
+          const green = 118 + Math.round(random() * 22);
+          context.strokeStyle = `rgb(128, ${green}, 252)`;
+          context.lineWidth = 0.5 + random() * 2.5;
+          context.beginPath();
+          context.moveTo(0, y);
+          context.bezierCurveTo(size * 0.3, y - 3, size * 0.7, y + 4, size, y);
+          context.stroke();
+        }
+      } else {
+        const features = quality === "low" ? 280 : 520;
+        for (let feature = 0; feature < features; feature += 1) {
+          const red = 116 + Math.round(random() * 24);
+          const green = 116 + Math.round(random() * 24);
+          context.fillStyle = `rgb(${red}, ${green}, 250)`;
+          context.beginPath();
+          context.arc(random() * size, random() * size, 0.5 + random() * 2.2, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+      context.globalAlpha = 1;
+    },
+  );
+}
+
+function cloudTexture(scene: Scene, quality: UniverseQuality) {
+  const random = randomGenerator(hashSeed("earth-clouds"));
+  const texture = makeTexture(
+    scene,
+    "texture-earth-clouds",
+    quality === "low" ? 256 : 512,
+    (context, size) => {
+      context.clearRect(0, 0, size, size);
+      const cloudCount = quality === "low" ? 90 : 180;
+      for (let cloud = 0; cloud < cloudCount; cloud += 1) {
+        const alpha = 0.08 + random() * 0.2;
+        context.fillStyle = `rgba(245, 250, 255, ${alpha})`;
+        context.beginPath();
+        context.ellipse(
+          random() * size,
+          random() * size,
+          8 + random() * 34,
+          2 + random() * 9,
+          (random() - 0.5) * 0.45,
+          0,
+          Math.PI * 2,
+        );
+        context.fill();
+      }
+    },
+  );
+  texture.hasAlpha = true;
+  return texture;
+}
+
+function bodyMaterial(scene: Scene, body: BodyDefinition, quality: UniverseQuality) {
   const material = new PBRMaterial(`material-${body.key}`, scene);
-  material.albedoTexture = bodyTexture(scene, body);
-  material.roughness = body.key === "earth" ? 0.62 : 0.9;
+  material.albedoTexture = bodyTexture(scene, body, quality);
+  const isGasOrIce = ["jupiter", "saturn", "uranus", "neptune"].includes(body.key);
+  material.roughness = body.key === "earth" ? 0.58 : isGasOrIce ? 0.7 : 0.86;
   material.metallic = 0;
-  material.specularIntensity = body.key === "earth" ? 0.75 : 0.35;
+  material.specularIntensity = body.key === "earth" ? 0.68 : isGasOrIce ? 0.46 : 0.32;
+  material.directIntensity = 1;
+  if (body.key !== "sun") {
+    material.bumpTexture = bodyNormalTexture(scene, body, quality);
+    material.bumpTexture.gammaSpace = false;
+    material.bumpTexture.level = body.key === "earth" ? 0.34 : isGasOrIce ? 0.18 : 0.42;
+  }
   if (body.key === "sun") {
     material.emissiveTexture = material.albedoTexture;
     material.emissiveColor = new Color3(1, 0.63, 0.2);
@@ -192,7 +299,8 @@ function vector3(tuple: Vector3Tuple) {
 }
 
 export async function createUniverse(options: UniverseOptions): Promise<UniverseController> {
-  const quality = window.innerWidth < 720 || navigator.hardwareConcurrency <= 4 ? "low" : "high";
+  const quality: UniverseQuality =
+    window.innerWidth < 720 || navigator.hardwareConcurrency <= 4 ? "low" : "high";
   const engine = new Engine(options.canvas, true, {
     antialias: true,
     stencil: true,
@@ -204,8 +312,8 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   );
 
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.005, 0.009, 0.022, 1);
-  scene.ambientColor = new Color3(0.03, 0.04, 0.08);
+  scene.clearColor = new Color4(0, 0, 0, 1);
+  scene.ambientColor = new Color3(0.015, 0.02, 0.035);
   scene.imageProcessingConfiguration.toneMappingEnabled = true;
   scene.imageProcessingConfiguration.exposure = 1.18;
   scene.imageProcessingConfiguration.contrast = 1.12;
@@ -232,21 +340,39 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   sunLight.intensity = 2.2;
   sunLight.diffuse = new Color3(1, 0.82, 0.55);
   sunLight.specular = new Color3(1, 0.9, 0.7);
-  sunLight.range = 700;
+  sunLight.falloffType = Light.FALLOFF_STANDARD;
+  sunLight.range = 10_000;
+  sunLight.shadowMinZ = 0.1;
+  sunLight.shadowMaxZ = 320;
 
   const fillLight = new HemisphericLight("space-fill", new Vector3(0, 1, 0), scene);
-  fillLight.intensity = 0.08;
+  fillLight.intensity = 0.045;
   fillLight.diffuse = new Color3(0.25, 0.35, 0.6);
   fillLight.groundColor = new Color3(0.02, 0.02, 0.04);
 
-  const glow = new GlowLayer("glow", scene, { blurKernelSize: quality === "low" ? 32 : 48 });
-  glow.intensity = 0.72;
+  const glow = new GlowLayer("glow", scene, { blurKernelSize: quality === "low" ? 24 : 56 });
+  glow.intensity = quality === "low" ? 0.64 : 0.82;
+  if (quality === "high") {
+    const pipeline = new DefaultRenderingPipeline("universe-pipeline", true, scene, [camera]);
+    pipeline.bloomEnabled = true;
+    pipeline.bloomThreshold = 0.78;
+    pipeline.bloomWeight = 0.24;
+    pipeline.bloomKernel = 48;
+    pipeline.bloomScale = 0.5;
+    pipeline.fxaaEnabled = false;
+    pipeline.samples = 1;
+  }
   const solarRoot = new TransformNode("solar-root", scene);
   const galaxyRoot = new TransformNode("galaxy-root", scene);
   galaxyRoot.setEnabled(false);
 
   const meshes = new Map<BodyKey, Mesh>();
-  const ringAnchors = new Map<BodyKey, TransformNode>();
+  const orbitAnchors = new Map<BodyKey, TransformNode>();
+  const spinNodes = new Map<BodyKey, TransformNode>();
+  const bodyMaterials = new Map<BodyKey, PBRMaterial>();
+  const atmosphereMaterials = new Map<BodyKey, { material: StandardMaterial; baseColor: Color3 }>();
+  const ringMeshes = new Map<BodyKey, Mesh>();
+  let earthCloudSpinNode: TransformNode | null = null;
   const movingRingTextures: Array<{ texture: DynamicTexture; speed: number }> = [];
   const labelElements = new Map<BodyKey, HTMLDivElement>();
   const orbitLines: Mesh[] = [];
@@ -257,10 +383,23 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   let targetCameraTarget: Vector3 | null = null;
   let targetAlpha: number | null = null;
   let targetBeta: number | null = null;
+  let rotationClock = createRotationClock(Date.now());
 
   options.labelsRoot.replaceChildren();
 
   for (const body of bodies) {
+    const orbitAnchor = new TransformNode(`${body.key}-orbit-anchor`, scene);
+    orbitAnchor.parent = solarRoot;
+    orbitAnchors.set(body.key, orbitAnchor);
+
+    const tiltNode = new TransformNode(`${body.key}-tilt`, scene);
+    tiltNode.parent = orbitAnchor;
+    tiltNode.rotation.z = (body.tiltDegrees * Math.PI) / 180;
+
+    const spinNode = new TransformNode(`${body.key}-spin`, scene);
+    spinNode.parent = tiltNode;
+    spinNodes.set(body.key, spinNode);
+
     const mesh = CreateSphere(
       body.nameEn,
       {
@@ -269,13 +408,14 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       },
       scene,
     );
-    mesh.parent = solarRoot;
+    mesh.parent = spinNode;
     mesh.scaling.setAll(presentationRadius(body.radiusKm, body.key));
-    mesh.rotation.z = (body.tiltDegrees * Math.PI) / 180;
-    mesh.material = bodyMaterial(scene, body);
+    const material = bodyMaterial(scene, body, quality);
+    mesh.material = material;
     mesh.metadata = { bodyKey: body.key };
     mesh.isPickable = true;
     meshes.set(body.key, mesh);
+    bodyMaterials.set(body.key, material);
     if (body.key === "sun") glow.addIncludedOnlyMesh(mesh);
 
     const label = document.createElement("div");
@@ -284,31 +424,68 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     options.labelsRoot.appendChild(label);
     labelElements.set(body.key, label);
 
-    if (body.key === "earth" || body.key === "venus" || body.key === "neptune") {
+    const atmosphereProfile = ATMOSPHERE_PROFILES[body.key];
+    if (atmosphereProfile) {
       const atmosphere = CreateSphere(
         `${body.key}-atmosphere`,
         {
           diameter: 2.08,
-          segments: quality === "low" ? 20 : 32,
+          segments: quality === "low" ? 20 : 40,
         },
         scene,
       );
-      atmosphere.parent = mesh;
+      atmosphere.parent = tiltNode;
+      atmosphere.scaling.setAll(presentationRadius(body.radiusKm, body.key));
       const atmosphereMaterial = new StandardMaterial(`${body.key}-atmosphere-material`, scene);
-      atmosphereMaterial.emissiveColor = Color3.FromHexString(body.color);
-      atmosphereMaterial.alpha = 0.06;
+      const atmosphereColor = Color3.FromHexString(atmosphereProfile.color);
+      atmosphereMaterial.diffuseColor.copyFrom(atmosphereColor);
+      atmosphereMaterial.specularColor = Color3.Black();
+      atmosphereMaterial.alpha = atmosphereProfile.alpha;
+      atmosphereMaterial.opacityFresnelParameters = new FresnelParameters({
+        leftColor: Color3.White(),
+        rightColor: Color3.Black(),
+        bias: 0.015,
+        power: atmosphereProfile.rimPower,
+      });
       atmosphereMaterial.backFaceCulling = false;
-      atmosphereMaterial.disableLighting = true;
+      atmosphereMaterial.disableLighting = false;
+      atmosphereMaterial.maxSimultaneousLights = 1;
+      atmosphereMaterial.needDepthPrePass = true;
       atmosphere.material = atmosphereMaterial;
       atmosphere.isPickable = false;
+      fillLight.excludedMeshes.push(atmosphere);
+      atmosphereMaterials.set(body.key, {
+        material: atmosphereMaterial,
+        baseColor: atmosphereColor,
+      });
+    }
+
+    if (body.key === "earth") {
+      earthCloudSpinNode = new TransformNode("earth-cloud-spin", scene);
+      earthCloudSpinNode.parent = tiltNode;
+      const clouds = CreateSphere(
+        "earth-clouds",
+        {
+          diameter: 2.035,
+          segments: quality === "low" ? 22 : 44,
+        },
+        scene,
+      );
+      clouds.parent = earthCloudSpinNode;
+      clouds.scaling.setAll(presentationRadius(body.radiusKm, body.key));
+      const cloudMaterial = new StandardMaterial("earth-cloud-material", scene);
+      cloudMaterial.diffuseTexture = cloudTexture(scene, quality);
+      cloudMaterial.useAlphaFromDiffuseTexture = true;
+      cloudMaterial.diffuseColor = new Color3(0.92, 0.97, 1);
+      cloudMaterial.specularColor = new Color3(0.2, 0.25, 0.3);
+      cloudMaterial.specularPower = 64;
+      cloudMaterial.alpha = 0.72;
+      cloudMaterial.needDepthPrePass = true;
+      clouds.material = cloudMaterial;
+      clouds.isPickable = false;
     }
 
     if (body.key === "saturn" || body.key === "uranus") {
-      const ringAnchor = new TransformNode(`${body.key}-rings-anchor`, scene);
-      ringAnchor.parent = solarRoot;
-      ringAnchor.rotation.z = (body.tiltDegrees * Math.PI) / 180;
-      ringAnchors.set(body.key, ringAnchor);
-
       const ring = CreateTorus(
         `${body.key}-rings`,
         {
@@ -318,12 +495,13 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         },
         scene,
       );
-      ring.parent = ringAnchor;
+      ring.parent = tiltNode;
       ring.scaling.setAll(presentationRadius(body.radiusKm, body.key));
       ring.rotation.x = Math.PI / 2;
       const ringMaterial = new StandardMaterial(`${body.key}-rings-material`, scene);
       ringMaterial.diffuseColor = Color3.FromHexString(body.color).scale(0.8);
-      ringMaterial.emissiveColor = Color3.FromHexString(body.color).scale(0.16);
+      ringMaterial.emissiveColor = Color3.FromHexString(body.color).scale(0.025);
+      ringMaterial.specularColor = Color3.FromHexString(body.color).scale(0.18);
       ringMaterial.alpha = body.key === "saturn" ? 0.62 : 0.34;
       const movingTexture = ringTexture(scene, body);
       ringMaterial.diffuseTexture = movingTexture;
@@ -333,6 +511,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       });
       ring.material = ringMaterial;
       ring.isPickable = false;
+      ringMeshes.set(body.key, ring);
     }
 
     if (body.elements) {
@@ -350,6 +529,32 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
 
   const sun = meshes.get("sun");
   if (sun) {
+    const corona = CreateSphere(
+      "sun-corona",
+      {
+        diameter: 2.34,
+        segments: quality === "low" ? 28 : 56,
+      },
+      scene,
+    );
+    corona.parent = spinNodes.get("sun") ?? null;
+    corona.scaling.setAll(presentationRadius(695700, "sun"));
+    const coronaMaterial = new StandardMaterial("sun-corona-material", scene);
+    coronaMaterial.emissiveColor = new Color3(1, 0.42, 0.08);
+    coronaMaterial.alpha = quality === "low" ? 0.08 : 0.12;
+    coronaMaterial.opacityFresnelParameters = new FresnelParameters({
+      leftColor: Color3.White(),
+      rightColor: Color3.Black(),
+      bias: 0.04,
+      power: 2.2,
+    });
+    coronaMaterial.disableLighting = true;
+    coronaMaterial.backFaceCulling = false;
+    coronaMaterial.needDepthPrePass = true;
+    corona.material = coronaMaterial;
+    corona.isPickable = false;
+    glow.addIncludedOnlyMesh(corona);
+
     const particleTexture = makeTexture(scene, "particle-glow", 64, (context, size) => {
       const gradient = context.createRadialGradient(
         size / 2,
@@ -383,6 +588,44 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     particles.minEmitPower = 0.08;
     particles.maxEmitPower = 0.45;
     particles.start();
+  }
+
+  let shadowGenerator: ShadowGenerator | null = null;
+  let selectedShadowCaster: Mesh | null = null;
+  const persistentShadowCasters = new Set<Mesh>();
+  if (quality === "high") {
+    shadowGenerator = new ShadowGenerator(1024, sunLight);
+    shadowGenerator.usePercentageCloserFiltering = true;
+    shadowGenerator.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
+    shadowGenerator.bias = 0.001;
+    shadowGenerator.normalBias = 0.018;
+    shadowGenerator.transparencyShadow = true;
+    shadowGenerator.enableSoftTransparentShadow = true;
+
+    for (const receiver of meshes.values()) receiver.receiveShadows = true;
+    for (const receiver of ringMeshes.values()) receiver.receiveShadows = true;
+
+    const moonCaster = meshes.get("moon");
+    const saturnCaster = meshes.get("saturn");
+    const saturnRingCaster = ringMeshes.get("saturn");
+    for (const caster of [moonCaster, saturnCaster, saturnRingCaster]) {
+      if (!caster) continue;
+      persistentShadowCasters.add(caster);
+      shadowGenerator.addShadowCaster(caster, false);
+    }
+  }
+
+  function setSelectedShadowBody(bodyKey: BodyKey | null) {
+    if (!shadowGenerator) return;
+    if (selectedShadowCaster && !persistentShadowCasters.has(selectedShadowCaster)) {
+      shadowGenerator.removeShadowCaster(selectedShadowCaster, false);
+    }
+    selectedShadowCaster = null;
+    if (!bodyKey || bodyKey === "sun" || bodyKey === "solar-system-marker") return;
+    const mesh = meshes.get(bodyKey);
+    if (!mesh || persistentShadowCasters.has(mesh)) return;
+    shadowGenerator.addShadowCaster(mesh, false);
+    selectedShadowCaster = mesh;
   }
 
   const random = randomGenerator(20260720);
@@ -488,31 +731,59 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   options.labelsRoot.appendChild(markerLabel);
   labelElements.set("solar-system-marker", markerLabel);
 
+  function updateBodyDirectLight(bodyKey: BodyKey, distanceAu: number) {
+    const directIntensity = portfolioDirectIntensity(distanceAu);
+    const material = bodyMaterials.get(bodyKey);
+    if (material && bodyKey !== "sun") material.directIntensity = directIntensity;
+
+    const atmosphere = atmosphereMaterials.get(bodyKey);
+    if (atmosphere) {
+      const atmosphereScale = Scalar.Clamp(Math.sqrt(directIntensity), 0.4, 1.4);
+      atmosphere.material.diffuseColor.copyFromFloats(
+        atmosphere.baseColor.r * atmosphereScale,
+        atmosphere.baseColor.g * atmosphereScale,
+        atmosphere.baseColor.b * atmosphereScale,
+      );
+    }
+  }
+
   function updatePositions(epochMs: number) {
     const live = interpolateBodies(options.samples, epochMs);
+    const heliocentricPositions = new Map<BodyKey, Vector3Tuple>();
     for (const body of bodies) {
-      const mesh = meshes.get(body.key);
-      if (!mesh || body.key === "moon") continue;
-      const raw = live.get(body.key) ?? approximatePosition(body.key, epochMs);
-      if (raw) mesh.position.copyFrom(vector3(presentationPosition(raw)));
-      else if (body.key === "ceres" || body.key === "pluto") {
+      if (body.key === "moon") continue;
+      let raw = live.get(body.key) ?? approximatePosition(body.key, epochMs);
+      if (!raw && (body.key === "ceres" || body.key === "pluto")) {
         const radius = body.key === "ceres" ? 2.77 : 39.48;
         const speed = body.key === "ceres" ? 1682 : 90400;
         const angle = epochMs / 86_400_000 / speed;
-        mesh.position.copyFrom(
-          vector3(presentationPosition([Math.cos(angle) * radius, 0, Math.sin(angle) * radius])),
-        );
+        raw = [Math.cos(angle) * radius, 0, Math.sin(angle) * radius];
       }
-      ringAnchors.get(body.key)?.position.copyFrom(mesh.position);
+      if (!raw) continue;
+      heliocentricPositions.set(body.key, raw);
+      const distanceAu = physicalDistanceAu(raw);
+      orbitAnchors.get(body.key)?.position.copyFrom(vector3(presentationPosition(raw)));
+      if (body.key !== "sun") updateBodyDirectLight(body.key, distanceAu);
     }
-    const moon = meshes.get("moon");
-    const earth = meshes.get("earth");
-    if (moon && earth) {
+
+    const moonAnchor = orbitAnchors.get("moon");
+    const earthAnchor = orbitAnchors.get("earth");
+    const earthHeliocentric = heliocentricPositions.get("earth");
+    if (moonAnchor && earthAnchor && earthHeliocentric) {
       const geocentric = live.get("moon");
       const direction = geocentric
         ? vector3(geocentric).normalize()
         : new Vector3(Math.cos(epochMs / 2_360_591_510), 0.08, Math.sin(epochMs / 2_360_591_510));
-      moon.position.copyFrom(earth.position.add(direction.scale(5.7)));
+      moonAnchor.position.copyFrom(earthAnchor.position);
+      moonAnchor.position.addInPlace(direction.scaleInPlace(5.7));
+      const moonHeliocentric: Vector3Tuple = geocentric
+        ? [
+            earthHeliocentric[0] + geocentric[0],
+            earthHeliocentric[1] + geocentric[1],
+            earthHeliocentric[2] + geocentric[2],
+          ]
+        : earthHeliocentric;
+      updateBodyDirectLight("moon", physicalDistanceAu(moonHeliocentric));
     }
   }
 
@@ -552,6 +823,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       bodyKey === "sun" ? 38 : bodyKey === "moon" ? 10 : Math.max(10, mesh.scaling.x * 4.5);
     targetAlpha = camera.alpha;
     targetBeta = Scalar.Clamp(camera.beta, 0.45, 1.35);
+    setSelectedShadowBody(bodyKey);
   }
 
   function resetCamera() {
@@ -559,6 +831,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     targetCameraRadius = mode === "solar" ? 195 : 310;
     targetAlpha = mode === "solar" ? -Math.PI / 2.5 : -Math.PI / 2.35;
     targetBeta = mode === "solar" ? Math.PI / 3.1 : 0.62;
+    setSelectedShadowBody(null);
   }
 
   function setMode(nextMode: UniverseMode) {
@@ -592,21 +865,27 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   let lastFrame = performance.now();
   const render = () => {
     const nowFrame = performance.now();
+    const nowUtcMs = Date.now();
     const deltaSeconds = Math.min(0.05, (nowFrame - lastFrame) / 1000);
     lastFrame = nowFrame;
-    updatePositions(Date.now());
+    updatePositions(nowUtcMs);
     for (const body of bodies) {
-      const mesh = meshes.get(body.key);
-      if (mesh && body.rotationDays !== 0) {
-        mesh.rotation.y +=
-          (Math.sign(body.rotationDays) * deltaSeconds * Math.PI * 2 * 0.06) /
-          Math.max(0.1, Math.abs(body.rotationDays) * 1.1);
-      }
+      const spinNode = spinNodes.get(body.key);
+      if (spinNode)
+        spinNode.rotation.y = axialRotationAngle(nowUtcMs, body.rotationDays, rotationClock);
     }
+    if (earthCloudSpinNode)
+      earthCloudSpinNode.rotation.y = axialRotationAngle(
+        nowUtcMs,
+        EARTH_CLOUD_ROTATION_DAYS,
+        rotationClock,
+      );
+    const visualElapsedSeconds = (nowUtcMs - ROTATION_REFERENCE_EPOCH_MS) / 1000;
     for (const ring of movingRingTextures) {
-      ring.texture.uOffset = (ring.texture.uOffset + deltaSeconds * ring.speed) % 1;
+      ring.texture.uOffset = (((visualElapsedSeconds * ring.speed) % 1) + 1) % 1;
     }
-    galaxyRoot.rotation.y += deltaSeconds * 0.004;
+    galaxyRoot.rotation.y =
+      (((visualElapsedSeconds * 0.004) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
     const cameraEase = 1 - Math.pow(0.001, deltaSeconds);
     if (targetCameraTarget)
       camera.target = Vector3.Lerp(camera.target, targetCameraTarget, cameraEase);
@@ -644,6 +923,9 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     },
     setAsteroids(visible) {
       asteroidMesh?.setEnabled(visible);
+    },
+    setRotationMode(nextRotationMode) {
+      rotationClock = setRotationClockMode(rotationClock, nextRotationMode, Date.now());
     },
     dispose() {
       window.removeEventListener("resize", resize);

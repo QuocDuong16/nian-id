@@ -7,7 +7,11 @@ import { Icon } from "@/components/icon";
 import type { BodyKey } from "@/db/schema";
 import type { PortfolioExperiencePayload } from "@/features/portfolio/types";
 import { AudioController } from "@/features/universe/audio/audio-controller";
-import type { UniverseController, UniverseMode } from "@/features/universe/scene/create-universe";
+import type {
+  RotationMode,
+  UniverseController,
+  UniverseMode,
+} from "@/features/universe/scene/create-universe";
 import BabylonCanvas from "@/features/universe/ui/babylon-canvas";
 
 const AboutModal = dynamic(() => import("./about-modal").then((module) => module.AboutModal), {
@@ -32,6 +36,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   const { locale } = payload;
   const controllerRef = useRef<UniverseController | null>(null);
   const audioRef = useRef<AudioController | null>(null);
+  const rotationModeRef = useRef<RotationMode>("realtime");
   const [sceneState, setSceneState] = useState<"loading" | "ready" | "error">("loading");
   const [selectedBody, setSelectedBody] = useState<BodyKey | null>(null);
   const [mode, setModeState] = useState<UniverseMode>("solar");
@@ -41,6 +46,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showAsteroids, setShowAsteroids] = useState(true);
+  const [rotationMode, setRotationModeState] = useState<RotationMode>("realtime");
   const [trackIndex, setTrackIndex] = useState(0);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [musicElapsed, setMusicElapsed] = useState(0);
@@ -79,8 +85,8 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           focus: "Trọng tâm",
           status: "Trạng thái",
           impact: "Điều tạo khác biệt",
-          live: "Vị trí trực tiếp · JPL Horizons · tỉ lệ trình bày",
-          approximate: "Chế độ gần đúng · đang chờ ephemeris mới",
+          live: "Vị trí trực tiếp · JPL Horizons · tỉ lệ trình bày · tự quay theo chu kỳ thực",
+          approximate: "Chế độ gần đúng · đang chờ ephemeris mới · tự quay theo chu kỳ thực",
           load: "Đang đưa những ý tưởng vào đúng quỹ đạo…",
           sceneError:
             "Thiết bị này chưa thể khởi tạo WebGL. Nội dung dự án vẫn hoạt động bình thường.",
@@ -91,6 +97,11 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           homeView: "Góc nhìn chính",
           labels: "Nhãn",
           dust: "Vành đai tiểu hành tinh",
+          rotationRealtime: "Tự quay · 1×",
+          rotationPresentation: "Trình diễn · 300×",
+          rotationBasis: "Tự quay theo chu kỳ thực, không phải hướng bề mặt IAU/SPICE chính xác",
+          enablePresentation: "Bật tốc độ tự quay trình diễn 300×",
+          enableRealtime: "Trở về tốc độ tự quay thời gian thực",
           liveScene: "Live scene",
           quietFrequencies: "Tần số yên tĩnh của Nian",
         }
@@ -112,8 +123,8 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           focus: "Focus",
           status: "Status",
           impact: "What moved the needle",
-          live: "Live positions · JPL Horizons · visual scale",
-          approximate: "Approximate mode · awaiting fresh ephemeris",
+          live: "Live positions · JPL Horizons · visual scale · rotation based on real period",
+          approximate: "Approximate mode · awaiting ephemeris · rotation based on real period",
           load: "Putting a few ideas into the right orbit…",
           sceneError: "This device could not start WebGL. Project content remains fully available.",
           reset: "Reset view",
@@ -123,6 +134,11 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           homeView: "Home view",
           labels: "Labels",
           dust: "Asteroid belt",
+          rotationRealtime: "Rotation · 1×",
+          rotationPresentation: "Presentation · 300×",
+          rotationBasis: "Rotation based on real period, not exact IAU/SPICE surface orientation",
+          enablePresentation: "Enable 300× presentation rotation",
+          enableRealtime: "Return to real-time rotation",
           liveScene: "Live scene",
           quietFrequencies: "Nian's quiet frequencies",
         };
@@ -134,6 +150,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
 
   const handleController = useCallback((controller: UniverseController | null) => {
     controllerRef.current = controller;
+    controller?.setRotationMode(rotationModeRef.current);
   }, []);
   const handleReady = useCallback(() => setSceneState("ready"), []);
   const handleError = useCallback(() => setSceneState("error"), []);
@@ -170,6 +187,14 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     showToast(
       next === "solar" ? copy.live : locale === "vi" ? "Góc nhìn Dải Ngân Hà" : "Milky Way view",
     );
+  }
+
+  function toggleRotationMode() {
+    const next: RotationMode = rotationMode === "realtime" ? "presentation" : "realtime";
+    rotationModeRef.current = next;
+    setRotationModeState(next);
+    controllerRef.current?.setRotationMode(next);
+    showToast(next === "presentation" ? copy.rotationPresentation : copy.rotationRealtime);
   }
 
   useEffect(() => {
@@ -211,6 +236,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       if (key === "h") resetCamera();
       else if (key === "g") setMode("galaxy");
       else if (key === "s") setMode("solar");
+      else if (key === "r") toggleRotationMode();
       else if (key === "o") {
         setShowOrbits((value) => {
           controllerRef.current?.setOrbits(!value);
@@ -587,8 +613,25 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
         </section>
       ) : null}
 
-      <div className="scene-caption">
-        {payload.ephemeris.status === "live" ? copy.live : copy.approximate}
+      <div className="scene-telemetry">
+        <span className="scene-caption">
+          {payload.ephemeris.status === "live" ? copy.live : copy.approximate}
+        </span>
+        <button
+          className={`rotation-speed ${rotationMode === "presentation" ? "presentation" : ""}`}
+          onClick={toggleRotationMode}
+          disabled={sceneState !== "ready"}
+          aria-pressed={rotationMode === "presentation"}
+          aria-label={
+            rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
+          }
+          title={copy.rotationBasis}
+        >
+          <i aria-hidden="true" />
+          <span aria-live="polite">
+            {rotationMode === "presentation" ? copy.rotationPresentation : copy.rotationRealtime}
+          </span>
+        </button>
       </div>
       <button
         className="chat-toggle"
