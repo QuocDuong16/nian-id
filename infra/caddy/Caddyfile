@@ -1,3 +1,10 @@
+{
+  auto_https off
+  servers {
+    trusted_proxies static private_ranges
+  }
+}
+
 {$APP_DOMAIN} {
   encode zstd gzip
   reverse_proxy app:3000
