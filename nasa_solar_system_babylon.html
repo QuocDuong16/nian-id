@@ -1,0 +1,1856 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#030711" />
+  <title>Nian — Interactive Portfolio in Orbit</title>
+  <script src="https://cdn.babylonjs.com/babylon.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #030711;
+      --glass: rgba(7, 13, 29, 0.68);
+      --glass-strong: rgba(8, 15, 34, 0.9);
+      --line: rgba(153, 190, 255, 0.18);
+      --line-strong: rgba(153, 190, 255, 0.36);
+      --text: #eef5ff;
+      --muted: #9cb0ca;
+      --cyan: #7ce7ff;
+      --blue: #6595ff;
+      --amber: #ffc768;
+      --danger: #ff7b90;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: var(--bg); }
+    body { font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--text); }
+    button, input, select { font: inherit; }
+
+    #renderCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      outline: none;
+      background: radial-gradient(circle at 50% 50%, #071021 0%, #02040a 70%);
+    }
+
+    #vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      background:
+        radial-gradient(circle at center, transparent 35%, rgba(0,0,0,.28) 78%, rgba(0,0,0,.72) 100%),
+        linear-gradient(to bottom, rgba(1,4,12,.28), transparent 20%, transparent 78%, rgba(1,4,12,.36));
+    }
+
+    .glass {
+      background: var(--glass);
+      border: 1px solid var(--line);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255,255,255,.04);
+      backdrop-filter: blur(18px) saturate(135%);
+      -webkit-backdrop-filter: blur(18px) saturate(135%);
+    }
+
+    #topbar {
+      position: fixed;
+      z-index: 10;
+      left: 18px;
+      right: 18px;
+      top: 16px;
+      min-height: 62px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px 10px 16px;
+    }
+
+    .brand { min-width: 245px; }
+    .brand h1 { margin: 0; font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-weight: 760; }
+    .brand p { margin: 5px 0 0; font-size: 11px; color: var(--muted); letter-spacing: .03em; }
+
+    .mode-switch {
+      display: flex;
+      gap: 5px;
+      padding: 4px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(0,0,0,.2);
+    }
+
+    .mode-switch button,
+    .icon-btn,
+    .object-btn,
+    .chip,
+    .action-btn {
+      color: var(--text);
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .mode-switch button {
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .mode-switch button:hover { color: var(--text); background: rgba(255,255,255,.05); }
+    .mode-switch button.active {
+      color: #03131c;
+      background: linear-gradient(135deg, #baf4ff, #6dd9ff);
+      box-shadow: 0 7px 24px rgba(89, 211, 255, .22);
+    }
+
+    .spacer { flex: 1; }
+
+    .icon-btn {
+      width: 39px;
+      height: 39px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      border-color: var(--line);
+      background: rgba(255,255,255,.035);
+      font-size: 16px;
+    }
+    .icon-btn:hover { border-color: var(--line-strong); background: rgba(255,255,255,.08); transform: translateY(-1px); }
+
+    #sidebar {
+      position: fixed;
+      z-index: 9;
+      left: 18px;
+      top: 92px;
+      bottom: 112px;
+      width: 250px;
+      border-radius: 20px;
+      padding: 13px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 3px 3px 10px;
+      color: var(--muted);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: .16em;
+      font-weight: 750;
+    }
+
+    #objectList { display: grid; gap: 6px; }
+    .object-btn {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 9px;
+      border-radius: 12px;
+      text-align: left;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .object-btn:hover { color: var(--text); background: rgba(255,255,255,.055); border-color: var(--line); }
+    .object-btn.active { color: var(--text); background: rgba(108, 202, 255, .11); border-color: rgba(108, 202, 255, .32); }
+    .object-dot {
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      box-shadow: inset -5px -4px 10px rgba(0,0,0,.4), 0 0 12px rgba(255,255,255,.08);
+    }
+    .object-btn strong { font-size: 12px; font-weight: 650; }
+    .object-btn small { font-size: 9px; color: #6f86a5; text-transform: uppercase; letter-spacing: .07em; }
+
+    #infoPanel {
+      position: fixed;
+      z-index: 9;
+      right: 18px;
+      top: 92px;
+      width: min(330px, calc(100vw - 36px));
+      border-radius: 20px;
+      padding: 18px;
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    #infoPanel.hidden { opacity: 0; transform: translateX(20px); pointer-events: none; }
+    #infoKicker { color: var(--cyan); text-transform: uppercase; letter-spacing: .15em; font-size: 10px; font-weight: 750; }
+    #infoTitle { margin: 6px 0 5px; font-size: 26px; letter-spacing: -.02em; }
+    #infoDesc { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .stats { margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .stat { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: rgba(255,255,255,.025); }
+    .stat span { display: block; color: #7690af; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
+    .stat b { display: block; margin-top: 4px; font-size: 12px; font-weight: 650; }
+    .distance-row { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); display:flex; justify-content:space-between; gap:12px; }
+    .distance-row b { color: var(--text); }
+
+    #controls {
+      position: fixed;
+      z-index: 10;
+      left: 286px;
+      right: 18px;
+      bottom: 16px;
+      min-height: 78px;
+      border-radius: 20px;
+      padding: 11px 13px;
+      display: grid;
+      grid-template-columns: auto minmax(220px, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .transport { display: flex; align-items: center; gap: 7px; }
+    .transport .icon-btn { width: 40px; height: 40px; }
+    .date-block { min-width: 160px; }
+    #simDate { font-size: 12px; font-weight: 650; }
+    #simSpeed { color: var(--cyan); font-size: 10px; margin-top: 4px; }
+
+    .timeline { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+    .timeline span { color: var(--muted); font-size: 10px; white-space: nowrap; }
+    input[type="range"] {
+      width: 100%; accent-color: #70dcff; cursor: pointer;
+    }
+
+    .toggles { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 7px 9px;
+      border-radius: 10px;
+      border-color: var(--line);
+      background: rgba(255,255,255,.025);
+      font-size: 10px;
+      color: var(--muted);
+    }
+    .chip:hover { border-color: var(--line-strong); color: var(--text); }
+    .chip.active { color: #dff9ff; border-color: rgba(100,220,255,.5); background: rgba(100,220,255,.1); }
+
+    #labels { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    .label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      white-space: nowrap;
+      font-size: 10px;
+      color: rgba(232,246,255,.86);
+      text-shadow: 0 1px 5px #000, 0 0 12px #000;
+      opacity: 0;
+      transition: opacity .15s ease;
+    }
+    .label::before {
+      content: "";
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      margin-right: 6px;
+      vertical-align: 1px;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    #toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      top: 92px;
+      transform: translate(-50%, -12px);
+      opacity: 0;
+      pointer-events: none;
+      padding: 10px 14px;
+      border-radius: 13px;
+      color: var(--text);
+      font-size: 11px;
+      transition: .25s ease;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at center, #071329 0%, #02040a 65%);
+      transition: opacity .6s ease, visibility .6s ease;
+    }
+    #loader.done { opacity: 0; visibility: hidden; }
+    .loader-card { width: min(420px, calc(100vw - 44px)); text-align: center; }
+    .orbit-loader { width: 88px; height: 88px; margin: 0 auto 20px; position: relative; }
+    .orbit-loader::before, .orbit-loader::after {
+      content: ""; position: absolute; border-radius: 50%; inset: 0; border: 1px solid rgba(117,216,255,.4); animation: spin 2s linear infinite;
+    }
+    .orbit-loader::after { inset: 17px; border-color: rgba(255,199,104,.55); animation-direction: reverse; animation-duration: 1.3s; }
+    .orbit-loader i { position:absolute; inset: 35px; border-radius:50%; background:#fff3c6; box-shadow:0 0 24px #ffc55e; }
+    .orbit-loader::before { border-left-color: #7be2ff; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loadText { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+
+    #helpModal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(1,3,9,.72);
+      backdrop-filter: blur(10px);
+    }
+    #helpModal.open { display: grid; }
+    .modal-card { width: min(620px, 100%); max-height: min(680px, 90vh); overflow:auto; padding: 22px; border-radius: 22px; }
+    .modal-head { display:flex; align-items:center; justify-content:space-between; gap:16px; }
+    .modal-head h2 { margin:0; font-size:20px; }
+    .modal-card h3 { margin:20px 0 8px; font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--cyan); }
+    .modal-card p, .modal-card li { color:var(--muted); font-size:12px; line-height:1.65; }
+    .modal-card a { color:#9beaff; text-decoration:none; }
+    .modal-card a:hover { text-decoration:underline; }
+    .keygrid { display:grid; grid-template-columns:repeat(2,1fr); gap:7px; }
+    .keyrow { display:flex; justify-content:space-between; padding:8px 10px; border:1px solid var(--line); border-radius:11px; }
+    kbd { border:1px solid var(--line-strong); border-bottom-width:2px; border-radius:6px; padding:2px 6px; color:var(--text); background:rgba(255,255,255,.05); }
+
+    @media (max-width: 980px) {
+      #sidebar { width: 210px; }
+      #controls { left: 246px; grid-template-columns: 1fr; gap: 8px; }
+      .timeline { order: 3; }
+      .toggles { justify-content: flex-start; }
+      #infoPanel { width: 290px; }
+    }
+
+    @media (max-width: 720px) {
+      #topbar { left: 8px; right: 8px; top: 8px; border-radius: 15px; padding-left: 12px; }
+      .brand { min-width: 0; }
+      .brand p { display:none; }
+      .brand h1 { font-size:11px; }
+      .mode-switch button { padding:7px 8px; font-size:10px; }
+      #sidebar { display:none; }
+      #controls { left:8px; right:8px; bottom:8px; padding:9px; min-height:0; }
+      #infoPanel { top:77px; right:8px; width:min(270px, calc(100vw - 16px)); padding:14px; }
+      #infoTitle { font-size:21px; }
+      .stats { grid-template-columns:repeat(2,1fr); }
+      .timeline { display:none; }
+      .toggles { flex-wrap:nowrap; overflow-x:auto; justify-content:flex-start; }
+      .chip { white-space:nowrap; }
+      #toast { top:78px; }
+      .keygrid { grid-template-columns:1fr; }
+    }
+
+    /* Portfolio experience */
+    :root {
+      --glass: rgba(7, 12, 25, .62);
+      --glass-strong: rgba(7, 12, 25, .92);
+      --line: rgba(173, 205, 255, .14);
+      --line-strong: rgba(173, 220, 255, .36);
+      --lime: #c9ff8f;
+      --cyan: #8cecff;
+      --text: #f5f8ff;
+      --muted: #91a1b9;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      z-index: 4;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(2,5,13,.38), transparent 31%, transparent 69%, rgba(2,5,13,.28));
+    }
+
+    svg.icon { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .eyebrow { display:flex; align-items:center; gap:8px; margin:0; color:var(--cyan); font-size:10px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+    .eyebrow::before { content:""; width:18px; height:1px; background:currentColor; box-shadow:0 0 10px currentColor; }
+    .status-dot { width:7px; height:7px; border-radius:50%; background:var(--lime); box-shadow:0 0 0 4px rgba(201,255,143,.1), 0 0 14px rgba(201,255,143,.52); }
+
+    #topbar {
+      min-height: 64px;
+      padding: 9px 10px 9px 14px;
+      background: linear-gradient(110deg, rgba(8,14,29,.74), rgba(8,14,29,.46));
+    }
+    .brand { min-width:236px; display:flex; align-items:center; gap:11px; }
+    .brand-mark { width:34px; height:34px; position:relative; flex:0 0 auto; border:1px solid rgba(140,236,255,.35); border-radius:50%; }
+    .brand-mark::before { content:""; position:absolute; width:7px; height:7px; left:13px; top:13px; border-radius:50%; background:var(--text); box-shadow:0 0 15px var(--cyan); }
+    .brand-mark::after { content:""; position:absolute; inset:7px -4px; border:1px solid rgba(201,255,143,.58); border-radius:50%; transform:rotate(-28deg); }
+    .brand h1 { font-size:12px; letter-spacing:.19em; white-space:nowrap; }
+    .brand p { margin-top:3px; font-size:9px; letter-spacing:.11em; text-transform:uppercase; }
+    .main-nav { display:flex; align-items:center; gap:2px; }
+    .nav-btn { border:0; background:transparent; color:var(--muted); padding:9px 11px; border-radius:10px; cursor:pointer; font-size:11px; transition:.2s ease; }
+    .nav-btn:hover, .nav-btn.active { color:var(--text); background:rgba(255,255,255,.055); }
+    .nav-btn.active::after { content:""; display:block; width:12px; height:1px; margin:5px auto -6px; background:var(--lime); box-shadow:0 0 8px var(--lime); }
+    #topbar .mode-switch { margin-right:2px; }
+    #topbar .mode-switch button { display:flex; align-items:center; gap:6px; }
+
+    #sidebar {
+      width:268px;
+      top:94px;
+      bottom:112px;
+      padding:14px;
+      overflow:auto;
+      background:linear-gradient(180deg, rgba(8,14,29,.78), rgba(7,12,25,.6));
+    }
+    .sidebar-head { padding:5px 5px 15px; border-bottom:1px solid var(--line); margin-bottom:14px; }
+    .avatar-row { display:flex; align-items:center; gap:11px; }
+    .avatar { width:42px; height:42px; display:grid; place-items:center; border-radius:14px; color:#061018; background:linear-gradient(135deg, var(--lime), var(--cyan)); font-size:13px; font-weight:850; letter-spacing:.06em; box-shadow:0 10px 25px rgba(91,224,255,.14); }
+    .identity strong { display:block; font-size:13px; }
+    .identity span { display:block; margin-top:4px; color:var(--muted); font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+    .availability { display:flex; align-items:center; gap:8px; margin:14px 0 0; color:#bdd19e; font-size:10px; }
+    #closeProjects { display:none; }
+    .section-title { margin:0 4px 10px; }
+    #objectList { gap:7px; }
+    .object-btn { grid-template-columns:30px 1fr auto; min-height:51px; padding:8px 9px; }
+    .object-btn .object-dot { width:28px; height:28px; position:relative; }
+    .object-btn .object-dot::after { content:""; position:absolute; inset:-4px; border:1px solid currentColor; border-radius:50%; opacity:0; transform:scale(.7); transition:.25s ease; }
+    .object-btn:hover .object-dot::after, .object-btn.active .object-dot::after { opacity:.32; transform:scale(1); }
+    .object-btn strong { font-size:11px; }
+    .object-copy { min-width:0; }
+    .object-copy span { display:block; margin-top:4px; color:#6f829e; font-size:9px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .object-btn small { align-self:start; margin-top:2px; font-size:8px; color:#7890ae; }
+    .sidebar-foot { display:flex; align-items:center; gap:7px; margin-top:14px; padding-top:13px; border-top:1px solid var(--line); }
+    .social-link { display:flex; align-items:center; justify-content:center; gap:6px; height:32px; flex:1; border:1px solid var(--line); border-radius:10px; color:var(--muted); text-decoration:none; font-size:9px; transition:.2s ease; }
+    .social-link:hover { color:var(--text); border-color:var(--line-strong); background:rgba(255,255,255,.04); }
+
+    #hero {
+      position:fixed;
+      z-index:7;
+      left:318px;
+      top:50%;
+      width:min(570px, calc(100vw - 740px));
+      transform:translateY(-47%);
+      pointer-events:none;
+      transition:opacity .45s ease, transform .45s ease;
+    }
+    #hero > * { pointer-events:auto; }
+    #hero h2 { max-width:560px; margin:15px 0 15px; font-size:clamp(40px,4.7vw,74px); line-height:.96; letter-spacing:-.055em; font-weight:650; text-wrap:balance; }
+    #hero h2 em { display:block; color:transparent; -webkit-text-stroke:1px rgba(232,245,255,.72); font-style:normal; }
+    #hero .intro { max-width:470px; margin:0; color:#a4b3c8; font-size:13px; line-height:1.7; text-shadow:0 2px 12px rgba(0,0,0,.9); }
+    .hero-actions { display:flex; align-items:center; gap:9px; margin-top:24px; }
+    .primary-btn, .ghost-btn { min-height:43px; display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:13px; padding:0 15px; font-size:11px; font-weight:650; cursor:pointer; transition:.22s ease; }
+    .primary-btn { border:1px solid rgba(201,255,143,.75); color:#0b1514; background:linear-gradient(135deg, #e4ffbd, #98ecdc); box-shadow:0 10px 30px rgba(152,236,220,.13); }
+    .primary-btn:hover { transform:translateY(-2px); box-shadow:0 14px 34px rgba(152,236,220,.22); }
+    .ghost-btn { border:1px solid var(--line); color:var(--text); background:rgba(8,14,29,.42); backdrop-filter:blur(12px); }
+    .ghost-btn:hover { border-color:var(--line-strong); background:rgba(255,255,255,.07); transform:translateY(-2px); }
+    .hero-note { display:flex; align-items:center; gap:9px; margin-top:30px; color:#6f819b; font-size:9px; letter-spacing:.08em; text-transform:uppercase; }
+    .hero-note .mouse { width:18px; height:26px; border:1px solid rgba(170,205,255,.35); border-radius:10px; position:relative; }
+    .hero-note .mouse::after { content:""; position:absolute; width:2px; height:5px; left:7px; top:5px; border-radius:2px; background:var(--cyan); animation:mouseMove 1.8s ease infinite; }
+    @keyframes mouseMove { 0%,100%{transform:translateY(0);opacity:.45} 50%{transform:translateY(7px);opacity:1} }
+    body.project-selected #hero { opacity:.13; transform:translateY(-47%) scale(.98); }
+
+    #infoPanel {
+      top:94px;
+      bottom:112px;
+      width:365px;
+      overflow:auto;
+      padding:19px;
+      background:linear-gradient(165deg, rgba(8,14,29,.92), rgba(7,12,25,.75));
+    }
+    #infoPanel.hidden { display:block; opacity:0; visibility:hidden; transform:translateX(22px); }
+    .project-top { display:flex; align-items:center; justify-content:space-between; }
+    .project-index { color:#66809f; font-size:9px; letter-spacing:.14em; }
+    .panel-close { width:31px; height:31px; border:1px solid var(--line); border-radius:10px; display:grid; place-items:center; color:var(--muted); background:rgba(255,255,255,.025); cursor:pointer; }
+    .panel-close:hover { color:var(--text); border-color:var(--line-strong); }
+    #infoKicker { margin-top:17px; }
+    #infoTitle { margin:8px 0 8px; font-size:30px; line-height:1.03; }
+    #infoDesc { font-size:11px; line-height:1.7; }
+    .project-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:14px; }
+    .project-tags span { padding:6px 8px; border:1px solid var(--line); border-radius:999px; color:#a9b9cd; background:rgba(255,255,255,.025); font-size:8px; letter-spacing:.04em; }
+    .project-highlight { margin-top:15px; padding:13px; border:1px solid rgba(140,236,255,.16); border-radius:14px; background:linear-gradient(135deg, rgba(140,236,255,.07), rgba(201,255,143,.035)); }
+    .project-highlight span { color:var(--cyan); font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+    .project-highlight p { margin:7px 0 0; color:#d9e4f3; font-size:11px; line-height:1.55; }
+    #infoPanel .stats { margin-top:12px; }
+    #infoPanel .stat span { font-size:8px; }
+    #infoPanel .stat b { font-size:11px; }
+    #infoPanel .distance-row { align-items:center; }
+    .project-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:14px; }
+    .project-link { min-height:38px; display:flex; align-items:center; justify-content:center; gap:7px; border:1px solid var(--line); border-radius:11px; color:var(--text); background:rgba(255,255,255,.035); text-decoration:none; font-size:10px; transition:.2s ease; }
+    .project-link.primary { color:#071216; border-color:rgba(201,255,143,.45); background:linear-gradient(135deg, #d9ffad, #91e8e1); }
+    .project-link:hover { transform:translateY(-1px); border-color:var(--line-strong); }
+    body.chat-open #infoPanel { opacity:0; transform:translateX(18px); pointer-events:none; }
+
+    #controls {
+      left:286px;
+      right:auto;
+      bottom:16px;
+      width:min(650px, calc(100vw - 324px));
+      min-height:80px;
+      display:grid;
+      grid-template-columns:minmax(210px, 1fr) auto auto;
+      gap:13px;
+      padding:10px 12px;
+      background:linear-gradient(110deg, rgba(8,14,29,.83), rgba(8,14,29,.58));
+    }
+    .now-playing { min-width:0; display:grid; grid-template-columns:49px minmax(0,1fr); gap:10px; align-items:center; }
+    .album-art { width:49px; height:49px; position:relative; overflow:hidden; border-radius:14px; background:radial-gradient(circle at 65% 28%, #e6ffbd 0 6%, transparent 7%), linear-gradient(145deg,#315f6d,#15213d 55%,#6a486f); box-shadow:inset 0 0 0 1px rgba(255,255,255,.12), 0 8px 20px rgba(0,0,0,.22); }
+    .album-art::before, .album-art::after { content:""; position:absolute; border:1px solid rgba(218,255,186,.38); border-radius:50%; }
+    .album-art::before { width:58px;height:18px;left:-6px;top:18px;transform:rotate(-23deg); }
+    .album-art::after { width:31px;height:31px;left:9px;top:9px;border-color:rgba(140,236,255,.22); }
+    .track-copy { min-width:0; }
+    .track-label { color:#71849f; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+    #trackTitle { margin-top:5px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:11px; font-weight:680; }
+    #trackArtist { margin-top:3px; color:var(--muted); font-size:9px; }
+    .music-progress { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:7px; margin-top:7px; color:#697b95; font-size:8px; }
+    .progress-track { height:3px; overflow:hidden; border-radius:3px; background:rgba(255,255,255,.1); cursor:pointer; }
+    #progressFill { width:0; height:100%; border-radius:inherit; background:linear-gradient(90deg,var(--lime),var(--cyan)); box-shadow:0 0 8px rgba(140,236,255,.4); }
+    .music-transport { display:flex; align-items:center; gap:5px; }
+    .music-btn { width:31px; height:31px; display:grid; place-items:center; padding:0; border:0; border-radius:10px; color:#a9b8ca; background:transparent; cursor:pointer; }
+    .music-btn:hover { color:var(--text); background:rgba(255,255,255,.06); }
+    .music-btn.play { width:39px; height:39px; border:1px solid rgba(201,255,143,.35); border-radius:50%; color:#091315; background:linear-gradient(135deg,#dcffb5,#8cecff); }
+    .music-bars { height:31px; display:flex; align-items:center; gap:3px; padding:0 4px; }
+    .music-bars i { width:2px; height:7px; border-radius:2px; background:linear-gradient(var(--cyan), var(--lime)); opacity:.28; }
+    .music-bars i:nth-child(2n) { height:15px; }
+    .music-bars i:nth-child(3n) { height:23px; }
+    .music-bars.playing i { opacity:.82; animation:equalize .7s ease-in-out infinite alternate; }
+    .music-bars.playing i:nth-child(2n) { animation-delay:-.28s; animation-duration:.54s; }
+    .music-bars.playing i:nth-child(3n) { animation-delay:-.46s; animation-duration:.84s; }
+    @keyframes equalize { to { transform:scaleY(.3); opacity:.38; } }
+    .volume-control { display:flex; align-items:center; gap:6px; width:90px; }
+    .volume-control input { width:58px; }
+    .scene-tools { display:flex; gap:5px; padding-left:10px; border-left:1px solid var(--line); }
+    .scene-tools .chip { width:33px; height:33px; display:grid; place-items:center; padding:0; }
+    .scene-tools .chip span { display:none; }
+
+    #sceneCaption { position:fixed; z-index:6; left:298px; bottom:108px; color:#61738d; font-size:8px; letter-spacing:.12em; text-transform:uppercase; }
+    #sceneCaption b { color:#94aac4; font-weight:600; }
+
+    #chatToggle { position:fixed; z-index:19; right:20px; bottom:20px; width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(201,255,143,.38); border-radius:19px; color:#071216; background:linear-gradient(145deg,#e2ffb8,#8eeae6); box-shadow:0 14px 34px rgba(0,0,0,.28),0 0 24px rgba(140,236,255,.13); cursor:pointer; transition:.25s ease; }
+    #chatToggle:hover { transform:translateY(-3px) rotate(-2deg); }
+    #chatToggle .icon { width:22px; height:22px; }
+    #chatToggle::after { content:"Say hi"; position:absolute; right:68px; padding:7px 9px; border:1px solid var(--line); border-radius:9px; color:var(--text); background:rgba(7,12,25,.85); font-size:9px; white-space:nowrap; backdrop-filter:blur(12px); }
+    body.chat-open #chatToggle { opacity:0; transform:scale(.8); pointer-events:none; }
+    #chatPanel { position:fixed; z-index:24; right:18px; bottom:18px; width:min(370px, calc(100vw - 36px)); height:min(570px, calc(100vh - 36px)); display:grid; grid-template-rows:auto 1fr auto auto; overflow:hidden; border-radius:23px; opacity:0; visibility:hidden; transform:translateY(15px) scale(.97); transition:.3s cubic-bezier(.2,.75,.2,1); background:rgba(7,12,25,.94); }
+    body.chat-open #chatPanel { opacity:1; visibility:visible; transform:none; }
+    .chat-head { display:flex; align-items:center; gap:11px; padding:14px; border-bottom:1px solid var(--line); }
+    .chat-avatar { width:37px; height:37px; display:grid; place-items:center; border-radius:12px; color:#071216; background:linear-gradient(135deg,var(--lime),var(--cyan)); font-size:11px; font-weight:800; }
+    .chat-person { flex:1; }
+    .chat-person strong { display:block; font-size:12px; }
+    .chat-person span { display:flex; align-items:center; gap:6px; margin-top:4px; color:#8ca478; font-size:9px; }
+    .chat-person .status-dot { width:5px; height:5px; box-shadow:none; }
+    #closeChat { width:31px; height:31px; }
+    #chatMessages { overflow:auto; padding:15px; display:flex; flex-direction:column; gap:10px; scrollbar-width:thin; }
+    .message { max-width:84%; padding:10px 12px; border-radius:14px; font-size:10px; line-height:1.55; animation:messageIn .22s ease; }
+    .message.bot { align-self:flex-start; color:#c9d6e6; border:1px solid var(--line); border-bottom-left-radius:5px; background:rgba(255,255,255,.045); }
+    .message.user { align-self:flex-end; color:#081315; border-bottom-right-radius:5px; background:linear-gradient(135deg,#dafeb0,#8ce7e5); }
+    .message.typing { display:flex; gap:4px; width:42px; }
+    .message.typing i { width:4px; height:4px; border-radius:50%; background:#8da0ba; animation:typing 1s infinite alternate; }
+    .message.typing i:nth-child(2){animation-delay:.2s}.message.typing i:nth-child(3){animation-delay:.4s}
+    @keyframes typing { to{opacity:.25;transform:translateY(-3px)} }
+    @keyframes messageIn { from{opacity:0;transform:translateY(5px)} }
+    .quick-prompts { display:flex; gap:6px; overflow-x:auto; padding:0 14px 10px; scrollbar-width:none; }
+    .quick-prompts button { flex:0 0 auto; padding:7px 9px; border:1px solid var(--line); border-radius:999px; color:#9eafc3; background:rgba(255,255,255,.03); font-size:8px; cursor:pointer; }
+    .quick-prompts button:hover { color:var(--text); border-color:var(--line-strong); }
+    #chatForm { display:grid; grid-template-columns:1fr 37px; gap:8px; padding:11px 12px 12px; border-top:1px solid var(--line); }
+    #chatInput { min-width:0; height:39px; padding:0 12px; border:1px solid var(--line); border-radius:12px; outline:0; color:var(--text); background:rgba(255,255,255,.035); font-size:10px; }
+    #chatInput:focus { border-color:rgba(140,236,255,.42); box-shadow:0 0 0 3px rgba(140,236,255,.06); }
+    #sendChat { width:37px; height:37px; display:grid; place-items:center; border:0; border-radius:12px; color:#071216; background:linear-gradient(135deg,var(--lime),var(--cyan)); cursor:pointer; }
+
+    #helpModal .modal-card { width:min(760px,100%); }
+    .about-grid { display:grid; grid-template-columns:1.15fr .85fr; gap:24px; }
+    .about-lead { margin:14px 0 0!important; color:#e9f0fa!important; font-size:21px!important; line-height:1.35!important; letter-spacing:-.02em; }
+    .about-stat-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:17px; }
+    .about-stat { padding:12px; border:1px solid var(--line); border-radius:13px; }
+    .about-stat b { display:block; font-size:17px; }
+    .about-stat span { display:block; margin-top:4px; color:var(--muted); font-size:9px; }
+    .skill-cloud { display:flex; flex-wrap:wrap; gap:7px; }
+    .skill-cloud span { padding:8px 10px; border:1px solid var(--line); border-radius:10px; color:#aebdd0; background:rgba(255,255,255,.025); font-size:9px; }
+    .about-quote { margin-top:17px; padding:14px; border-left:2px solid var(--lime); color:#b9c7d8; background:rgba(201,255,143,.035); font-size:10px; line-height:1.6; }
+
+    #toast { top:90px; }
+    #loader { background:radial-gradient(circle at center,#0a1a2d 0%,#02040a 67%); }
+
+    @media (max-width: 1180px) {
+      #hero { width:calc(100vw - 670px); }
+      #hero h2 { font-size:clamp(35px,4.3vw,56px); }
+      #infoPanel { width:330px; }
+      #controls { width:min(590px, calc(100vw - 324px)); grid-template-columns:1fr auto; }
+      .scene-tools { display:none; }
+    }
+
+    @media (max-width: 900px) {
+      #sidebar { width:230px; }
+      #hero { left:270px; width:calc(100vw - 300px); }
+      #hero h2 { font-size:clamp(39px,7vw,64px); }
+      #hero .intro { max-width:520px; }
+      #infoPanel { width:340px; }
+      body:not(.project-selected) #infoPanel { pointer-events:none; }
+      body.project-selected #hero { opacity:0; pointer-events:none; }
+      #controls { left:248px; width:calc(100vw - 330px); min-width:420px; }
+      #sceneCaption { left:260px; }
+      .main-nav { display:none; }
+    }
+
+    @media (max-width: 720px) {
+      body::before { background:linear-gradient(180deg,rgba(2,5,13,.24),transparent 30%,transparent 70%,rgba(2,5,13,.42)); }
+      #topbar { min-height:58px; }
+      .brand { min-width:0; }
+      .brand { flex:0 0 auto; }
+      .brand-mark { width:30px;height:30px; }
+      .brand-mark::before { left:11px;top:11px; }
+      .brand h1 { font-size:10px; }
+      .brand p, #topbar .mode-switch, #homeBtn { display:none; }
+      #topbar .icon-btn { width:34px;height:34px; }
+      #sidebar { display:block!important; top:auto; left:8px; right:8px; bottom:8px; width:auto; height:min(620px,calc(100vh - 80px)); z-index:30; padding:14px; opacity:0; visibility:hidden; transform:translateY(24px); transition:.28s ease; background:rgba(7,12,25,.96); }
+      body.project-menu-open #sidebar { opacity:1; visibility:visible; transform:none; }
+      #closeProjects { display:grid; position:absolute; right:12px; top:12px; }
+      .sidebar-head { padding-right:45px; }
+      #hero { left:22px; right:22px; top:45%; width:auto; transform:translateY(-50%); }
+      #hero h2 { font-size:clamp(42px,13.5vw,65px); }
+      #hero h2 { text-shadow:0 3px 24px rgba(0,0,0,.82); }
+      #hero .intro { font-size:11px; max-width:94%; }
+      .hero-actions { margin-top:20px; }
+      .hero-note { display:none; }
+      #infoPanel { left:8px; right:8px; top:76px; bottom:105px; width:auto; padding:17px; background:rgba(7,12,25,.91); }
+      #infoTitle { font-size:27px; }
+      #controls { left:8px; right:79px; bottom:8px; width:auto; min-width:0; min-height:73px; grid-template-columns:1fr auto; padding:8px; border-radius:17px; }
+      .now-playing { grid-template-columns:43px minmax(0,1fr); gap:8px; }
+      .album-art { width:43px;height:43px;border-radius:12px; }
+      .music-progress, .volume-control, .music-bars, #prevTrack, #nextTrack { display:none; }
+      .music-transport { gap:0; }
+      .music-btn.play { width:38px;height:38px; }
+      #sceneCaption { display:none; }
+      #chatToggle { right:8px; bottom:8px; width:63px; height:73px; border-radius:17px; }
+      #chatToggle::after { display:none; }
+      #chatPanel { right:8px; bottom:8px; width:calc(100vw - 16px); height:calc(100vh - 16px); }
+      .about-grid { grid-template-columns:1fr; }
+      #toast { top:76px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior:auto!important; animation-duration:.01ms!important; animation-iteration-count:1!important; transition-duration:.01ms!important; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sr-only" aria-hidden="true">
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5"/><path d="M4.4 8.4c-1.8 3.1.2 7.7 4.5 10.2s9.3 1.8 11.1-1.3-.2-7.7-4.5-10.2S6.2 5.3 4.4 8.4Z"/></symbol>
+    <symbol id="i-galaxy" viewBox="0 0 24 24"><path d="M20 12c0 3.9-5.1 7-10.2 5.7-4-1-6.5-4.8-4.8-7.8C6.6 7 11.5 5.8 15 7.7c2.6 1.4 3.3 4.2 1.9 6.1-1.2 1.7-4.1 2.4-6.1 1.1-1.5-1-1.7-2.8-.8-3.9.7-.9 2.2-1.1 3-.4"/><circle cx="12.5" cy="12.2" r="1"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 4v4.6h4.6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20c.5-4 2.7-6 6.5-6s6 2 6.5 6"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-message" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-6a3 3 0 0 1-1-2.2V7a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3Z"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m21 3-7.5 18-3.3-7.2L3 10.5 21 3Z"/><path d="m10.2 13.8 4.2-4.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 7v10M15 7v10"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 6v12M18 7l-8 5 8 5Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 6v12M6 7l8 5-8 5Z"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M5 10v4h3l4 4V6L8 10H5ZM16 9c1.6 1.7 1.6 4.3 0 6M19 6c3.4 3.3 3.4 8.7 0 12"/></symbol>
+    <symbol id="i-label" viewBox="0 0 24 24"><path d="M4 5h10l6 6-9 9-7-7Z"/><circle cx="9" cy="10" r="1"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/></symbol>
+  </svg>
+  <canvas id="renderCanvas" aria-label="Mô phỏng tương tác Hệ Mặt Trời"></canvas>
+  <div id="vignette"></div>
+  <div id="labels"></div>
+
+  <header id="topbar" class="glass">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>Nian / Portfolio</h1>
+        <p>Creative technologist</p>
+      </div>
+    </div>
+    <nav class="main-nav" aria-label="Điều hướng chính">
+      <button id="workNav" class="nav-btn active">Work</button>
+      <button id="aboutNav" class="nav-btn">About</button>
+      <button id="contactNav" class="nav-btn">Contact</button>
+    </nav>
+    <div class="mode-switch" aria-label="Chế độ quan sát">
+      <button id="solarMode" class="active"><svg class="icon"><use href="#i-orbit"/></svg> Orbit</button>
+      <button id="galaxyMode"><svg class="icon"><use href="#i-galaxy"/></svg> Galaxy</button>
+    </div>
+    <div class="spacer"></div>
+    <button id="homeBtn" class="icon-btn" title="Đặt lại góc nhìn" aria-label="Đặt lại góc nhìn"><svg class="icon"><use href="#i-home"/></svg></button>
+    <button id="helpBtn" class="icon-btn" title="Giới thiệu" aria-label="Giới thiệu"><svg class="icon"><use href="#i-user"/></svg></button>
+    <button id="fullscreenBtn" class="icon-btn" title="Toàn màn hình" aria-label="Toàn màn hình"><svg class="icon"><use href="#i-max"/></svg></button>
+  </header>
+
+  <aside id="sidebar" class="glass">
+    <button id="closeProjects" class="panel-close" aria-label="Đóng danh sách dự án"><svg class="icon"><use href="#i-close"/></svg></button>
+    <div class="sidebar-head">
+      <div class="avatar-row">
+        <div class="avatar">NN</div>
+        <div class="identity"><strong>Nian Nguyen</strong><span>Based in Vietnam · UTC+7</span></div>
+      </div>
+      <div class="availability"><span class="status-dot"></span> Available for thoughtful collaborations</div>
+    </div>
+    <div class="section-title"><span>Selected orbits</span><span id="objectCount">0</span></div>
+    <div id="objectList"></div>
+    <div class="sidebar-foot">
+      <a class="social-link" href="https://github.com/niand" target="_blank" rel="noreferrer">GitHub <svg class="icon"><use href="#i-arrow"/></svg></a>
+      <a class="social-link" href="mailto:hello@nian.id">Email <svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+  </aside>
+
+  <main id="hero">
+    <p class="eyebrow">Hello from a quiet corner of the web</p>
+    <h2>Ideas, systems &amp; tiny details <em>all in orbit.</em></h2>
+    <p class="intro">Mình thiết kế và xây dựng những sản phẩm số rõ ràng, có chiều sâu — nơi công nghệ phức tạp trở nên gần gũi và thú vị hơn.</p>
+    <div class="hero-actions">
+      <button id="exploreBtn" class="primary-btn">Explore selected work <svg class="icon"><use href="#i-arrow"/></svg></button>
+      <button id="chatHeroBtn" class="ghost-btn"><svg class="icon"><use href="#i-message"/></svg> Start a conversation</button>
+    </div>
+    <div class="hero-note"><span class="mouse" aria-hidden="true"></span> Drag the universe · Pick a planet</div>
+  </main>
+
+  <section id="infoPanel" class="glass hidden" aria-live="polite">
+    <div class="project-top">
+      <span id="projectIndex" class="project-index">ORBIT 01 / 05</span>
+      <button id="closeProject" class="panel-close" aria-label="Đóng chi tiết dự án"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="infoKicker">Hành tinh</div>
+    <h2 id="infoTitle">Trái Đất</h2>
+    <p id="infoDesc"></p>
+    <div id="projectTags" class="project-tags"></div>
+    <div class="project-highlight"><span>What moved the needle</span><p id="projectHighlight">—</p></div>
+    <div class="stats">
+      <div class="stat"><span>Role</span><b id="statRadius">—</b></div>
+      <div class="stat"><span>Year</span><b id="statOrbit">—</b></div>
+      <div class="stat"><span>Focus</span><b id="statRotation">—</b></div>
+      <div class="stat"><span>Status</span><b id="statGravity">—</b></div>
+    </div>
+    <div class="distance-row"><span>Project orbit</span><b id="statDistance">—</b></div>
+    <div class="project-actions">
+      <a id="caseStudyLink" class="project-link primary" href="#">View case study <svg class="icon"><use href="#i-arrow"/></svg></a>
+      <button id="askProjectBtn" class="project-link">Ask about it <svg class="icon"><use href="#i-message"/></svg></button>
+    </div>
+  </section>
+
+  <section id="controls" class="glass">
+    <div class="now-playing">
+      <div id="albumArt" class="album-art" aria-hidden="true"></div>
+      <div class="track-copy">
+        <div class="track-label">Nian's quiet frequencies</div>
+        <div id="trackTitle">Midnight Orbit</div>
+        <div id="trackArtist">Ambient sketch · generated live</div>
+        <div class="music-progress">
+          <span id="trackCurrent">0:00</span>
+          <div id="progressTrack" class="progress-track" role="slider" tabindex="0" aria-label="Tiến trình bài nhạc" aria-valuemin="0" aria-valuemax="204" aria-valuenow="0"><div id="progressFill"></div></div>
+          <span id="trackDuration">3:24</span>
+        </div>
+      </div>
+    </div>
+    <div class="music-transport">
+      <button id="prevTrack" class="music-btn" aria-label="Bài trước"><svg class="icon"><use href="#i-prev"/></svg></button>
+      <button id="musicPlayBtn" class="music-btn play" aria-label="Phát ambient" aria-pressed="false"><svg class="icon"><use href="#i-play"/></svg></button>
+      <button id="nextTrack" class="music-btn" aria-label="Bài tiếp"><svg class="icon"><use href="#i-next"/></svg></button>
+      <div id="musicBars" class="music-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <label class="volume-control"><svg class="icon"><use href="#i-volume"/></svg><input id="volumeRange" type="range" min="0" max="100" value="35" aria-label="Âm lượng" /></label>
+    </div>
+    <div class="scene-tools" aria-label="Tùy chỉnh không gian">
+      <button id="orbitToggle" class="chip active" title="Bật/tắt quỹ đạo" aria-label="Bật/tắt quỹ đạo"><svg class="icon"><use href="#i-orbit"/></svg><span>Quỹ đạo</span></button>
+      <button id="labelToggle" class="chip active" title="Bật/tắt nhãn" aria-label="Bật/tắt nhãn"><svg class="icon"><use href="#i-label"/></svg><span>Nhãn</span></button>
+      <button id="asteroidToggle" class="chip active" title="Bật/tắt bụi sao" aria-label="Bật/tắt bụi sao"><svg class="icon"><use href="#i-dots"/></svg><span>Bụi sao</span></button>
+    </div>
+  </section>
+
+  <div id="sceneCaption">Live scene / <b>NASA orbital data</b></div>
+
+  <button id="chatToggle" aria-label="Mở trò chuyện" aria-expanded="false"><svg class="icon"><use href="#i-message"/></svg></button>
+
+  <section id="chatPanel" class="glass" aria-label="Trò chuyện với Nian" aria-hidden="true">
+    <div class="chat-head">
+      <div class="chat-avatar">NN</div>
+      <div class="chat-person"><strong>Chat with Nian</strong><span><i class="status-dot"></i> Usually replies with coffee nearby</span></div>
+      <button id="closeChat" class="panel-close" aria-label="Đóng trò chuyện"><svg class="icon"><use href="#i-close"/></svg></button>
+    </div>
+    <div id="chatMessages" aria-live="polite">
+      <div class="message bot">Chào bạn! Đây là bản demo chat UI — chưa kết nối máy chủ, nhưng mình vẫn có thể dẫn bạn đi một vòng portfolio.</div>
+      <div class="message bot">Bạn muốn xem dự án, biết thêm về cách mình làm việc, hay chỉ ghé qua để nói xin chào?</div>
+    </div>
+    <div class="quick-prompts">
+      <button data-message="Cho mình xem dự án nổi bật nhất">Dự án nổi bật</button>
+      <button data-message="Bạn thường làm việc như thế nào?">Cách làm việc</button>
+      <button data-message="Mình có một ý tưởng muốn trao đổi">Bắt đầu dự án</button>
+    </div>
+    <form id="chatForm">
+      <input id="chatInput" type="text" maxlength="240" autocomplete="off" placeholder="Viết một lời nhắn..." aria-label="Tin nhắn" />
+      <button id="sendChat" type="submit" aria-label="Gửi tin nhắn"><svg class="icon"><use href="#i-send"/></svg></button>
+    </form>
+  </section>
+
+  <div id="toast" class="glass">—</div>
+
+  <div id="loader">
+    <div class="loader-card">
+      <div class="orbit-loader"><i></i></div>
+      <div id="loadText">Đang đưa những ý tưởng vào đúng quỹ đạo...</div>
+    </div>
+  </div>
+
+  <div id="helpModal" role="dialog" aria-modal="true" aria-label="Giới thiệu về Nian">
+    <div class="modal-card glass">
+      <div class="modal-head">
+        <div><p class="eyebrow">A little more context</p><h2>About Nian</h2></div>
+        <button id="closeHelp" class="icon-btn" aria-label="Đóng giới thiệu"><svg class="icon"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="about-grid">
+        <div>
+          <p class="about-lead">Mình biến những vấn đề nhiều lớp thành sản phẩm số bình tĩnh, rõ ràng và đáng nhớ.</p>
+          <p>Điểm giao mình yêu thích nằm giữa product thinking, interface design và engineering. Mình quan tâm đến những chi tiết nhỏ, nhưng luôn bắt đầu từ bức tranh hệ thống.</p>
+          <div class="about-stat-grid">
+            <div class="about-stat"><b>5+</b><span>Years making digital things</span></div>
+            <div class="about-stat"><b>∞</b><span>Curiosity still in stock</span></div>
+          </div>
+        </div>
+        <div>
+          <h3>Comfort zone</h3>
+          <div class="skill-cloud"><span>Product strategy</span><span>UI systems</span><span>Frontend</span><span>Prototyping</span><span>Self-hosted</span><span>Creative code</span></div>
+          <div class="about-quote">“Technology should feel less like machinery and more like a well-lit room.”</div>
+          <h3>Scene controls</h3>
+          <div class="keygrid">
+            <div class="keyrow"><span>Home view</span><kbd>H</kbd></div>
+            <div class="keyrow"><span>Galaxy</span><kbd>G</kbd></div>
+            <div class="keyrow"><span>Orbit view</span><kbd>S</kbd></div>
+            <div class="keyrow"><span>Labels</span><kbd>L</kbd></div>
+          </div>
+        </div>
+      </div>
+      <p style="margin-top:18px"><b>Behind the scene:</b> Không gian 3D dùng Babylon.js; vị trí hành tinh dựa trên dữ liệu quỹ đạo NASA/JPL. Ambient player được tạo trực tiếp bằng Web Audio API, không tải file nhạc bên ngoài.</p>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("renderCanvas");
+    const engine = new BABYLON.Engine(canvas, true, {
+      preserveDrawingBuffer: true,
+      stencil: true,
+      antialias: true,
+      adaptToDeviceRatio: true,
+      powerPreference: "high-performance"
+    });
+
+    engine.setHardwareScalingLevel(Math.max(1, Math.min(1.75, window.devicePixelRatio / 1.2)));
+
+    const DEG = Math.PI / 180;
+    const AU_KM = 149597870.7;
+    const DAY_MS = 86400000;
+    const J2000_MS = Date.UTC(2000, 0, 1, 12, 0, 0);
+
+    const PLANETS = [
+      {
+        name: "Sao Thủy", en: "Mercury", type: "Hành tinh đá", color: "#9d978d",
+        radius: 2439.4, rotation: 58.6462, orbitYears: 0.2408467, gravity: 3.70,
+        desc: "Hành tinh nhỏ nhất và gần Mặt Trời nhất. Bề mặt đầy hố va chạm, gần như không có khí quyển đáng kể.",
+        el: [0.38709927,0.20563593,7.00497902,252.25032350,77.45779628,48.33076593],
+        rate: [0.00000037,0.00001906,-0.00594749,149472.67411175,0.16047689,-0.12534081]
+      },
+      {
+        name: "Sao Kim", en: "Venus", type: "Hành tinh đá", color: "#e3b877",
+        radius: 6051.8, rotation: -243.018, orbitYears: 0.61519726, gravity: 8.87,
+        desc: "Một thế giới phủ mây CO₂ dày đặc. Hiệu ứng nhà kính cực mạnh khiến Sao Kim nóng hơn cả Sao Thủy.",
+        el: [0.72333566,0.00677672,3.39467605,181.97909950,131.60246718,76.67984255],
+        rate: [0.00000390,-0.00004107,-0.00078890,58517.81538729,0.00268329,-0.27769418]
+      },
+      {
+        name: "Trái Đất", en: "Earth", type: "Hành tinh đá", color: "#4b8eea",
+        radius: 6371.0084, rotation: 0.99726968, orbitYears: 1.0000174, gravity: 9.80,
+        desc: "Thế giới đại dương của chúng ta, nơi duy nhất hiện được biết chắc chắn có sự sống. Khá bất tiện khi phải mô phỏng từ bên trong nó.",
+        el: [1.00000261,0.01671123,-0.00001531,100.46457166,102.93768193,0.0],
+        rate: [0.00000562,-0.00004392,-0.01294668,35999.37244981,0.32327364,0.0]
+      },
+      {
+        name: "Sao Hỏa", en: "Mars", type: "Hành tinh đá", color: "#c76542",
+        radius: 3389.50, rotation: 1.02595676, orbitYears: 1.8808476, gravity: 3.71,
+        desc: "Hành tinh đỏ với núi lửa Olympus Mons, các hẻm vực khổng lồ và bằng chứng về nước trong quá khứ.",
+        el: [1.52371034,0.09339410,1.84969142,-4.55343205,-23.94362959,49.55953891],
+        rate: [0.00001847,0.00007882,-0.00813131,19140.30268499,0.44441088,-0.29257343]
+      },
+      {
+        name: "Sao Mộc", en: "Jupiter", type: "Khí khổng lồ", color: "#d3ad84",
+        radius: 69911, rotation: 0.41354, orbitYears: 11.862615, gravity: 24.79,
+        desc: "Hành tinh lớn nhất, nổi bật với các dải mây và Vết Đỏ Lớn, một cơn bão đã tồn tại qua nhiều thế hệ quan sát.",
+        el: [5.20288700,0.04838624,1.30439695,34.39644051,14.72847983,100.47390909],
+        rate: [-0.00011607,-0.00013253,-0.00183714,3034.74612775,0.21252668,0.20469106]
+      },
+      {
+        name: "Sao Thổ", en: "Saturn", type: "Khí khổng lồ", color: "#e2c58f",
+        radius: 58232, rotation: 0.44401, orbitYears: 29.447498, gravity: 10.44,
+        desc: "Hành tinh có hệ vành đai nổi bật nhất, cấu tạo chủ yếu từ hydro và heli với mật độ trung bình thấp hơn nước.",
+        el: [9.53667594,0.05386179,2.48599187,49.95424423,92.59887831,113.66242448],
+        rate: [-0.00125060,-0.00050991,0.00193609,1222.49362201,-0.41897216,-0.28867794]
+      },
+      {
+        name: "Sao Thiên Vương", en: "Uranus", type: "Băng khổng lồ", color: "#8fdde5",
+        radius: 25362, rotation: -0.71833, orbitYears: 84.016846, gravity: 8.87,
+        desc: "Một hành tinh băng khổng lồ có trục quay nghiêng gần 98°, như thể nó lăn quanh Mặt Trời thay vì quay đứng.",
+        el: [19.18916464,0.04725744,0.77263783,313.23810451,170.95427630,74.01692503],
+        rate: [-0.00196176,-0.00004397,-0.00242939,428.48202785,0.40805281,0.04240589]
+      },
+      {
+        name: "Sao Hải Vương", en: "Neptune", type: "Băng khổng lồ", color: "#426ee8",
+        radius: 24622, rotation: 0.67125, orbitYears: 164.79132, gravity: 11.15,
+        desc: "Hành tinh lớn xa nhất, có những luồng gió nhanh nhất từng đo được trong Hệ Mặt Trời.",
+        el: [30.06992276,0.00859048,1.77004347,-55.12002969,44.96476227,131.78422574],
+        rate: [0.00026291,0.00005105,0.00035372,218.45945325,-0.32241464,-0.00508664]
+      }
+    ];
+
+    const SUN = {
+      name: "Mặt Trời", en: "Sun", type: "Sao dãy chính G2V", color: "#ffd36a",
+      radius: 695700, rotation: 25.38, orbitYears: 230000000, gravity: 274,
+      desc: "Ngôi sao chứa hơn 99% khối lượng của Hệ Mặt Trời. Ánh sáng từ đây tới Trái Đất mất khoảng 8 phút 20 giây."
+    };
+
+    const DWARFS = [
+      {
+        name: "Ceres", en: "Ceres", type: "Hành tinh lùn", color: "#aaa69e", radius: 469.7,
+        rotation: 0.3781, orbitYears: 4.61, gravity: 0.27, a: 2.7675, e: 0.0758, I: 10.59, L0: 95.99, peri: 73.6, node: 80.3,
+        desc: "Vật thể lớn nhất trong vành đai tiểu hành tinh và là hành tinh lùn gần Mặt Trời nhất."
+      },
+      {
+        name: "Sao Diêm Vương", en: "Pluto", type: "Hành tinh lùn", color: "#c3aa92", radius: 1188.3,
+        rotation: -6.3872, orbitYears: 247.92065, gravity: 0.62, a: 39.482, e: 0.2488, I: 17.16, L0: 238.9, peri: 224.1, node: 110.3,
+        desc: "Một thế giới băng giá trong Vành đai Kuiper, có quỹ đạo nghiêng và vệ tinh lớn Charon."
+      }
+    ];
+
+    // Replace this collection with real case-study copy and URLs when publishing.
+    // Planet keys keep the portfolio connected to the live 3D scene.
+    const PROJECTS = {
+      "Mặt Trời": {
+        index: "01", title: "Nian Home", short: "A private operating system for everyday life",
+        category: "Flagship product · Product ecosystem",
+        desc: "Một personal OS self-hosted gom tài chính, vận hành gia đình và những nhịp sống thường ngày vào một hệ thống riêng tư, nhất quán và dễ tin cậy.",
+        tags: ["Product strategy", "Design system", "Full-stack", "Self-hosted"],
+        highlight: "Biến nhiều công cụ rời rạc thành một mô hình sản phẩm chung, với ngôn ngữ giao diện bình tĩnh và các guardrail rõ ràng.",
+        role: "Product / Full-stack", year: "2026", focus: "System design", status: "Evolving", orbit: "Core product"
+      },
+      "Trái Đất": {
+        index: "02", title: "Vọng", short: "Stories that feel close to home",
+        category: "Mobile experience · Community",
+        desc: "Một không gian kể chuyện cộng đồng đặt cảm xúc, giọng nói và ký ức địa phương ở trung tâm — được thiết kế để việc khám phá nội dung luôn nhẹ nhàng.",
+        tags: ["UX direction", "Mobile UI", "Content system", "Prototype"],
+        highlight: "Xây dựng trải nghiệm khám phá giàu cảm xúc mà không đánh đổi cấu trúc nội dung, khả năng quản trị và hiệu năng trên thiết bị nhỏ.",
+        role: "Design / Frontend", year: "2026", focus: "Storytelling", status: "In progress", orbit: "Human stories"
+      },
+      "Sao Hỏa": {
+        index: "03", title: "Nian ID", short: "An identity that behaves like a place",
+        category: "Digital identity · Creative code",
+        desc: "Portfolio thử nghiệm biến hồ sơ cá nhân thành một không gian có thể khám phá, nơi dự án, sở thích và tính cách cùng tồn tại trên một quỹ đạo.",
+        tags: ["Art direction", "Babylon.js", "Interaction", "Web Audio"],
+        highlight: "Dùng chuyển động, âm thanh và dữ liệu quỹ đạo như một phần của câu chuyện — không chỉ là lớp trang trí cho một landing page.",
+        role: "Creative developer", year: "2026", focus: "Interaction", status: "Live concept", orbit: "You are here"
+      },
+      "Sao Mộc": {
+        index: "04", title: "Signal Room", short: "Complex data, calmer decisions",
+        category: "Data product · Operations",
+        desc: "Một concept dashboard giúp các nhóm nhỏ đọc tín hiệu vận hành quan trọng mà không bị ngợp bởi biểu đồ, trạng thái và thông báo liên tục.",
+        tags: ["Information design", "Dashboard", "UX writing", "Systems"],
+        highlight: "Thiết kế lại thứ bậc thông tin quanh quyết định cần đưa ra, thay vì quanh số lượng dữ liệu mà hệ thống có thể hiển thị.",
+        role: "Product designer", year: "2025", focus: "Clarity", status: "Case study", orbit: "Decision layer"
+      },
+      "Sao Thổ": {
+        index: "05", title: "Quiet Hours", short: "Small experiments after dark",
+        category: "Creative lab · Ongoing",
+        desc: "Tập hợp những thử nghiệm nhỏ với đồ họa thủ tục, âm thanh ambient và các tương tác web có nhịp điệu chậm hơn phần còn lại của internet.",
+        tags: ["Generative art", "WebGL", "Sound", "Prototyping"],
+        highlight: "Giữ một vùng chơi tự do để thử chất liệu mới, sau đó đưa những khám phá hữu ích trở lại sản phẩm thật.",
+        role: "Designer / Maker", year: "Always", focus: "Curiosity", status: "Ongoing", orbit: "After hours"
+      }
+    };
+
+    const TRACKS = [
+      { title:"Midnight Orbit", artist:"Ambient sketch · generated live", duration:204, chord:[110,164.81,220], hue:0 },
+      { title:"Blue Hour Signals", artist:"Soft synth · generated live", duration:238, chord:[98,146.83,196], hue:42 },
+      { title:"Rain on Europa", artist:"Slow texture · generated live", duration:192, chord:[82.41,123.47,164.81], hue:88 }
+    ];
+
+    const speedPresets = [0, 0.05, 0.25, 1, 5, 30, 180, 365, 3650];
+    let simDate = new Date();
+    let daysPerSecond = 1;
+    let timeDirection = 1;
+    let paused = false;
+    let mode = "solar";
+    let showOrbits = true;
+    let showLabels = true;
+    let showAsteroids = true;
+    let showKuiper = false;
+    let physicalRadius = false;
+    let selectedName = null;
+    let targetCameraRadius = null;
+    let targetCameraTarget = null;
+    let targetAlpha = null;
+    let targetBeta = null;
+    let toastTimer = null;
+    let currentTrack = 0;
+    let musicPlaying = false;
+    let musicElapsed = 0;
+    let audioContext = null;
+    let masterGain = null;
+    let ambientNodes = [];
+
+    const scene = new BABYLON.Scene(engine);
+    scene.clearColor = new BABYLON.Color4(0.005, 0.009, 0.022, 1);
+    scene.ambientColor = new BABYLON.Color3(0.03, 0.04, 0.08);
+    scene.imageProcessingConfiguration.toneMappingEnabled = true;
+    scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+    scene.imageProcessingConfiguration.exposure = 1.18;
+    scene.imageProcessingConfiguration.contrast = 1.12;
+
+    const camera = new BABYLON.ArcRotateCamera("camera", -Math.PI / 2.5, Math.PI / 3.1, 195, BABYLON.Vector3.Zero(), scene);
+    camera.attachControl(canvas, true);
+    camera.lowerRadiusLimit = 3;
+    camera.upperRadiusLimit = 650;
+    camera.wheelDeltaPercentage = 0.02;
+    camera.pinchDeltaPercentage = 0.01;
+    camera.inertia = 0.82;
+    camera.panningSensibility = 70;
+    camera.minZ = 0.05;
+    camera.maxZ = 5000;
+
+    const sunLight = new BABYLON.PointLight("sunLight", BABYLON.Vector3.Zero(), scene);
+    sunLight.intensity = 2.2;
+    sunLight.diffuse = new BABYLON.Color3(1, 0.82, 0.55);
+    sunLight.specular = new BABYLON.Color3(1, 0.9, 0.7);
+    sunLight.range = 700;
+
+    const fillLight = new BABYLON.HemisphericLight("spaceFill", new BABYLON.Vector3(0, 1, 0), scene);
+    fillLight.intensity = 0.08;
+    fillLight.diffuse = new BABYLON.Color3(0.25, 0.35, 0.6);
+    fillLight.groundColor = new BABYLON.Color3(0.02, 0.02, 0.04);
+
+    const glow = new BABYLON.GlowLayer("glow", scene, { blurKernelSize: 48 });
+    glow.intensity = 0.72;
+
+    const solarRoot = new BABYLON.TransformNode("solarRoot", scene);
+    const galaxyRoot = new BABYLON.TransformNode("galaxyRoot", scene);
+    galaxyRoot.setEnabled(false);
+
+    const bodies = new Map();
+    const labels = new Map();
+    const orbitLines = [];
+    const pickableMeshes = [];
+    let asteroidMesh = null;
+    let kuiperMesh = null;
+    let starMesh = null;
+    let galaxyMesh = null;
+    let galaxyDustMesh = null;
+    let solarMarker = null;
+
+    function hexToColor3(hex) {
+      return BABYLON.Color3.FromHexString(hex);
+    }
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function mod360(v) { return ((v % 360) + 360) % 360; }
+    function formatNumber(v, digits = 0) { return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: digits }).format(v); }
+
+    function dateToJulian(date) {
+      return 2440587.5 + date.getTime() / DAY_MS;
+    }
+
+    function solveKepler(M, e) {
+      let E = M + e * Math.sin(M);
+      for (let i = 0; i < 12; i++) {
+        const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+        E -= d;
+        if (Math.abs(d) < 1e-10) break;
+      }
+      return E;
+    }
+
+    function rotateOrbital(xp, yp, I, omega, Omega) {
+      const cw = Math.cos(omega), sw = Math.sin(omega);
+      const cO = Math.cos(Omega), sO = Math.sin(Omega);
+      const cI = Math.cos(I), sI = Math.sin(I);
+      const x = (cw * cO - sw * sO * cI) * xp + (-sw * cO - cw * sO * cI) * yp;
+      const y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
+      const z = (sw * sI) * xp + (cw * sI) * yp;
+      return new BABYLON.Vector3(x, z, y); // Babylon: Y là trục đứng
+    }
+
+    function orbitalState(body, date, forcedE = null) {
+      const T = (dateToJulian(date) - 2451545.0) / 36525;
+      const vals = body.el.map((v, i) => v + body.rate[i] * T);
+      const [a, e, Ideg, Ldeg, periDeg, nodeDeg] = vals;
+      const M = mod360(Ldeg - periDeg) * DEG;
+      const E = forcedE === null ? solveKepler(M, e) : forcedE;
+      const xp = a * (Math.cos(E) - e);
+      const yp = a * Math.sqrt(1 - e * e) * Math.sin(E);
+      return { vector: rotateOrbital(xp, yp, Ideg * DEG, (periDeg - nodeDeg) * DEG, nodeDeg * DEG), a, e };
+    }
+
+    function dwarfState(body, date, forcedE = null) {
+      const days = (date.getTime() - J2000_MS) / DAY_MS;
+      const M = mod360(body.L0 + days * 360 / (body.orbitYears * 365.25) - body.peri) * DEG;
+      const E = forcedE === null ? solveKepler(M, body.e) : forcedE;
+      const xp = body.a * (Math.cos(E) - body.e);
+      const yp = body.a * Math.sqrt(1 - body.e * body.e) * Math.sin(E);
+      return { vector: rotateOrbital(xp, yp, body.I * DEG, (body.peri - body.node) * DEG, body.node * DEG), a: body.a, e: body.e };
+    }
+
+    function displayDistance(au) {
+      // Nén logarit để Mercury và Neptune cùng tồn tại trên một màn hình hữu hạn.
+      return 18 + 39 * Math.log2(1 + au * 1.35);
+    }
+
+    function mapOrbitVector(v) {
+      const len = v.length();
+      if (len < 1e-8) return BABYLON.Vector3.Zero();
+      return v.scale(displayDistance(len) / len);
+    }
+
+    function presentationRadius(radiusKm, bodyName) {
+      if (bodyName === "Mặt Trời") return physicalRadius ? 28 : 11.5;
+      if (physicalRadius) return clamp(radiusKm / 6371.0084 * 1.1, 0.38, 13.5);
+      return 1.25 + Math.pow(radiusKm / 6371.0084, 0.42) * 1.45;
+    }
+
+    function makeTexture(name, size, painter) {
+      const tex = new BABYLON.DynamicTexture(name, { width: size, height: size }, scene, false);
+      const ctx = tex.getContext();
+      painter(ctx, size);
+      tex.update(false);
+      tex.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
+      tex.wrapV = BABYLON.Texture.CLAMP_ADDRESSMODE;
+      return tex;
+    }
+
+    function noiseDots(ctx, size, colors, count, alpha = 0.25) {
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      for (let i = 0; i < count; i++) {
+        ctx.fillStyle = colors[(Math.random() * colors.length) | 0];
+        const r = 0.5 + Math.random() * 3.5;
+        ctx.beginPath();
+        ctx.arc(Math.random() * size, Math.random() * size, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function planetTexture(body) {
+      return makeTexture(`tex-${body.en}`, 768, (ctx, s) => {
+        const base = body.color;
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, s, s);
+
+        if (body.en === "Earth") {
+          const g = ctx.createLinearGradient(0, 0, 0, s);
+          g.addColorStop(0, "#183c7c"); g.addColorStop(.5, "#2877bd"); g.addColorStop(1, "#12386f");
+          ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
+          ctx.fillStyle = "#4e8656";
+          for (let i = 0; i < 34; i++) {
+            const x = Math.random()*s, y = Math.random()*s, rx=20+Math.random()*75, ry=8+Math.random()*35;
+            ctx.beginPath(); ctx.ellipse(x,y,rx,ry,Math.random(),0,Math.PI*2); ctx.fill();
+          }
+          ctx.globalAlpha=.72; ctx.strokeStyle="#eef8ff"; ctx.lineWidth=4;
+          for(let i=0;i<42;i++){ctx.beginPath();const y=Math.random()*s;ctx.moveTo(0,y);ctx.bezierCurveTo(s*.25,y-24,s*.7,y+28,s,y-4);ctx.stroke();}
+          ctx.globalAlpha=1;
+          ctx.fillStyle="#edf7ff"; ctx.fillRect(0,0,s,38); ctx.fillRect(0,s-38,s,38);
+        } else if (body.en === "Jupiter") {
+          const bands = ["#d9b58c","#8f674f","#ead0a7","#b68060","#f0d7ad","#95644c","#d7ad85"];
+          let y=0; while(y<s){ const h=28+Math.random()*55; ctx.fillStyle=bands[(Math.random()*bands.length)|0]; ctx.fillRect(0,y,s,h); y+=h; }
+          ctx.globalAlpha=.22; ctx.strokeStyle="#fff1db";
+          for(let i=0;i<55;i++){ctx.lineWidth=1+Math.random()*3;const yy=Math.random()*s;ctx.beginPath();ctx.moveTo(0,yy);ctx.bezierCurveTo(s*.3,yy+12,s*.7,yy-14,s,yy+5);ctx.stroke();}
+          ctx.globalAlpha=1; ctx.fillStyle="#a84632"; ctx.beginPath();ctx.ellipse(s*.72,s*.63,82,35,-.08,0,Math.PI*2);ctx.fill();
+        } else if (body.en === "Saturn") {
+          const g=ctx.createLinearGradient(0,0,0,s); g.addColorStop(0,"#d3b875");g.addColorStop(.5,"#f0d79a");g.addColorStop(1,"#b99a60");ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
+          ctx.globalAlpha=.25; for(let y=10;y<s;y+=12+Math.random()*8){ctx.fillStyle=Math.random()>.5?"#fff4cf":"#765b3e";ctx.fillRect(0,y,s,2+Math.random()*4);} ctx.globalAlpha=1;
+        } else if (body.en === "Uranus" || body.en === "Neptune" || body.en === "Venus") {
+          const light = body.en === "Venus" ? "#ffe0a6" : body.en === "Uranus" ? "#c8fbff" : "#7198ff";
+          const dark = body.en === "Venus" ? "#a96f3e" : body.en === "Uranus" ? "#4b9aa5" : "#173d9e";
+          const g=ctx.createLinearGradient(0,0,0,s);g.addColorStop(0,light);g.addColorStop(.48,base);g.addColorStop(1,dark);ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
+          ctx.globalAlpha=.18;ctx.strokeStyle="#fff";for(let i=0;i<36;i++){ctx.lineWidth=2+Math.random()*8;const y=Math.random()*s;ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(s*.25,y-18,s*.75,y+22,s,y);ctx.stroke();}ctx.globalAlpha=1;
+        } else {
+          noiseDots(ctx, s, body.en === "Mars" ? ["#4d241c","#e19468","#7c3827"] : ["#333","#d2cdc3","#746f68"], 950, .23);
+          if (body.en === "Mars") { ctx.fillStyle="rgba(230,225,205,.58)";ctx.fillRect(0,0,s,28);ctx.fillRect(0,s-25,s,25); }
+        }
+      });
+    }
+
+    function makeBodyMaterial(body) {
+      const mat = new BABYLON.PBRMaterial(`mat-${body.en}`, scene);
+      mat.albedoTexture = planetTexture(body);
+      mat.roughness = body.en === "Earth" ? 0.62 : 0.9;
+      mat.metallic = 0;
+      mat.specularIntensity = body.en === "Earth" ? .75 : .35;
+      return mat;
+    }
+
+    function createSun() {
+      const mesh = BABYLON.MeshBuilder.CreateSphere("Sun", { diameter: 2, segments: 64 }, scene);
+      mesh.parent = solarRoot;
+      mesh.scaling.setAll(presentationRadius(SUN.radius, SUN.name));
+      mesh.metadata = { body: SUN };
+      mesh.isPickable = true;
+      pickableMeshes.push(mesh);
+
+      const sunTex = makeTexture("sunSurface", 1024, (ctx, s) => {
+        const g = ctx.createLinearGradient(0, 0, 0, s);
+        g.addColorStop(0, "#fff4b1"); g.addColorStop(.25, "#ffc74f"); g.addColorStop(.66, "#f47b1f"); g.addColorStop(1, "#8e260d");
+        ctx.fillStyle = g; ctx.fillRect(0,0,s,s);
+        noiseDots(ctx,s,["#fff8c9","#ffae2f","#d95416"],2200,.25);
+      });
+      const mat = new BABYLON.PBRMaterial("sunMat", scene);
+      mat.albedoTexture = sunTex;
+      mat.emissiveTexture = sunTex;
+      mat.emissiveColor = new BABYLON.Color3(1, .63, .2);
+      mat.emissiveIntensity = 2.1;
+      mat.roughness = 1;
+      mesh.material = mat;
+      glow.addIncludedOnlyMesh(mesh);
+
+      const corona = BABYLON.MeshBuilder.CreateSphere("corona", { diameter: 2.25, segments: 32 }, scene);
+      corona.parent = mesh;
+      const coronaMat = new BABYLON.StandardMaterial("coronaMat", scene);
+      coronaMat.emissiveColor = new BABYLON.Color3(1, .38, .08);
+      coronaMat.alpha = .08;
+      coronaMat.backFaceCulling = false;
+      corona.material = coronaMat;
+      corona.isPickable = false;
+
+      const particleTexture = makeTexture("particleGlow", 64, (ctx, s) => {
+        const g=ctx.createRadialGradient(s/2,s/2,0,s/2,s/2,s/2);g.addColorStop(0,"rgba(255,255,220,1)");g.addColorStop(.22,"rgba(255,190,70,.8)");g.addColorStop(1,"rgba(255,80,0,0)");ctx.fillStyle=g;ctx.fillRect(0,0,s,s);
+      });
+      const ps = new BABYLON.ParticleSystem("solarFlares", 900, scene);
+      ps.particleTexture = particleTexture;
+      ps.emitter = mesh;
+      ps.minEmitBox = new BABYLON.Vector3(-.5,-.5,-.5);
+      ps.maxEmitBox = new BABYLON.Vector3(.5,.5,.5);
+      ps.color1 = new BABYLON.Color4(1, .55, .12, .35);
+      ps.color2 = new BABYLON.Color4(1, .9, .45, .18);
+      ps.colorDead = new BABYLON.Color4(.4,.05,0,0);
+      ps.minSize = .08; ps.maxSize = .34;
+      ps.minLifeTime = .4; ps.maxLifeTime = 1.5;
+      ps.emitRate = 130;
+      ps.blendMode = BABYLON.ParticleSystem.BLENDMODE_ADD;
+      ps.direction1 = new BABYLON.Vector3(-1,-1,-1);
+      ps.direction2 = new BABYLON.Vector3(1,1,1);
+      ps.minEmitPower = .08; ps.maxEmitPower = .45;
+      ps.updateSpeed = .012;
+      ps.start();
+
+      const label = createLabel(SUN.name);
+      bodies.set(SUN.name, { data: SUN, mesh, label, rotationNode: mesh, kind: "star" });
+      return mesh;
+    }
+
+    function createLabel(name) {
+      const el = document.createElement("div");
+      el.className = "label";
+      el.textContent = name;
+      $("labels").appendChild(el);
+      labels.set(name, el);
+      return el;
+    }
+
+    function createAtmosphere(parent, color, alpha, scale) {
+      const shell = BABYLON.MeshBuilder.CreateSphere(`${parent.name}-atmosphere`, { diameter: 2, segments: 32 }, scene);
+      shell.parent = parent;
+      shell.scaling.setAll(scale);
+      const mat = new BABYLON.StandardMaterial(`${parent.name}-atmosMat`, scene);
+      mat.emissiveColor = color;
+      mat.alpha = alpha;
+      mat.backFaceCulling = false;
+      mat.disableLighting = true;
+      shell.material = mat;
+      shell.isPickable = false;
+      return shell;
+    }
+
+    function createRing(planetMesh, body) {
+      if (body.en !== "Saturn" && body.en !== "Uranus") return null;
+      const outer = body.en === "Saturn" ? 3.0 : 2.0;
+      const inner = body.en === "Saturn" ? 1.35 : 1.55;
+      const ring = BABYLON.MeshBuilder.CreateDisc(`${body.en}-rings`, { radius: outer, tessellation: 128, sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene);
+      ring.parent = planetMesh;
+      ring.rotation.x = Math.PI / 2;
+      const tex = makeTexture(`${body.en}-ringTex`, 1024, (ctx, s) => {
+        ctx.clearRect(0,0,s,s);
+        const c=s/2;
+        for(let r=inner/outer*c;r<c;r+=1.2){
+          const t=(r-inner/outer*c)/(c-inner/outer*c);
+          const alpha=body.en === "Saturn" ? .08 + .54*(.5+.5*Math.sin(t*52+Math.sin(t*13)*3)) : .08 + .12*Math.sin(t*30);
+          ctx.strokeStyle=`rgba(${body.en === "Saturn" ? "225,205,165" : "130,205,215"},${clamp(alpha,0,.65)})`;
+          ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(c,c,r,0,Math.PI*2);ctx.stroke();
+        }
+        ctx.globalCompositeOperation="destination-out";ctx.fillStyle="#000";ctx.beginPath();ctx.arc(c,c,inner/outer*c,0,Math.PI*2);ctx.fill();
+      });
+      tex.hasAlpha = true;
+      const mat = new BABYLON.StandardMaterial(`${body.en}-ringMat`, scene);
+      mat.diffuseTexture = tex;
+      mat.opacityTexture = tex;
+      mat.emissiveColor = body.en === "Saturn" ? new BABYLON.Color3(.24,.2,.13) : new BABYLON.Color3(.05,.14,.16);
+      mat.backFaceCulling = false;
+      mat.useAlphaFromDiffuseTexture = true;
+      mat.alpha = .92;
+      ring.material = mat;
+      ring.isPickable = false;
+      return ring;
+    }
+
+    function createOrbitLine(body, isDwarf = false) {
+      const points = [];
+      for (let i = 0; i <= 256; i++) {
+        const E = i / 256 * Math.PI * 2;
+        const state = isDwarf ? dwarfState(body, simDate, E) : orbitalState(body, simDate, E);
+        points.push(mapOrbitVector(state.vector));
+      }
+      const line = BABYLON.MeshBuilder.CreateLines(`orbit-${body.en}`, { points, updatable: false }, scene);
+      line.parent = solarRoot;
+      line.color = hexToColor3(body.color).scale(.55);
+      line.alpha = isDwarf ? .18 : .28;
+      line.isPickable = false;
+      orbitLines.push(line);
+      return line;
+    }
+
+    function createPlanet(body, isDwarf = false) {
+      const anchor = new BABYLON.TransformNode(`anchor-${body.en}`, scene);
+      anchor.parent = solarRoot;
+      const tilt = new BABYLON.TransformNode(`tilt-${body.en}`, scene);
+      tilt.parent = anchor;
+      const mesh = BABYLON.MeshBuilder.CreateSphere(body.en, { diameter: 2, segments: isDwarf ? 32 : 48 }, scene);
+      mesh.parent = tilt;
+      mesh.scaling.setAll(presentationRadius(body.radius, body.name));
+      mesh.material = makeBodyMaterial(body);
+      mesh.isPickable = true;
+      mesh.metadata = { body, isDwarf };
+      pickableMeshes.push(mesh);
+
+      const tilts = { Mercury:.034, Venus:177.4, Earth:23.44, Mars:25.19, Jupiter:3.13, Saturn:26.73, Uranus:97.77, Neptune:28.32, Ceres:4, Pluto:119.6 };
+      tilt.rotation.z = (tilts[body.en] || 0) * DEG;
+
+      if (body.en === "Earth") createAtmosphere(mesh, new BABYLON.Color3(.12,.45,1), .08, 1.045);
+      if (body.en === "Venus") createAtmosphere(mesh, new BABYLON.Color3(1,.61,.2), .05, 1.035);
+      if (body.en === "Neptune") createAtmosphere(mesh, new BABYLON.Color3(.16,.31,1), .045, 1.03);
+      createRing(mesh, body);
+      createOrbitLine(body, isDwarf);
+
+      const label = createLabel(body.name);
+      bodies.set(body.name, { data: body, mesh, anchor, tilt, label, isDwarf, kind: isDwarf ? "dwarf" : "planet", currentAU: body.a || body.el[0] });
+      return mesh;
+    }
+
+    function createMoon() {
+      const earth = bodies.get("Trái Đất");
+      if (!earth) return;
+      const anchor = new BABYLON.TransformNode("MoonAnchor", scene);
+      anchor.parent = earth.anchor;
+      const moon = BABYLON.MeshBuilder.CreateSphere("Moon", { diameter: 2, segments: 28 }, scene);
+      moon.parent = anchor;
+      moon.scaling.setAll(.55);
+      const mat = new BABYLON.PBRMaterial("moonMat", scene);
+      mat.albedoTexture = makeTexture("moonTex",512,(ctx,s)=>{ctx.fillStyle="#9d9d98";ctx.fillRect(0,0,s,s);noiseDots(ctx,s,["#4d4e4d","#d4d3cb","#777974"],1200,.3);});
+      mat.roughness=1; moon.material=mat;
+      moon.position.set(5.5, 0, 0);
+      moon.isPickable = true;
+      moon.metadata = { body: { name:"Mặt Trăng", en:"Moon", type:"Vệ tinh tự nhiên", color:"#c9c9c2", radius:1737.4, rotation:27.3217, orbitYears:27.3217/365.25, gravity:1.62, desc:"Vệ tinh tự nhiên duy nhất của Trái Đất, ổn định độ nghiêng trục và góp phần tạo thủy triều." } };
+      pickableMeshes.push(moon);
+      const label=createLabel("Mặt Trăng");
+      bodies.set("Mặt Trăng", { data:moon.metadata.body, mesh:moon, anchor, label, kind:"moon", currentAU:0.00257 });
+    }
+
+    async function createStarfield() {
+      const pcs = new BABYLON.PointsCloudSystem("starfield", 1, scene);
+      pcs.addPoints(7500, (p) => {
+        const r = 700 + Math.random() * 1200;
+        const u = Math.random() * 2 - 1;
+        const theta = Math.random() * Math.PI * 2;
+        const sr = Math.sqrt(1-u*u);
+        p.position = new BABYLON.Vector3(r*sr*Math.cos(theta), r*u, r*sr*Math.sin(theta));
+        const warm = Math.random();
+        p.color = warm < .12 ? new BABYLON.Color4(1,.72,.52,.85) : warm > .84 ? new BABYLON.Color4(.52,.7,1,.9) : new BABYLON.Color4(.85,.91,1,.82);
+      });
+      starMesh = await pcs.buildMeshAsync();
+      starMesh.alwaysSelectAsActiveMesh = true;
+      starMesh.isPickable = false;
+      const mat = new BABYLON.StandardMaterial("starfieldMat", scene);
+      mat.disableLighting = true; mat.emissiveColor = BABYLON.Color3.White(); mat.pointsCloud = true; mat.pointSize = 1.8; mat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+      starMesh.material = mat;
+    }
+
+    async function createBelt(name, count, minAU, maxAU, colors) {
+      const pcs = new BABYLON.PointsCloudSystem(name, 1, scene);
+      pcs.addPoints(count, (p) => {
+        const au = minAU + Math.random() * (maxAU - minAU);
+        const angle = Math.random() * Math.PI * 2;
+        const dist = displayDistance(au);
+        const thickness = name === "kuiper" ? 7 : 2.6;
+        p.position = new BABYLON.Vector3(Math.cos(angle)*dist, (Math.random()-.5)*thickness, Math.sin(angle)*dist);
+        p.color = BABYLON.Color4.FromHexString(colors[(Math.random()*colors.length)|0] + "cc");
+      });
+      const mesh = await pcs.buildMeshAsync();
+      mesh.parent = solarRoot;
+      mesh.isPickable = false;
+      const mat = new BABYLON.StandardMaterial(`${name}Mat`, scene);
+      mat.disableLighting = true; mat.pointsCloud = true; mat.pointSize = name === "kuiper" ? 1.1 : 1.45; mat.alpha = name === "kuiper" ? .45 : .7;
+      mesh.material = mat;
+      return mesh;
+    }
+
+    async function createGalaxy() {
+      const pcs = new BABYLON.PointsCloudSystem("milkyWay", 1, scene);
+      const arms = 4;
+      pcs.addPoints(26000, (p, i) => {
+        const isBulge = i < 5200;
+        if (isBulge) {
+          const r = Math.pow(Math.random(), 1.8) * 48;
+          const theta = Math.random()*Math.PI*2;
+          const phi = Math.acos(2*Math.random()-1);
+          p.position = new BABYLON.Vector3(r*Math.sin(phi)*Math.cos(theta), r*.28*Math.cos(phi), r*Math.sin(phi)*Math.sin(theta));
+          p.color = new BABYLON.Color4(1, .72 + Math.random()*.2, .42 + Math.random()*.25, .82);
+        } else {
+          const arm = i % arms;
+          const r = 18 + Math.pow(Math.random(), .72) * 148;
+          const armOffset = arm * Math.PI * 2 / arms;
+          const angle = armOffset + r * .035 + (Math.random()-.5)*.42;
+          const spread = 2.4 + r*.018;
+          p.position = new BABYLON.Vector3(Math.cos(angle)*r + (Math.random()-.5)*spread, (Math.random()-.5)*(1.8+r*.018), Math.sin(angle)*r + (Math.random()-.5)*spread);
+          const t = r/166;
+          p.color = Math.random()<.18 ? new BABYLON.Color4(.45,.65,1,.78) : new BABYLON.Color4(1,.82+.15*(1-t),.62+.3*(1-t),.62+.25*Math.random());
+        }
+      });
+      galaxyMesh = await pcs.buildMeshAsync();
+      galaxyMesh.parent = galaxyRoot;
+      galaxyMesh.rotation.z = -8*DEG;
+      galaxyMesh.isPickable = false;
+      galaxyMesh.alwaysSelectAsActiveMesh = true;
+      const mat = new BABYLON.StandardMaterial("galaxyMat", scene);
+      mat.disableLighting = true; mat.emissiveColor = BABYLON.Color3.White(); mat.pointsCloud = true; mat.pointSize = 2.1; mat.alphaMode = BABYLON.Engine.ALPHA_ADD;
+      galaxyMesh.material = mat;
+
+      const dust = new BABYLON.PointsCloudSystem("galaxyDust", 1, scene);
+      dust.addPoints(7800, (p, i) => {
+        const arm = i % arms;
+        const r = 24 + Math.random()*135;
+        const angle = arm*Math.PI*2/arms + r*.035 + .16 + (Math.random()-.5)*.24;
+        p.position = new BABYLON.Vector3(Math.cos(angle)*r, (Math.random()-.5)*2.2, Math.sin(angle)*r);
+        p.color = new BABYLON.Color4(.16,.09,.08,.16+.18*Math.random());
+      });
+      galaxyDustMesh = await dust.buildMeshAsync();
+      galaxyDustMesh.parent = galaxyRoot;
+      galaxyDustMesh.rotation.z = -8*DEG;
+      galaxyDustMesh.isPickable = false;
+      const dm = new BABYLON.StandardMaterial("dustMat", scene);
+      dm.disableLighting=true;dm.emissiveColor=new BABYLON.Color3(.25,.08,.04);dm.pointsCloud=true;dm.pointSize=3.2;dm.alpha=.35;
+      galaxyDustMesh.material=dm;
+
+      const core = BABYLON.MeshBuilder.CreateSphere("galacticCore", { diameter: 16, segments: 32 }, scene);
+      core.parent = galaxyRoot; core.scaling.y=.25;
+      const cm = new BABYLON.StandardMaterial("coreMat",scene);cm.emissiveColor=new BABYLON.Color3(1,.55,.18);cm.alpha=.14;cm.disableLighting=true;core.material=cm;core.isPickable=false;
+      glow.addIncludedOnlyMesh(core);
+
+      const markerAngle = 2.0 + 105*.035;
+      solarMarker = BABYLON.MeshBuilder.CreateSphere("solarMarker", { diameter: 2.1, segments:24 }, scene);
+      solarMarker.parent = galaxyRoot;
+      solarMarker.position.set(Math.cos(markerAngle)*105, 1.2, Math.sin(markerAngle)*105);
+      const sm = new BABYLON.StandardMaterial("solarMarkerMat",scene);sm.emissiveColor=new BABYLON.Color3(.2,.9,1);sm.disableLighting=true;solarMarker.material=sm;
+      glow.addIncludedOnlyMesh(solarMarker);
+      const halo = BABYLON.MeshBuilder.CreateTorus("markerHalo",{diameter:7,thickness:.12,tessellation:64},scene);halo.parent=solarMarker;halo.rotation.x=Math.PI/2;halo.material=sm;halo.isPickable=false;
+      solarMarker.metadata = { body: { name:"Vị trí Hệ Mặt Trời", en:"Solar System", type:"Nhánh Orion", color:"#70eaff", radius:0, rotation:0, orbitYears:230000000, gravity:0, desc:"Hệ Mặt Trời nằm trong Nhánh Orion, cách tâm Dải Ngân Hà khoảng 26.000 năm ánh sáng." } };
+      solarMarker.isPickable=true;pickableMeshes.push(solarMarker);
+      const label=createLabel("Hệ Mặt Trời • Nhánh Orion");
+      bodies.set("Vị trí Hệ Mặt Trời", {data:solarMarker.metadata.body,mesh:solarMarker,label,kind:"galaxy",currentAU:0});
+    }
+
+    function buildObjectList() {
+      const list = $("objectList");
+      list.innerHTML = "";
+      const projects = Object.entries(PROJECTS);
+      $("objectCount").textContent = String(projects.length).padStart(2,"0");
+      projects.forEach(([bodyName, project]) => {
+        const body = bodies.get(bodyName)?.data;
+        if (!body) return;
+        const btn=document.createElement("button");
+        btn.className="object-btn"; btn.dataset.name=body.name;
+        btn.innerHTML=`<span class="object-dot" style="background:${body.color};color:${body.color}"></span><span class="object-copy"><strong>${project.title}</strong><span>${project.short}</span></span><small>${project.index}</small>`;
+        btn.addEventListener("click",()=>focusBody(body.name));
+        list.appendChild(btn);
+      });
+    }
+
+    function updatePositions() {
+      PLANETS.forEach(body => {
+        const item = bodies.get(body.name);
+        const state = orbitalState(body, simDate);
+        item.anchor.position.copyFrom(mapOrbitVector(state.vector));
+        item.currentAU = state.vector.length();
+      });
+      DWARFS.forEach(body => {
+        const item=bodies.get(body.name);
+        const state=dwarfState(body,simDate);
+        item.anchor.position.copyFrom(mapOrbitVector(state.vector));
+        item.currentAU=state.vector.length();
+      });
+      const earth=bodies.get("Trái Đất");
+      const moon=bodies.get("Mặt Trăng");
+      if(earth&&moon){
+        const days=(simDate.getTime()-J2000_MS)/DAY_MS;
+        const a=days/27.321661*Math.PI*2;
+        moon.anchor.rotation.y=a;
+        moon.mesh.position.set(Math.cos(a)*5.7,Math.sin(a*.87)*.48,Math.sin(a)*5.7);
+      }
+    }
+
+    function updateRotations(dt) {
+      bodies.forEach(item => {
+        const d=item.data.rotation;
+        if(!d || item.kind === "galaxy") return;
+        const secondsPerSpin=Math.max(.1,Math.abs(d)*1.1);
+        item.mesh.rotation.y += Math.sign(d) * dt / secondsPerSpin * Math.PI*2 * .06;
+      });
+      if(galaxyMesh) galaxyRoot.rotation.y += dt*.004;
+    }
+
+    function updateScales() {
+      bodies.forEach(item => {
+        if(item.kind === "galaxy" || item.kind === "moon") return;
+        const r=presentationRadius(item.data.radius,item.data.name);
+        item.mesh.scaling.setAll(r);
+      });
+      const moon=bodies.get("Mặt Trăng"); if(moon) moon.mesh.scaling.setAll(physicalRadius?.3:.55);
+    }
+
+    function showInfo(bodyName) {
+      const item=bodies.get(bodyName);
+      if(!item) return;
+      const b=item.data;
+      const project=PROJECTS[bodyName];
+      $("infoPanel").classList.remove("hidden");
+      document.body.classList.add("project-selected");
+      document.body.classList.remove("project-menu-open");
+      $("projectIndex").textContent=project ? `ORBIT ${project.index} / ${String(Object.keys(PROJECTS).length).padStart(2,"0")}` : "FIELD NOTE / LIVE";
+      $("infoKicker").textContent=project?.category || b.type;
+      $("infoTitle").textContent=project?.title || b.name;
+      $("infoDesc").textContent=project?.desc || b.desc;
+      $("projectHighlight").textContent=project?.highlight || "Một chi tiết thiên văn để khám phá trong lớp mô phỏng tương tác của portfolio.";
+      const tags=project?.tags || [b.en,"NASA/JPL","Live orbit"];
+      $("projectTags").replaceChildren(...tags.map(tag=>{const el=document.createElement("span");el.textContent=tag;return el;}));
+      $("statRadius").textContent=project?.role || "Interactive note";
+      $("statOrbit").textContent=project?.year || "Live";
+      $("statRotation").textContent=project?.focus || "Space data";
+      $("statGravity").textContent=project?.status || "Exploration";
+      $("statDistance").textContent=project?.orbit || (item.kind === "galaxy" ? "Deep space" : `${formatNumber(item.currentAU || 0,2)} AU from the Sun`);
+      $("caseStudyLink").style.display=project?"flex":"none";
+      document.querySelectorAll(".object-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.name===bodyName));
+    }
+
+    function focusBody(bodyName) {
+      if(mode!=="solar" && bodyName!=="Vị trí Hệ Mặt Trời") setMode("solar");
+      const item=bodies.get(bodyName);
+      if(!item) return;
+      selectedName=bodyName;
+      showInfo(bodyName);
+      const pos=item.mesh.getAbsolutePosition();
+      targetCameraTarget=pos.clone();
+      const base=item.kind==="star"?38:item.kind==="moon"?10:Math.max(10,item.mesh.getBoundingInfo().boundingSphere.radiusWorld*4.5);
+      targetCameraRadius=base;
+      targetAlpha=camera.alpha;
+      targetBeta=clamp(camera.beta,.45,1.35);
+    }
+
+    function resetCamera() {
+      selectedName=null;
+      $("infoPanel").classList.add("hidden");
+      document.body.classList.remove("project-selected");
+      document.querySelectorAll(".object-btn").forEach(btn=>btn.classList.remove("active"));
+      if(mode==="solar"){
+        targetCameraTarget=BABYLON.Vector3.Zero();targetCameraRadius=195;targetAlpha=-Math.PI/2.5;targetBeta=Math.PI/3.1;
+      }else{
+        targetCameraTarget=BABYLON.Vector3.Zero();targetCameraRadius=310;targetAlpha=-Math.PI/2.35;targetBeta=.62;
+      }
+    }
+
+    function setMode(next) {
+      mode=next;
+      const solar=next==="solar";
+      solarRoot.setEnabled(solar);
+      galaxyRoot.setEnabled(!solar);
+      $("solarMode").classList.toggle("active",solar);
+      $("galaxyMode").classList.toggle("active",!solar);
+      $("sceneCaption").innerHTML=solar?"Live scene / <b>NASA orbital data</b>":"Deep view / <b>Milky Way study</b>";
+      labels.forEach((el,name)=>{ if(name!=="Hệ Mặt Trời • Nhánh Orion") el.style.display=solar?"block":"none"; else el.style.display=solar?"none":"block"; });
+      resetCamera();
+      showToast(solar?"Orbit view · chọn một hành tinh để khám phá":"Galaxy view · kéo để quan sát Dải Ngân Hà");
+    }
+
+    function showToast(text) {
+      const el=$("toast");el.textContent=text;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),2200);
+    }
+
+    function updateLabels() {
+      const vp=camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight());
+      labels.forEach((el,name)=>{
+        if(!showLabels){el.style.opacity=0;return;}
+        const item=[...bodies.values()].find(v=>v.label===el);
+        if(!item||!item.mesh.isEnabled()){el.style.opacity=0;return;}
+        const world=item.mesh.getAbsolutePosition();
+        const projected=BABYLON.Vector3.Project(world,BABYLON.Matrix.Identity(),scene.getTransformMatrix(),vp);
+        const inFront=projected.z>0&&projected.z<1;
+        const margin=item.kind==="star"?22:12;
+        el.style.left=`${projected.x}px`;el.style.top=`${projected.y-margin}px`;
+        el.style.opacity=inFront&&projected.x>0&&projected.x<innerWidth&&projected.y>0&&projected.y<innerHeight?"1":"0";
+      });
+    }
+
+    function updateUI() {
+      if(selectedName && !$("infoPanel").classList.contains("hidden")) {
+        document.querySelectorAll(".object-btn").forEach(btn=>btn.classList.toggle("active",btn.dataset.name===selectedName));
+      }
+    }
+
+    function lerpCamera(dt) {
+      const k=1-Math.pow(.001,dt);
+      if(targetCameraTarget){camera.target=BABYLON.Vector3.Lerp(camera.target,targetCameraTarget,k);if(BABYLON.Vector3.DistanceSquared(camera.target,targetCameraTarget)<.001)targetCameraTarget=null;}
+      if(targetCameraRadius!==null){camera.radius=BABYLON.Scalar.Lerp(camera.radius,targetCameraRadius,k);if(Math.abs(camera.radius-targetCameraRadius)<.02)targetCameraRadius=null;}
+      if(targetAlpha!==null){camera.alpha=BABYLON.Scalar.Lerp(camera.alpha,targetAlpha,k*.7);if(Math.abs(camera.alpha-targetAlpha)<.002)targetAlpha=null;}
+      if(targetBeta!==null){camera.beta=BABYLON.Scalar.Lerp(camera.beta,targetBeta,k*.7);if(Math.abs(camera.beta-targetBeta)<.002)targetBeta=null;}
+    }
+
+    function formatTime(seconds) {
+      const value=Math.max(0,Math.floor(seconds));
+      return `${Math.floor(value/60)}:${String(value%60).padStart(2,"0")}`;
+    }
+
+    function buildAmbientVoices() {
+      if(!audioContext || !masterGain) return;
+      ambientNodes.forEach(node=>{try{node.stop?.();}catch(_){/* already stopped */}node.disconnect?.();});
+      ambientNodes=[];
+      const track=TRACKS[currentTrack];
+      const filter=audioContext.createBiquadFilter();
+      filter.type="lowpass";
+      filter.frequency.value=720;
+      filter.Q.value=.65;
+      filter.connect(masterGain);
+      ambientNodes.push(filter);
+
+      track.chord.forEach((frequency,index)=>{
+        const oscillator=audioContext.createOscillator();
+        const voiceGain=audioContext.createGain();
+        oscillator.type=index===2?"triangle":"sine";
+        oscillator.frequency.value=frequency;
+        oscillator.detune.value=index===1?-7:index===2?5:0;
+        voiceGain.gain.value=index===0?.035:.018;
+        oscillator.connect(voiceGain).connect(filter);
+        oscillator.start();
+        ambientNodes.push(oscillator,voiceGain);
+      });
+
+      const lfo=audioContext.createOscillator();
+      const lfoGain=audioContext.createGain();
+      lfo.frequency.value=.075;
+      lfoGain.gain.value=180;
+      lfo.connect(lfoGain).connect(filter.frequency);
+      lfo.start();
+      ambientNodes.push(lfo,lfoGain);
+    }
+
+    function ensureAudio() {
+      if(audioContext) return;
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(!AudioContext){showToast("Trình duyệt này chưa hỗ trợ Web Audio");return;}
+      audioContext=new AudioContext();
+      masterGain=audioContext.createGain();
+      masterGain.gain.value=Number($("volumeRange").value)/100*.42;
+      masterGain.connect(audioContext.destination);
+      buildAmbientVoices();
+    }
+
+    function toggleMusic(force) {
+      ensureAudio();
+      if(!audioContext) return;
+      musicPlaying=typeof force==="boolean"?force:!musicPlaying;
+      $("musicPlayBtn").innerHTML=`<svg class="icon"><use href="#i-${musicPlaying?"pause":"play"}"/></svg>`;
+      $("musicPlayBtn").setAttribute("aria-label",musicPlaying?"Tạm dừng ambient":"Phát ambient");
+      $("musicPlayBtn").setAttribute("aria-pressed",String(musicPlaying));
+      $("musicBars").classList.toggle("playing",musicPlaying);
+      showToast(musicPlaying?`Đang phát · ${TRACKS[currentTrack].title}`:"Ambient đã tạm dừng");
+      const transition=musicPlaying?audioContext.resume():audioContext.suspend();
+      transition.catch(()=>showToast("Trình duyệt đang chặn âm thanh tự động — hãy thử nhấn Play lần nữa"));
+    }
+
+    function renderTrack() {
+      const track=TRACKS[currentTrack];
+      $("trackTitle").textContent=track.title;
+      $("trackArtist").textContent=track.artist;
+      $("trackDuration").textContent=formatTime(track.duration);
+      $("albumArt").style.filter=`hue-rotate(${track.hue}deg)`;
+      $("progressFill").style.width=`${musicElapsed/track.duration*100}%`;
+      $("trackCurrent").textContent=formatTime(musicElapsed);
+      $("progressTrack").setAttribute("aria-valuemax",String(track.duration));
+      $("progressTrack").setAttribute("aria-valuenow",String(Math.floor(musicElapsed)));
+    }
+
+    function changeTrack(delta) {
+      currentTrack=(currentTrack+delta+TRACKS.length)%TRACKS.length;
+      musicElapsed=0;
+      if(audioContext) buildAmbientVoices();
+      renderTrack();
+      if(musicPlaying) showToast(`Tiếp theo · ${TRACKS[currentTrack].title}`);
+    }
+
+    function updateMusic(dt) {
+      if(!musicPlaying) return;
+      const track=TRACKS[currentTrack];
+      musicElapsed+=dt;
+      if(musicElapsed>=track.duration){changeTrack(1);return;}
+      $("progressFill").style.width=`${musicElapsed/track.duration*100}%`;
+      $("trackCurrent").textContent=formatTime(musicElapsed);
+      $("progressTrack").setAttribute("aria-valuenow",String(Math.floor(musicElapsed)));
+    }
+
+    function setActiveNav(id) {
+      document.querySelectorAll(".nav-btn").forEach(btn=>btn.classList.toggle("active",btn.id===id));
+    }
+
+    function openChat(prefill="") {
+      document.body.classList.add("chat-open");
+      document.body.classList.remove("project-menu-open");
+      $("chatPanel").setAttribute("aria-hidden","false");
+      $("chatToggle").setAttribute("aria-expanded","true");
+      setActiveNav("contactNav");
+      if(prefill) $("chatInput").value=prefill;
+      setTimeout(()=>$("chatInput").focus(),180);
+    }
+
+    function closeChat() {
+      document.body.classList.remove("chat-open");
+      $("chatPanel").setAttribute("aria-hidden","true");
+      $("chatToggle").setAttribute("aria-expanded","false");
+      setActiveNav("workNav");
+    }
+
+    function addMessage(text,type) {
+      const message=document.createElement("div");
+      message.className=`message ${type}`;
+      message.textContent=text;
+      $("chatMessages").appendChild(message);
+      $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+      return message;
+    }
+
+    function botReplyFor(message) {
+      const value=message.toLocaleLowerCase("vi");
+      if(value.includes("nổi bật")||value.includes("dự án")) return "Mình sẽ đưa bạn đến Nian Home — dự án lớn nhất trong quỹ đạo này. Đóng chat rồi chọn ngôi sao đầu tiên ở danh sách bên trái nhé.";
+      if(value.includes("làm việc")||value.includes("quy trình")) return "Mình thường bắt đầu bằng việc làm rõ vấn đề, dựng prototype đủ thật để kiểm chứng, rồi mới đưa mọi thứ vào một hệ thống có thể phát triển lâu dài.";
+      if(value.includes("ý tưởng")||value.includes("trao đổi")||value.includes("hợp tác")) return "Nghe hay đó. Bản demo này chưa gửi tin nhắn đi đâu cả; khi publish, form có thể nối email, API hoặc dịch vụ chat bạn muốn.";
+      if(value.includes("nhạc")||value.includes("music")) return "Ba track trong player là ambient được tổng hợp trực tiếp bằng Web Audio API — không có file nhạc hay request bên ngoài.";
+      return "Cảm ơn bạn đã ghé qua. Đây đang là mock conversation cục bộ, nhưng luồng UI đã sẵn sàng để nối vào backend chat thật.";
+    }
+
+    function submitChat(text) {
+      const value=text.trim();
+      if(!value) return;
+      addMessage(value,"user");
+      $("chatInput").value="";
+      const typing=document.createElement("div");
+      typing.className="message bot typing";
+      typing.innerHTML="<i></i><i></i><i></i>";
+      $("chatMessages").appendChild(typing);
+      $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+      setTimeout(()=>{typing.remove();addMessage(botReplyFor(value),"bot");},650+Math.random()*450);
+    }
+
+    function wireUI() {
+      $("solarMode").onclick=()=>setMode("solar");
+      $("galaxyMode").onclick=()=>setMode("galaxy");
+      $("homeBtn").onclick=resetCamera;
+      $("orbitToggle").onclick=()=>{showOrbits=!showOrbits;orbitLines.forEach(x=>x.setEnabled(showOrbits));$("orbitToggle").classList.toggle("active",showOrbits);};
+      $("labelToggle").onclick=()=>{showLabels=!showLabels;$("labelToggle").classList.toggle("active",showLabels);};
+      $("asteroidToggle").onclick=()=>{showAsteroids=!showAsteroids;if(asteroidMesh)asteroidMesh.setEnabled(showAsteroids);$("asteroidToggle").classList.toggle("active",showAsteroids);};
+
+      const openAbout=()=>{$("helpModal").classList.add("open");setActiveNav("aboutNav");};
+      const closeAbout=()=>{$("helpModal").classList.remove("open");setActiveNav("workNav");};
+      $("helpBtn").onclick=openAbout;
+      $("aboutNav").onclick=openAbout;
+      $("closeHelp").onclick=closeAbout;
+      $("helpModal").addEventListener("click",e=>{if(e.target===$("helpModal"))closeAbout();});
+      $("fullscreenBtn").onclick=()=>{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();};
+      $("workNav").onclick=()=>{setActiveNav("workNav");if(innerWidth<=720)document.body.classList.add("project-menu-open");else resetCamera();};
+      $("contactNav").onclick=()=>openChat();
+      $("exploreBtn").onclick=()=>{if(innerWidth<=720)document.body.classList.add("project-menu-open");else focusBody("Mặt Trời");};
+      $("closeProjects").onclick=()=>document.body.classList.remove("project-menu-open");
+      $("closeProject").onclick=resetCamera;
+      $("chatHeroBtn").onclick=()=>openChat();
+      $("chatToggle").onclick=()=>openChat();
+      $("closeChat").onclick=closeChat;
+      $("askProjectBtn").onclick=()=>openChat(`Mình muốn biết thêm về ${PROJECTS[selectedName]?.title||"dự án này"}`);
+      $("caseStudyLink").onclick=e=>{e.preventDefault();showToast("Case study route đã sẵn sàng để gắn URL thật");};
+
+      $("musicPlayBtn").onclick=()=>toggleMusic();
+      $("prevTrack").onclick=()=>changeTrack(-1);
+      $("nextTrack").onclick=()=>changeTrack(1);
+      $("volumeRange").oninput=e=>{if(masterGain&&audioContext)masterGain.gain.setTargetAtTime(Number(e.target.value)/100*.42,audioContext.currentTime,.04);};
+      $("progressTrack").onclick=e=>{const rect=e.currentTarget.getBoundingClientRect();musicElapsed=clamp((e.clientX-rect.left)/rect.width,0,1)*TRACKS[currentTrack].duration;renderTrack();};
+      $("progressTrack").onkeydown=e=>{if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;e.preventDefault();musicElapsed=clamp(musicElapsed+(e.key==="ArrowRight"?5:-5),0,TRACKS[currentTrack].duration);renderTrack();};
+      renderTrack();
+
+      $("chatForm").onsubmit=e=>{e.preventDefault();submitChat($("chatInput").value);};
+      document.querySelectorAll(".quick-prompts button").forEach(button=>button.onclick=()=>submitChat(button.dataset.message||""));
+
+      scene.onPointerObservable.add(info=>{
+        if(info.type!==BABYLON.PointerEventTypes.POINTERPICK)return;
+        const mesh=info.pickInfo?.pickedMesh;
+        if(!mesh)return;
+        let current=mesh;
+        while(current&&!current.metadata?.body) current=current.parent;
+        if(current?.metadata?.body) focusBody(current.metadata.body.name);
+      });
+
+      window.addEventListener("keydown",e=>{
+        if(e.target.matches("input, textarea, [contenteditable='true']")) return;
+        if(e.key.toLowerCase()==="h")resetCamera();
+        else if(e.key.toLowerCase()==="g")setMode("galaxy");
+        else if(e.key.toLowerCase()==="s")setMode("solar");
+        else if(e.key.toLowerCase()==="o")$("orbitToggle").click();
+        else if(e.key.toLowerCase()==="l")$("labelToggle").click();
+        else if(e.key==="Escape"){closeAbout();closeChat();document.body.classList.remove("project-menu-open");}
+      });
+    }
+
+    async function init() {
+      createSun();
+      PLANETS.forEach(p=>createPlanet(p,false));
+      DWARFS.forEach(p=>createPlanet(p,true));
+      createMoon();
+      updatePositions();
+      buildObjectList();
+      wireUI();
+
+      const tasks=[
+        createStarfield(),
+        createBelt("asteroids",4200,2.15,3.25,["#6f6b68","#a08e79","#544f4c"]).then(m=>asteroidMesh=m),
+        createBelt("kuiper",4200,31,49,["#647a93","#8fa2b5","#4f6073"]).then(m=>{kuiperMesh=m;m.setEnabled(false);}),
+        createGalaxy()
+      ];
+      await Promise.all(tasks);
+
+      setMode("solar");
+      updateUI();
+      $("loader").classList.add("done");
+
+      let last=performance.now();
+      let uiAccum=0;
+      engine.runRenderLoop(()=>{
+        const now=performance.now();
+        const dt=Math.min(.05,(now-last)/1000);last=now;
+        if(!paused&&mode==="solar"){
+          simDate=new Date(simDate.getTime()+dt*daysPerSecond*timeDirection*DAY_MS);
+          updatePositions();
+        }
+        updateRotations(dt);
+        lerpCamera(dt);
+        updateLabels();
+        updateMusic(dt);
+        uiAccum+=dt;if(uiAccum>.2){updateUI();uiAccum=0;}
+        scene.render();
+      });
+    }
+
+    window.addEventListener("resize",()=>engine.resize());
+    init().catch(err=>{
+      console.error(err);
+      $("loadText").textContent="Không thể khởi tạo mô phỏng. Kiểm tra kết nối CDN Babylon.js và mở Console để xem lỗi.";
+    });
+  })();
+  </script>
+</body>
+</html>
