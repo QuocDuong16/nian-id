@@ -1,101 +1,253 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import { mediaAssets, tracks } from "@/db/schema";
-import { Check, Field } from "@/features/admin/form-fields";
+import { ActionForm, SubmitButton } from "@/features/admin/action-form";
+import { ConfirmDialog } from "@/features/admin/confirm-dialog";
+import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
+import { CheckboxField, NumberField, SelectField, TextField } from "@/features/admin/form-fields";
+import { ListFilters } from "@/features/admin/list-filters";
+import { CountLabel, EmptyState, PageHeader, StatusBadge } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
 import { createTrack, deleteTrack, updateTrack } from "../actions";
+
+const sources = ["all", "procedural", "media"] as const;
+const visibility = ["all", "published", "hidden"] as const;
 
 function frequencies(recipe: { frequencies: number[] } | null) {
   return recipe?.frequencies.join(", ") ?? "110, 164.81, 220";
 }
 
-export default async function TracksPage() {
-  const [items, assets] = await Promise.all([
-    db.select().from(tracks).orderBy(asc(tracks.sortOrder)),
-    db.select().from(mediaAssets).where(eq(mediaAssets.status, "ready")),
+export default async function TracksPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const query = queryValue(params, "q");
+  const source = queryChoice(params, "source", sources, "all");
+  const visible = queryChoice(params, "visibility", visibility, "all");
+  const condition = and(
+    source === "all" ? undefined : eq(tracks.sourceType, source),
+    visible === "all" ? undefined : eq(tracks.published, visible === "published"),
+    query
+      ? or(
+          ilike(tracks.slug, `%${query}%`),
+          ilike(tracks.title, `%${query}%`),
+          ilike(tracks.artist, `%${query}%`),
+        )
+      : undefined,
+  );
+  const [items, assets, [totalRow]] = await Promise.all([
+    db.select().from(tracks).where(condition).orderBy(asc(tracks.sortOrder)),
+    db
+      .select()
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.status, "ready"), ilike(mediaAssets.mimeType, "audio/%")))
+      .orderBy(asc(mediaAssets.originalName)),
+    db.select({ value: count() }).from(tracks),
   ]);
+  const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
+  const total = totalRow?.value ?? 0;
+  const hasFilters = Boolean(query || source !== "all" || visible !== "all");
+
   return (
     <>
-      <header className="admin-heading">
-        <div>
-          <p>CONTENT</p>
-          <h1>Music</h1>
-        </div>
-      </header>
-      <p className="admin-lead">
-        Procedural tracks keep the original demo’s Web Audio experience. Media tracks use an
-        uploaded audio asset.
+      <PageHeader eyebrow="Content" title="Music" />
+      <p className="admin-page-lead">
+        Procedural tracks preserve the Web Audio experience; media tracks use a verified audio
+        asset.
       </p>
-      <div className="admin-stack">
-        {items.map((item) => (
-          <form className="admin-card admin-form" action={updateTrack} key={item.id}>
-            <input type="hidden" name="id" value={item.id} />
-            <div className="admin-card-head">
-              <h2>{item.title}</h2>
-              <button className="admin-primary">Save</button>
-            </div>
-            <div className="admin-form-grid">
-              <Field label="Slug" name="slug" defaultValue={item.slug} />
-              <Field label="Title" name="title" defaultValue={item.title} />
-              <Field label="Artist" name="artist" defaultValue={item.artist} />
-              <Field label="Source" name="sourceType">
-                <select name="sourceType" defaultValue={item.sourceType}>
-                  <option>procedural</option>
-                  <option>media</option>
-                </select>
-              </Field>
-              <Field label="Audio asset" name="mediaAssetId" required={false}>
-                <select name="mediaAssetId" defaultValue={item.mediaAssetId ?? ""}>
-                  <option value="">None / procedural</option>
-                  {assets.map((asset) => (
-                    <option value={asset.id} key={asset.id}>
-                      {asset.originalName}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field
-                label="Frequencies (Hz)"
-                name="frequencies"
-                defaultValue={frequencies(item.recipe)}
-              />
-              <Field
-                label="Duration seconds"
-                name="durationSeconds"
-                type="number"
-                defaultValue={item.durationSeconds}
-              />
-              <Field label="Artwork hue" name="hue" type="number" defaultValue={item.hue} />
-              <Field label="Order" name="sortOrder" type="number" defaultValue={item.sortOrder} />
-              <Check label="Published" name="published" defaultChecked={item.published} />
-            </div>
-            <button className="admin-danger" formAction={deleteTrack}>
-              Delete
-            </button>
-          </form>
-        ))}
+      <ListFilters
+        searchPlaceholder="Search title, artist or slug…"
+        filters={[
+          {
+            name: "source",
+            label: "Source",
+            options: [
+              { label: "All sources", value: "all" },
+              { label: "Procedural", value: "procedural" },
+              { label: "Media", value: "media" },
+            ],
+          },
+          {
+            name: "visibility",
+            label: "Visibility",
+            options: [
+              { label: "All", value: "all" },
+              { label: "Published", value: "published" },
+              { label: "Hidden", value: "hidden" },
+            ],
+          },
+        ]}
+      />
+      <CountLabel
+        filtered={items.length}
+        total={total}
+        noun={items.length === 1 ? "track" : "tracks"}
+      />
+      <div className="admin-editor-list">
+        {items.length ? (
+          items.map((item) => {
+            const asset = item.mediaAssetId ? assetMap.get(item.mediaAssetId) : undefined;
+            return (
+              <details className="admin-editor-card" key={item.id}>
+                <summary>
+                  <span className="admin-editor-summary">
+                    <strong>{item.title}</strong>
+                    <span>
+                      {item.artist} · {item.slug} · {item.durationSeconds}s
+                    </span>
+                  </span>
+                  <span className="admin-editor-summary-badges">
+                    <StatusBadge status={item.sourceType} label={item.sourceType} />
+                    <StatusBadge status={item.published ? "visible" : "hidden"} />
+                  </span>
+                </summary>
+                <div className="admin-editor-body">
+                  {asset?.publicUrl ? (
+                    <audio
+                      className="admin-audio-preview"
+                      controls
+                      preload="metadata"
+                      src={asset.publicUrl}
+                    >
+                      <track kind="captions" />
+                    </audio>
+                  ) : null}
+                  <ActionForm action={updateTrack} trackDirty>
+                    <input type="hidden" name="id" value={item.id} />
+                    <TrackFields
+                      slug={item.slug}
+                      title={item.title}
+                      artist={item.artist}
+                      sourceType={item.sourceType}
+                      mediaAssetId={item.mediaAssetId ?? ""}
+                      frequencies={frequencies(item.recipe)}
+                      durationSeconds={item.durationSeconds}
+                      hue={item.hue}
+                      sortOrder={item.sortOrder}
+                      published={item.published}
+                      assets={assets}
+                    />
+                    <div className="admin-editor-actions">
+                      <ConfirmDialog
+                        action={deleteTrack}
+                        hiddenFields={{ id: item.id }}
+                        title="Delete this track?"
+                        description={`“${item.title}” will be removed from the public playlist.`}
+                      />
+                      <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
+                        Save track
+                      </SubmitButton>
+                    </div>
+                  </ActionForm>
+                </div>
+              </details>
+            );
+          })
+        ) : (
+          <EmptyState
+            icon="music"
+            title={hasFilters ? "No tracks match" : "No tracks yet"}
+            description={
+              hasFilters ? "Clear or adjust the filters." : "Add the first playlist track below."
+            }
+          />
+        )}
       </div>
-      <form className="admin-card admin-form" action={createTrack}>
-        <div className="admin-card-head">
-          <h2>Add track</h2>
-          <button className="admin-primary">Create</button>
+      <details className="admin-card admin-create-panel">
+        <summary>
+          <span>
+            <strong>Add track</strong>
+            <small>Create a procedural or media-backed track.</small>
+          </span>
+        </summary>
+        <div className="admin-create-panel-body">
+          <ActionForm action={createTrack}>
+            <TrackFields sortOrder={total + 1} published assets={assets} />
+            <div className="admin-editor-actions">
+              <span />
+              <SubmitButton variant="primary" icon="plus" pendingLabel="Creating…">
+                Create track
+              </SubmitButton>
+            </div>
+          </ActionForm>
         </div>
-        <div className="admin-form-grid">
-          <Field label="Slug" name="slug" />
-          <Field label="Title" name="title" />
-          <Field label="Artist" name="artist" />
-          <Field label="Source" name="sourceType">
-            <select name="sourceType">
-              <option>procedural</option>
-              <option>media</option>
-            </select>
-          </Field>
-          <Field label="Frequencies (Hz)" name="frequencies" defaultValue="110, 164.81, 220" />
-          <Field label="Duration seconds" name="durationSeconds" type="number" defaultValue={180} />
-          <Field label="Artwork hue" name="hue" type="number" defaultValue={0} />
-          <Field label="Order" name="sortOrder" type="number" defaultValue={items.length + 1} />
-          <Check label="Published" name="published" defaultChecked />
-        </div>
-      </form>
+      </details>
     </>
+  );
+}
+
+type AudioAsset = { id: string; originalName: string };
+
+function TrackFields({
+  slug = "",
+  title = "",
+  artist = "",
+  sourceType = "procedural",
+  mediaAssetId = "",
+  frequencies = "110, 164.81, 220",
+  durationSeconds = 180,
+  hue = 0,
+  sortOrder,
+  published = false,
+  assets,
+}: {
+  slug?: string;
+  title?: string;
+  artist?: string;
+  sourceType?: "procedural" | "media";
+  mediaAssetId?: string;
+  frequencies?: string;
+  durationSeconds?: number;
+  hue?: number;
+  sortOrder: number;
+  published?: boolean;
+  assets: AudioAsset[];
+}) {
+  return (
+    <div className="admin-form-grid admin-form-grid--three">
+      <TextField label="Slug" name="slug" defaultValue={slug} autoComplete="off" />
+      <TextField label="Title" name="title" defaultValue={title} />
+      <TextField label="Artist" name="artist" defaultValue={artist} />
+      <SelectField label="Source" name="sourceType" defaultValue={sourceType}>
+        <option value="procedural">Procedural</option>
+        <option value="media">Media asset</option>
+      </SelectField>
+      <SelectField
+        label="Audio asset"
+        name="mediaAssetId"
+        description="Required when source is Media asset."
+        required={false}
+        defaultValue={mediaAssetId}
+      >
+        <option value="">None / procedural</option>
+        {assets.map((asset) => (
+          <option value={asset.id} key={asset.id}>
+            {asset.originalName}
+          </option>
+        ))}
+      </SelectField>
+      <TextField
+        label="Frequencies (Hz)"
+        name="frequencies"
+        description="One to six positive numbers separated by commas."
+        defaultValue={frequencies}
+      />
+      <NumberField
+        label="Duration (seconds)"
+        name="durationSeconds"
+        min={1}
+        defaultValue={durationSeconds}
+      />
+      <NumberField label="Artwork hue" name="hue" min={0} max={360} defaultValue={hue} />
+      <NumberField label="Order" name="sortOrder" defaultValue={sortOrder} />
+      <CheckboxField
+        label="Published"
+        description="Visible in the public music player."
+        name="published"
+        defaultChecked={published}
+        required={false}
+      />
+    </div>
   );
 }

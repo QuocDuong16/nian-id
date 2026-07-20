@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth, signIn } from "@/auth";
+import { SubmitButton } from "@/features/admin/action-form";
 import { adminGithubIds } from "@/server/env";
 
 export default async function LoginPage({
@@ -14,9 +15,9 @@ export default async function LoginPage({
   const configured = Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
 
   return (
-    <main className="admin-login">
+    <main className="admin-login" id="main-content">
       <section className="admin-login-card">
-        <p className="eyebrow">NIAN / CONTROL ROOM</p>
+        <p className="admin-eyebrow">NIAN / CONTROL ROOM</p>
         <h1>Portfolio CMS</h1>
         <p>Đăng nhập bằng tài khoản GitHub đã được thêm vào allowlist numeric ID.</p>
         {error ? <p className="admin-alert">GitHub account này không có quyền truy cập.</p> : null}
@@ -29,9 +30,9 @@ export default async function LoginPage({
             await signIn("github", { redirectTo: "/admin" });
           }}
         >
-          <button className="admin-primary" disabled={!configured}>
+          <SubmitButton variant="primary" disabled={!configured} pendingLabel="Connecting…">
             Continue with GitHub
-          </button>
+          </SubmitButton>
         </form>
         <Link href="/vi">← Trở về portfolio</Link>
       </section>

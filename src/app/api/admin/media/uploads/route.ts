@@ -136,3 +136,28 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Could not verify upload" }, { status: 503 });
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const parsed = completeSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid asset" }, { status: 400 });
+  const [asset] = await db
+    .select({ id: mediaAssets.id, objectKey: mediaAssets.objectKey, status: mediaAssets.status })
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, parsed.data.assetId))
+    .limit(1);
+  if (!asset) return NextResponse.json({ ok: true });
+  if (asset.status !== "pending") {
+    return NextResponse.json({ error: "Only pending uploads can be discarded" }, { status: 409 });
+  }
+  await removeMediaObject(asset.objectKey).catch(() => undefined);
+  await db
+    .update(mediaAssets)
+    .set({ status: "deleted", publicUrl: null, updatedAt: new Date() })
+    .where(eq(mediaAssets.id, asset.id));
+  return NextResponse.json({ ok: true });
+}

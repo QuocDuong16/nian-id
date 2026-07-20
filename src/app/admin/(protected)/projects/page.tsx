@@ -1,107 +1,142 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import Link from "next/link";
 import { projectPlanetMappings, projects, projectTranslations } from "@/db/schema";
-import { Check, Field, LocaleFields } from "@/features/admin/form-fields";
+import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
+import { ListFilters } from "@/features/admin/list-filters";
+import {
+  AdminLinkButton,
+  CountLabel,
+  EmptyState,
+  PageHeader,
+  StatusBadge,
+} from "@/features/admin/ui";
 import { db } from "@/server/db/client";
-import { createProject } from "../actions";
 
-const bodies = [
-  "none",
-  "sun",
-  "mercury",
-  "venus",
-  "earth",
-  "moon",
-  "mars",
-  "jupiter",
-  "saturn",
-  "uranus",
-  "neptune",
-  "ceres",
-  "pluto",
-  "solar-system-marker",
-];
-const empty = {
-  title: "",
-  category: "",
-  shortSummary: "",
-  role: "",
-  focus: "",
-  statusLabel: "",
-  orbitLabel: "",
-  description: "",
-  highlight: "",
-  seoTitle: "",
-  seoDescription: "",
-};
+const statuses = ["all", "draft", "published", "archived"] as const;
 
-export default async function ProjectsAdminPage() {
-  const rows = await db
-    .select({
-      id: projects.id,
-      slug: projects.slug,
-      status: projects.status,
-      year: projects.year,
-      title: projectTranslations.title,
-      bodyKey: projectPlanetMappings.bodyKey,
-    })
-    .from(projects)
-    .innerJoin(
-      projectTranslations,
-      and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, "vi")),
-    )
-    .leftJoin(projectPlanetMappings, eq(projectPlanetMappings.projectId, projects.id))
-    .orderBy(asc(projects.sortOrder));
+export default async function ProjectsAdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const query = queryValue(params, "q");
+  const status = queryChoice(params, "status", statuses, "all");
+  const condition = and(
+    status === "all" ? undefined : eq(projects.status, status),
+    query
+      ? or(ilike(projects.slug, `%${query}%`), ilike(projectTranslations.title, `%${query}%`))
+      : undefined,
+  );
+  const [rows, [totalRow]] = await Promise.all([
+    db
+      .select({
+        id: projects.id,
+        slug: projects.slug,
+        status: projects.status,
+        year: projects.year,
+        featured: projects.featured,
+        updatedAt: projects.updatedAt,
+        title: projectTranslations.title,
+        bodyKey: projectPlanetMappings.bodyKey,
+      })
+      .from(projects)
+      .innerJoin(
+        projectTranslations,
+        and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, "vi")),
+      )
+      .leftJoin(projectPlanetMappings, eq(projectPlanetMappings.projectId, projects.id))
+      .where(condition)
+      .orderBy(asc(projects.sortOrder)),
+    db.select({ value: count() }).from(projects),
+  ]);
+  const total = totalRow?.value ?? 0;
+  const hasFilters = Boolean(query || status !== "all");
+
   return (
     <>
-      <header className="admin-heading">
-        <div>
-          <p>CONTENT</p>
-          <h1>Projects</h1>
-        </div>
-      </header>
-      <section className="admin-card">
-        <h2>Existing projects</h2>
-        <div className="admin-list">
-          {rows.map((row) => (
-            <Link className="admin-list-row" href={`/admin/projects/${row.id}`} key={row.id}>
-              <strong>{row.title}</strong>
-              <span>
-                {row.slug} · {row.year} · {row.bodyKey ?? "unmapped"}
-              </span>
-              <i className={`status-pill status-${row.status}`}>{row.status}</i>
-            </Link>
-          ))}
-        </div>
-      </section>
-      <form className="admin-card admin-form" action={createProject}>
-        <div className="admin-card-head">
-          <h2>Create project</h2>
-          <button className="admin-primary">Create</button>
-        </div>
-        <div className="admin-form-grid">
-          <Field label="Slug" name="slug" />
-          <Field label="Year" name="year" defaultValue={new Date().getFullYear()} />
-          <Field label="Status" name="status">
-            <select name="status" defaultValue="draft">
-              <option>draft</option>
-              <option>published</option>
-              <option>archived</option>
-            </select>
-          </Field>
-          <Field label="Planet mapping" name="bodyKey">
-            <select name="bodyKey" defaultValue="none">
-              {bodies.map((body) => (
-                <option key={body}>{body}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Order" name="sortOrder" type="number" defaultValue={rows.length + 1} />
-          <Check label="Featured" name="featured" />
-        </div>
-        <LocaleFields locale="vi" values={empty} project />
-        <LocaleFields locale="en" values={empty} project />
-      </form>
+      <PageHeader
+        eyebrow="Content"
+        title="Projects"
+        actions={
+          <AdminLinkButton href="/admin/projects/new" variant="primary" icon="plus">
+            New project
+          </AdminLinkButton>
+        }
+      />
+      <ListFilters
+        searchPlaceholder="Search by title or slug…"
+        filters={[
+          {
+            name: "status",
+            label: "Status",
+            options: [
+              { label: "All statuses", value: "all" },
+              { label: "Draft", value: "draft" },
+              { label: "Published", value: "published" },
+              { label: "Archived", value: "archived" },
+            ],
+          },
+        ]}
+      />
+      <CountLabel
+        filtered={rows.length}
+        total={total}
+        noun={rows.length === 1 ? "project" : "projects"}
+      />
+      <div className="admin-list admin-list--projects">
+        {rows.length ? (
+          rows.map((row) => (
+            <article className="admin-list-row" key={row.id}>
+              <div className="admin-list-row-main">
+                <Link className="admin-row-link" href={`/admin/projects/${row.id}`}>
+                  <strong>{row.title}</strong>
+                  <span>{row.slug}</span>
+                </Link>
+              </div>
+              <div className="admin-list-row-meta">
+                <span>{row.year}</span>
+                <span>{row.bodyKey ?? "No planet mapping"}</span>
+                <span>Updated {row.updatedAt.toLocaleDateString("vi-VN")}</span>
+                {row.featured ? <StatusBadge status="featured" /> : null}
+                <StatusBadge status={row.status} />
+              </div>
+              <div className="admin-row-actions">
+                {row.status === "published" ? (
+                  <AdminLinkButton
+                    href={`/vi/work/${row.slug}`}
+                    variant="ghost"
+                    icon="external"
+                    newTab
+                  >
+                    Preview
+                  </AdminLinkButton>
+                ) : null}
+                <AdminLinkButton href={`/admin/projects/${row.id}`} icon="edit">
+                  Edit
+                </AdminLinkButton>
+              </div>
+            </article>
+          ))
+        ) : (
+          <EmptyState
+            icon="projects"
+            title={hasFilters ? "No projects match these filters" : "No projects yet"}
+            description={
+              hasFilters
+                ? "Clear or adjust the search and status filters."
+                : "Create the first project to start building the portfolio catalog."
+            }
+            action={
+              hasFilters ? undefined : (
+                <AdminLinkButton href="/admin/projects/new" variant="primary" icon="plus">
+                  New project
+                </AdminLinkButton>
+              )
+            }
+          />
+        )}
+      </div>
     </>
   );
 }

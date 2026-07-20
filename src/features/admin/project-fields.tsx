@@ -1,0 +1,158 @@
+import { CheckboxField, NumberField, SelectField, TextAreaField, TextField } from "./form-fields";
+
+const bodies = [
+  "none",
+  "sun",
+  "mercury",
+  "venus",
+  "earth",
+  "moon",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+  "ceres",
+  "pluto",
+  "solar-system-marker",
+] as const;
+
+type ProjectLocaleValues = {
+  title?: string;
+  category?: string;
+  shortSummary?: string;
+  role?: string;
+  focus?: string;
+  statusLabel?: string;
+  orbitLabel?: string;
+  description?: string;
+  highlight?: string;
+  seoTitle?: string;
+  seoDescription?: string;
+};
+
+export function ProjectCoreFields({
+  slug = "",
+  year = new Date().getFullYear(),
+  status = "draft",
+  bodyKey = "none",
+  sortOrder,
+  featured = false,
+}: {
+  slug?: string;
+  year?: string | number;
+  status?: "draft" | "published" | "archived";
+  bodyKey?: string;
+  sortOrder: number;
+  featured?: boolean;
+}) {
+  return (
+    <div className="admin-form-grid admin-form-grid--three">
+      <TextField
+        label="Slug"
+        name="slug"
+        placeholder="project-slug"
+        description="Lowercase letters, numbers and hyphens. Used in the public URL."
+        autoComplete="off"
+        defaultValue={slug}
+      />
+      <TextField label="Year" name="year" autoComplete="off" defaultValue={year} />
+      <SelectField label="Status" name="status" defaultValue={status}>
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+        <option value="archived">Archived</option>
+      </SelectField>
+      <SelectField
+        label="Planet mapping"
+        name="bodyKey"
+        description="Each celestial body can map to only one project."
+        defaultValue={bodyKey}
+      >
+        {bodies.map((body) => (
+          <option value={body} key={body}>
+            {body === "none" ? "No mapping" : body}
+          </option>
+        ))}
+      </SelectField>
+      <NumberField label="Order" name="sortOrder" defaultValue={sortOrder} />
+      <CheckboxField
+        label="Featured project"
+        description="Give this project priority in curated surfaces."
+        name="featured"
+        defaultChecked={featured}
+        required={false}
+      />
+    </div>
+  );
+}
+
+export function ProjectLocaleFields({
+  locale,
+  values,
+  seoOnly = false,
+}: {
+  locale: "vi" | "en";
+  values: ProjectLocaleValues;
+  includeSeo?: boolean;
+  seoOnly?: boolean;
+}) {
+  const language = locale === "vi" ? "Vietnamese" : "English";
+  if (seoOnly) {
+    return (
+      <div className="admin-seo-locale">
+        <h3>{language}</h3>
+        <TextField
+          label="SEO title"
+          name={`${locale}.seoTitle`}
+          description="Aim for a concise title that reads naturally in search results."
+          defaultValue={values.seoTitle}
+        />
+        <TextAreaField
+          label="SEO description"
+          name={`${locale}.seoDescription`}
+          description="Summarize the project without keyword stuffing."
+          defaultValue={values.seoDescription}
+          rows={3}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="admin-form-grid">
+      <TextField label="Title" name={`${locale}.title`} defaultValue={values.title} />
+      <TextField label="Category" name={`${locale}.category`} defaultValue={values.category} />
+      <TextAreaField
+        label="Short summary"
+        name={`${locale}.shortSummary`}
+        description="Compact copy used in project summaries."
+        defaultValue={values.shortSummary}
+        rows={3}
+      />
+      <TextField label="Role" name={`${locale}.role`} defaultValue={values.role} />
+      <TextField label="Focus" name={`${locale}.focus`} defaultValue={values.focus} />
+      <TextField
+        label="Status label"
+        name={`${locale}.statusLabel`}
+        defaultValue={values.statusLabel}
+      />
+      <TextField
+        label="Orbit label"
+        name={`${locale}.orbitLabel`}
+        defaultValue={values.orbitLabel}
+      />
+      <TextAreaField
+        label="Description"
+        name={`${locale}.description`}
+        defaultValue={values.description}
+        rows={6}
+      />
+      <TextAreaField
+        label="Highlight"
+        name={`${locale}.highlight`}
+        defaultValue={values.highlight}
+        rows={4}
+      />
+    </div>
+  );
+}

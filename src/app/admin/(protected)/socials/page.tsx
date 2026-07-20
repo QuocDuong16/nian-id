@@ -1,47 +1,171 @@
-import { asc } from "drizzle-orm";
+import { and, asc, count, eq, ilike, or } from "drizzle-orm";
 import { socialLinks } from "@/db/schema";
-import { Check, Field } from "@/features/admin/form-fields";
+import { ActionForm, SubmitButton } from "@/features/admin/action-form";
+import { ConfirmDialog } from "@/features/admin/confirm-dialog";
+import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
+import { CheckboxField, NumberField, TextField } from "@/features/admin/form-fields";
+import { ListFilters } from "@/features/admin/list-filters";
+import { CountLabel, EmptyState, PageHeader, StatusBadge } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
 import { createSocial, deleteSocial, updateSocial } from "../actions";
 
-export default async function SocialsPage() {
-  const items = await db.select().from(socialLinks).orderBy(asc(socialLinks.sortOrder));
+const visibility = ["all", "published", "hidden"] as const;
+
+export default async function SocialsPage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParams>;
+}) {
+  const params = await searchParams;
+  const query = queryValue(params, "q");
+  const visible = queryChoice(params, "visibility", visibility, "all");
+  const condition = and(
+    visible === "all" ? undefined : eq(socialLinks.published, visible === "published"),
+    query
+      ? or(
+          ilike(socialLinks.platform, `%${query}%`),
+          ilike(socialLinks.label, `%${query}%`),
+          ilike(socialLinks.url, `%${query}%`),
+        )
+      : undefined,
+  );
+  const [items, [totalRow]] = await Promise.all([
+    db.select().from(socialLinks).where(condition).orderBy(asc(socialLinks.sortOrder)),
+    db.select({ value: count() }).from(socialLinks),
+  ]);
+  const total = totalRow?.value ?? 0;
+  const hasFilters = Boolean(query || visible !== "all");
+
   return (
     <>
-      <header className="admin-heading">
-        <div>
-          <p>CONTENT</p>
-          <h1>Social links</h1>
-        </div>
-      </header>
-      <div className="admin-stack">
-        {items.map((item) => (
-          <form
-            className="admin-card admin-form admin-row-form"
-            action={updateSocial}
-            key={item.id}
-          >
-            <input type="hidden" name="id" value={item.id} />
-            <Field label="Platform" name="platform" defaultValue={item.platform} />
-            <Field label="Label" name="label" defaultValue={item.label} />
-            <Field label="URL / mailto" name="url" defaultValue={item.url} />
-            <Field label="Order" name="sortOrder" type="number" defaultValue={item.sortOrder} />
-            <Check label="Published" name="published" defaultChecked={item.published} />
-            <button className="admin-primary">Save</button>
-            <button className="admin-danger" formAction={deleteSocial}>
-              Delete
-            </button>
-          </form>
-        ))}
+      <PageHeader eyebrow="Content" title="Social links" />
+      <ListFilters
+        searchPlaceholder="Search platform, label or URL…"
+        filters={[
+          {
+            name: "visibility",
+            label: "Visibility",
+            options: [
+              { label: "All", value: "all" },
+              { label: "Published", value: "published" },
+              { label: "Hidden", value: "hidden" },
+            ],
+          },
+        ]}
+      />
+      <CountLabel
+        filtered={items.length}
+        total={total}
+        noun={items.length === 1 ? "link" : "links"}
+      />
+      <div className="admin-editor-list">
+        {items.length ? (
+          items.map((item) => (
+            <details className="admin-editor-card" key={item.id}>
+              <summary>
+                <span className="admin-editor-summary">
+                  <strong>{item.label}</strong>
+                  <span>
+                    {item.platform} · {item.url}
+                  </span>
+                </span>
+                <span className="admin-editor-summary-badges">
+                  <StatusBadge status={item.published ? "visible" : "hidden"} />
+                </span>
+              </summary>
+              <div className="admin-editor-body">
+                <ActionForm action={updateSocial} trackDirty>
+                  <input type="hidden" name="id" value={item.id} />
+                  <SocialFields
+                    platform={item.platform}
+                    label={item.label}
+                    url={item.url}
+                    sortOrder={item.sortOrder}
+                    published={item.published}
+                  />
+                  <div className="admin-editor-actions">
+                    <ConfirmDialog
+                      action={deleteSocial}
+                      hiddenFields={{ id: item.id }}
+                      title="Delete this social link?"
+                      description={`“${item.label}” will disappear from the public portfolio.`}
+                    />
+                    <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
+                      Save link
+                    </SubmitButton>
+                  </div>
+                </ActionForm>
+              </div>
+            </details>
+          ))
+        ) : (
+          <EmptyState
+            icon="socials"
+            title={hasFilters ? "No social links match" : "No social links yet"}
+            description={
+              hasFilters
+                ? "Clear or adjust the filters."
+                : "Add the first contact or social destination below."
+            }
+          />
+        )}
       </div>
-      <form className="admin-card admin-form admin-row-form" action={createSocial}>
-        <Field label="Platform" name="platform" />
-        <Field label="Label" name="label" />
-        <Field label="URL / mailto" name="url" />
-        <Field label="Order" name="sortOrder" type="number" defaultValue={items.length + 1} />
-        <Check label="Published" name="published" defaultChecked />
-        <button className="admin-primary">Add link</button>
-      </form>
+      <details className="admin-card admin-create-panel">
+        <summary>
+          <span>
+            <strong>Add social link</strong>
+            <small>Create a new public contact destination.</small>
+          </span>
+        </summary>
+        <div className="admin-create-panel-body">
+          <ActionForm action={createSocial}>
+            <SocialFields sortOrder={total + 1} published />
+            <div className="admin-editor-actions">
+              <span />
+              <SubmitButton variant="primary" icon="plus" pendingLabel="Adding…">
+                Add link
+              </SubmitButton>
+            </div>
+          </ActionForm>
+        </div>
+      </details>
     </>
+  );
+}
+
+function SocialFields({
+  platform = "",
+  label = "",
+  url = "",
+  sortOrder,
+  published = false,
+}: {
+  platform?: string;
+  label?: string;
+  url?: string;
+  sortOrder: number;
+  published?: boolean;
+}) {
+  return (
+    <div className="admin-form-grid admin-form-grid--three">
+      <TextField label="Platform" name="platform" placeholder="GitHub" defaultValue={platform} />
+      <TextField label="Label" name="label" placeholder="View my GitHub" defaultValue={label} />
+      <TextField
+        label="URL / mailto"
+        name="url"
+        type="url"
+        placeholder="https://…"
+        autoComplete="url"
+        defaultValue={url}
+      />
+      <NumberField label="Order" name="sortOrder" defaultValue={sortOrder} />
+      <CheckboxField
+        label="Published"
+        description="Visible on the public portfolio."
+        name="published"
+        defaultChecked={published}
+        required={false}
+      />
+    </div>
   );
 }

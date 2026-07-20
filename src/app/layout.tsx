@@ -1,9 +1,17 @@
 import type { Metadata, Viewport } from "next";
+import { Be_Vietnam_Pro } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { env } from "@/server/env";
 import "./globals.css";
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-sans",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
@@ -30,7 +38,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const umamiWebsiteId = env().UMAMI_WEBSITE_ID;
 
   return (
-    <html lang={locale} data-scroll-behavior="smooth">
+    <html className={beVietnamPro.variable} lang={locale} data-scroll-behavior="smooth">
       <body>
         <a className="skip-link" href="#main-content">
           {locale === "vi" ? "Bỏ qua đến nội dung" : "Skip to content"}

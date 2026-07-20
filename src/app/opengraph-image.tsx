@@ -16,11 +16,11 @@ export default function OpenGraphImage() {
         padding: "90px",
         color: "#f4f1e8",
         background: "radial-gradient(circle at 72% 50%, #5a4520 0 3%, #0b0d13 4% 18%, #040507 42%)",
-        fontFamily: "Georgia, serif",
+        fontFamily: "Be Vietnam Pro",
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", width: "760px" }}>
-        <div style={{ color: "#e5b95e", fontFamily: "sans-serif", fontSize: 20, letterSpacing: 5 }}>
+        <div style={{ color: "#e5b95e", fontSize: 20, fontWeight: 600, letterSpacing: 1.1 }}>
           NIAN / PORTFOLIO
         </div>
         <div
@@ -29,13 +29,15 @@ export default function OpenGraphImage() {
             flexDirection: "column",
             marginTop: 28,
             fontSize: 78,
+            fontWeight: 600,
             lineHeight: 1.02,
+            letterSpacing: -2.2,
           }}
         >
           <div>Quiet systems,</div>
           <div>thoughtful details.</div>
         </div>
-        <div style={{ marginTop: 32, color: "#aaa79f", fontFamily: "sans-serif", fontSize: 24 }}>
+        <div style={{ marginTop: 32, color: "#aaa79f", fontSize: 24, fontWeight: 400 }}>
           Creative developer · digital products in orbit
         </div>
       </div>

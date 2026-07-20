@@ -26,21 +26,39 @@ import {
   type BodyKey,
   type ProceduralTrackRecipe,
 } from "@/db/schema";
+import {
+  actionFailure,
+  actionFieldError,
+  type AdminActionState,
+  runAdminAction,
+  zodActionFailure,
+} from "@/features/admin/action-state";
 import { db } from "@/server/db/client";
 import { removeMediaObject } from "@/server/services/storage";
 
-const idSchema = z.uuid();
+const idSchema = z.uuid("Invalid record identifier.");
 const slugSchema = z
   .string()
   .trim()
-  .min(2)
-  .max(80)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  .min(2, "Use at least 2 characters.")
+  .max(80, "Use no more than 80 characters.")
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Use lowercase letters, numbers and hyphens only.");
+const wholeNumber = z
+  .string()
+  .trim()
+  .regex(/^-?\d+$/, "Enter a whole number.")
+  .transform(Number)
+  .pipe(z.number().int("Enter a whole number."));
+const positiveNumber = z
+  .string()
+  .trim()
+  .regex(/^\d+$/, "Enter a positive whole number.")
+  .transform(Number)
+  .pipe(z.number().int().positive("Enter a value greater than zero."));
+const shortText = (label: string, max = 180) =>
+  z.string().trim().min(1, `${label} is required.`).max(max, `${label} is too long.`);
+const optionalText = (max = 10_000) => z.string().trim().max(max, "This value is too long.");
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
-const number = (form: FormData, key: string, fallback = 0) => {
-  const parsed = Number(text(form, key));
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
 const checked = (form: FormData, key: string) => form.get(key) === "on";
 
 function refreshPublic() {
@@ -49,109 +67,192 @@ function refreshPublic() {
   revalidatePath("/sitemap.xml");
 }
 
-export async function updateProfile(form: FormData) {
+const localizedProfileSchema = z.object({
+  displayName: shortText("Display name"),
+  professionalTitle: shortText("Professional title"),
+  availabilityLabel: shortText("Availability"),
+  heroEyebrow: shortText("Hero eyebrow"),
+  heroTitle: shortText("Hero title"),
+  heroAccent: shortText("Hero accent"),
+  heroIntro: shortText("Hero intro", 2_000),
+  seoTitle: shortText("SEO title", 180),
+  seoDescription: shortText("SEO description", 500),
+});
+
+const profileSchema = z.object({
+  id: idSchema,
+  email: z.email("Enter a valid email address."),
+  location: shortText("Location", 100),
+  timezone: shortText("Timezone", 80),
+  acceptingWork: z.boolean(),
+  vi: localizedProfileSchema,
+  en: localizedProfileSchema,
+});
+
+function localizedProfile(form: FormData, locale: "vi" | "en") {
+  return {
+    displayName: text(form, `${locale}.displayName`),
+    professionalTitle: text(form, `${locale}.professionalTitle`),
+    availabilityLabel: text(form, `${locale}.availabilityLabel`),
+    heroEyebrow: text(form, `${locale}.heroEyebrow`),
+    heroTitle: text(form, `${locale}.heroTitle`),
+    heroAccent: text(form, `${locale}.heroAccent`),
+    heroIntro: text(form, `${locale}.heroIntro`),
+    seoTitle: text(form, `${locale}.seoTitle`),
+    seoDescription: text(form, `${locale}.seoDescription`),
+  };
+}
+
+export async function updateProfile(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const profileId = idSchema.parse(text(form, "id"));
-  const common = z
-    .object({
-      email: z.email(),
-      location: z.string().min(2).max(100),
-      timezone: z.string().min(2).max(80),
-    })
-    .parse({
+  return runAdminAction("Profile saved.", async () => {
+    const values = profileSchema.parse({
+      id: text(form, "id"),
       email: text(form, "email"),
       location: text(form, "location"),
       timezone: text(form, "timezone"),
+      acceptingWork: checked(form, "acceptingWork"),
+      vi: localizedProfile(form, "vi"),
+      en: localizedProfile(form, "en"),
     });
-  await db.transaction(async (tx) => {
-    await tx
-      .update(profiles)
-      .set({ ...common, acceptingWork: checked(form, "acceptingWork"), updatedAt: new Date() })
-      .where(eq(profiles.id, profileId));
-    for (const locale of ["vi", "en"] as const) {
-      const values = {
-        displayName: text(form, `${locale}.displayName`),
-        professionalTitle: text(form, `${locale}.professionalTitle`),
-        availabilityLabel: text(form, `${locale}.availabilityLabel`),
-        heroEyebrow: text(form, `${locale}.heroEyebrow`),
-        heroTitle: text(form, `${locale}.heroTitle`),
-        heroAccent: text(form, `${locale}.heroAccent`),
-        heroIntro: text(form, `${locale}.heroIntro`),
-        seoTitle: text(form, `${locale}.seoTitle`),
-        seoDescription: text(form, `${locale}.seoDescription`),
-      };
-      z.object({
-        displayName: z.string().min(1),
-        professionalTitle: z.string().min(1),
-        availabilityLabel: z.string().min(1),
-        heroEyebrow: z.string().min(1),
-        heroTitle: z.string().min(1),
-        heroAccent: z.string().min(1),
-        heroIntro: z.string().min(1),
-        seoTitle: z.string().min(1),
-        seoDescription: z.string().min(1),
-      }).parse(values);
+    await db.transaction(async (tx) => {
       await tx
-        .update(profileTranslations)
-        .set(values)
-        .where(
-          and(eq(profileTranslations.profileId, profileId), eq(profileTranslations.locale, locale)),
-        );
-    }
+        .update(profiles)
+        .set({
+          email: values.email,
+          location: values.location,
+          timezone: values.timezone,
+          acceptingWork: values.acceptingWork,
+          updatedAt: new Date(),
+        })
+        .where(eq(profiles.id, values.id));
+      for (const locale of ["vi", "en"] as const) {
+        await tx
+          .update(profileTranslations)
+          .set(values[locale])
+          .where(
+            and(
+              eq(profileTranslations.profileId, values.id),
+              eq(profileTranslations.locale, locale),
+            ),
+          );
+      }
+    });
+    refreshPublic();
+    revalidatePath("/admin/profile");
   });
-  refreshPublic();
 }
 
-export async function updateAbout(form: FormData) {
+const localizedAboutSchema = z.object({
+  eyebrow: shortText("Eyebrow"),
+  heading: shortText("Heading", 300),
+  lead: shortText("Lead", 2_000),
+  bodyMarkdown: shortText("Body", 30_000),
+  quote: shortText("Quote", 2_000),
+});
+
+const aboutSchema = z.object({
+  id: idSchema,
+  vi: localizedAboutSchema,
+  en: localizedAboutSchema,
+});
+
+function localizedAbout(form: FormData, locale: "vi" | "en") {
+  return {
+    eyebrow: text(form, `${locale}.eyebrow`),
+    heading: text(form, `${locale}.heading`),
+    lead: text(form, `${locale}.lead`),
+    bodyMarkdown: text(form, `${locale}.bodyMarkdown`),
+    quote: text(form, `${locale}.quote`),
+  };
+}
+
+export async function updateAbout(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const aboutId = idSchema.parse(text(form, "id"));
-  await db.transaction(async (tx) => {
-    await tx.update(aboutPages).set({ updatedAt: new Date() }).where(eq(aboutPages.id, aboutId));
-    for (const locale of ["vi", "en"] as const) {
-      const values = {
-        eyebrow: text(form, `${locale}.eyebrow`),
-        heading: text(form, `${locale}.heading`),
-        lead: text(form, `${locale}.lead`),
-        bodyMarkdown: text(form, `${locale}.bodyMarkdown`),
-        quote: text(form, `${locale}.quote`),
-      };
-      z.object({
-        eyebrow: z.string().min(1),
-        heading: z.string().min(1),
-        lead: z.string().min(1),
-        bodyMarkdown: z.string().min(1),
-        quote: z.string().min(1),
-      }).parse(values);
+  return runAdminAction("About page saved.", async () => {
+    const values = aboutSchema.parse({
+      id: text(form, "id"),
+      vi: localizedAbout(form, "vi"),
+      en: localizedAbout(form, "en"),
+    });
+    await db.transaction(async (tx) => {
       await tx
-        .update(aboutTranslations)
-        .set(values)
-        .where(
-          and(eq(aboutTranslations.aboutPageId, aboutId), eq(aboutTranslations.locale, locale)),
-        );
-    }
+        .update(aboutPages)
+        .set({ updatedAt: new Date() })
+        .where(eq(aboutPages.id, values.id));
+      for (const locale of ["vi", "en"] as const) {
+        await tx
+          .update(aboutTranslations)
+          .set(values[locale])
+          .where(
+            and(eq(aboutTranslations.aboutPageId, values.id), eq(aboutTranslations.locale, locale)),
+          );
+      }
+    });
+    refreshPublic();
+    revalidatePath("/admin/profile");
   });
-  refreshPublic();
 }
 
-export async function createAboutStat(form: FormData) {
+const aboutStatSchema = z.object({
+  aboutPageId: idSchema,
+  value: shortText("Value", 20),
+  labelVi: shortText("Vietnamese label", 80),
+  labelEn: shortText("English label", 80),
+  sortOrder: wholeNumber,
+});
+
+export async function createAboutStat(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.insert(aboutStats).values({
-    aboutPageId: idSchema.parse(text(form, "aboutPageId")),
-    value: z.string().min(1).max(20).parse(text(form, "value")),
-    labelVi: z.string().min(1).max(80).parse(text(form, "labelVi")),
-    labelEn: z.string().min(1).max(80).parse(text(form, "labelEn")),
-    sortOrder: number(form, "sortOrder"),
+  return runAdminAction("Stat added.", async () => {
+    const values = aboutStatSchema.parse({
+      aboutPageId: text(form, "aboutPageId"),
+      value: text(form, "value"),
+      labelVi: text(form, "labelVi"),
+      labelEn: text(form, "labelEn"),
+      sortOrder: text(form, "sortOrder"),
+    });
+    await db.insert(aboutStats).values(values);
+    refreshPublic();
+    revalidatePath("/admin/profile");
   });
-  refreshPublic();
-  revalidatePath("/admin/profile");
 }
 
-export async function deleteAboutStat(form: FormData) {
+export async function deleteAboutStat(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.delete(aboutStats).where(eq(aboutStats.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/profile");
+  return runAdminAction("Stat deleted.", async () => {
+    const id = idSchema.parse(text(form, "id"));
+    await db.delete(aboutStats).where(eq(aboutStats.id, id));
+    refreshPublic();
+    revalidatePath("/admin/profile");
+  });
 }
+
+const projectTranslationSchema = z.object({
+  title: shortText("Title", 200),
+  shortSummary: shortText("Short summary", 500),
+  category: shortText("Category", 120),
+  description: shortText("Description", 4_000),
+  highlight: shortText("Highlight", 2_000),
+  role: shortText("Role", 180),
+  focus: shortText("Focus", 180),
+  statusLabel: shortText("Status label", 120),
+  orbitLabel: shortText("Orbit label", 120),
+  seoTitle: shortText("SEO title", 180),
+  seoDescription: shortText("SEO description", 500),
+});
 
 function projectTranslation(form: FormData, locale: "vi" | "en") {
   return {
@@ -169,24 +270,53 @@ function projectTranslation(form: FormData, locale: "vi" | "en") {
   };
 }
 
-const projectTranslationSchema = z.object({
-  title: z.string().min(1),
-  shortSummary: z.string().min(1),
-  category: z.string().min(1),
-  description: z.string().min(1),
-  highlight: z.string().min(1),
-  role: z.string().min(1),
-  focus: z.string().min(1),
-  statusLabel: z.string().min(1),
-  orbitLabel: z.string().min(1),
-  seoTitle: z.string().min(1),
-  seoDescription: z.string().min(1),
+const bodyKeys = [
+  "none",
+  "sun",
+  "mercury",
+  "venus",
+  "earth",
+  "moon",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+  "ceres",
+  "pluto",
+  "solar-system-marker",
+] as const;
+
+const projectBaseSchema = z.object({
+  slug: slugSchema,
+  year: shortText("Year", 20).refine((value) => value.length >= 2, "Enter a valid year."),
+  status: z.enum(["draft", "published", "archived"], "Choose a valid status."),
+  bodyKey: z.enum(bodyKeys, "Choose a valid planet mapping."),
+  sortOrder: wholeNumber,
+  featured: z.boolean(),
+  vi: projectTranslationSchema,
+  en: projectTranslationSchema,
 });
+const createProjectSchema = projectBaseSchema;
+const updateProjectSchema = projectBaseSchema.extend({ id: idSchema });
+
+function projectFormValues(form: FormData) {
+  return {
+    slug: text(form, "slug"),
+    year: text(form, "year"),
+    status: text(form, "status"),
+    bodyKey: text(form, "bodyKey"),
+    sortOrder: text(form, "sortOrder"),
+    featured: checked(form, "featured"),
+    vi: projectTranslation(form, "vi"),
+    en: projectTranslation(form, "en"),
+  };
+}
 
 async function setProjectMapping(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   projectId: string,
-  bodyKey: string,
+  bodyKey: (typeof bodyKeys)[number],
 ) {
   await tx.delete(projectPlanetMappings).where(eq(projectPlanetMappings.projectId, projectId));
   if (bodyKey !== "none") {
@@ -194,276 +324,479 @@ async function setProjectMapping(
   }
 }
 
-export async function createProject(form: FormData) {
+export async function createProject(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const common = {
-    slug: slugSchema.parse(text(form, "slug")),
-    year: z.string().min(2).max(20).parse(text(form, "year")),
-    status: z.enum(["draft", "published", "archived"]).parse(text(form, "status")),
-    sortOrder: number(form, "sortOrder"),
-    featured: checked(form, "featured"),
+  let createdId: string | null = null;
+  const result = await runAdminAction("Project created.", async () => {
+    const values = createProjectSchema.parse(projectFormValues(form));
+    await db.transaction(async (tx) => {
+      const [project] = await tx
+        .insert(projects)
+        .values({
+          slug: values.slug,
+          year: values.year,
+          status: values.status,
+          sortOrder: values.sortOrder,
+          featured: values.featured,
+          publishedAt: values.status === "published" ? new Date() : null,
+        })
+        .returning({ id: projects.id });
+      if (!project) throw new Error("Could not create project");
+      createdId = project.id;
+      await tx.insert(projectTranslations).values([
+        { projectId: project.id, locale: "vi", ...values.vi },
+        { projectId: project.id, locale: "en", ...values.en },
+      ]);
+      await setProjectMapping(tx, project.id, values.bodyKey);
+    });
+    refreshPublic();
+    revalidatePath("/admin/projects");
+  });
+  if (result.success && createdId) redirect(`/admin/projects/${createdId}`);
+  return result;
+}
+
+export async function updateProject(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  return runAdminAction("Project saved.", async () => {
+    const values = updateProjectSchema.parse({ id: text(form, "id"), ...projectFormValues(form) });
+    await db.transaction(async (tx) => {
+      await tx
+        .update(projects)
+        .set({
+          slug: values.slug,
+          year: values.year,
+          status: values.status,
+          sortOrder: values.sortOrder,
+          featured: values.featured,
+          publishedAt: values.status === "published" ? new Date() : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(projects.id, values.id));
+      for (const locale of ["vi", "en"] as const) {
+        await tx
+          .update(projectTranslations)
+          .set(values[locale])
+          .where(
+            and(
+              eq(projectTranslations.projectId, values.id),
+              eq(projectTranslations.locale, locale),
+            ),
+          );
+      }
+      await setProjectMapping(tx, values.id, values.bodyKey);
+    });
+    refreshPublic();
+    revalidatePath("/admin/projects");
+    revalidatePath(`/admin/projects/${values.id}`);
+  });
+}
+
+export async function deleteProject(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  const parsed = z
+    .object({ id: idSchema, confirmation: z.string().trim().min(1, "Type the project slug.") })
+    .safeParse({ id: text(form, "id"), confirmation: text(form, "confirmation") });
+  if (!parsed.success) return zodActionFailure(parsed.error);
+  const [project] = await db
+    .select({ slug: projects.slug })
+    .from(projects)
+    .where(eq(projects.id, parsed.data.id))
+    .limit(1);
+  if (!project) return actionFailure("This project no longer exists.");
+  if (parsed.data.confirmation !== project.slug) {
+    return actionFieldError("confirmation", "The confirmation does not match the current slug.");
+  }
+  const result = await runAdminAction("Project deleted.", async () => {
+    await db.delete(projects).where(eq(projects.id, parsed.data.id));
+    refreshPublic();
+    revalidatePath("/admin/projects");
+  });
+  if (result.success) redirect("/admin/projects");
+  return result;
+}
+
+export async function setProjectCapabilities(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  return runAdminAction("Skills and technologies saved.", async () => {
+    const values = z.object({ projectId: idSchema, capabilityIds: z.array(idSchema) }).parse({
+      projectId: text(form, "projectId"),
+      capabilityIds: form.getAll("capabilityId").map(String),
+    });
+    await db.transaction(async (tx) => {
+      await tx
+        .delete(projectCapabilities)
+        .where(eq(projectCapabilities.projectId, values.projectId));
+      if (values.capabilityIds.length) {
+        await tx.insert(projectCapabilities).values(
+          values.capabilityIds.map((capabilityId) => ({
+            projectId: values.projectId,
+            capabilityId,
+          })),
+        );
+      }
+    });
+    refreshPublic();
+    revalidatePath(`/admin/projects/${values.projectId}`);
+  });
+}
+
+const sectionKinds = ["text", "media", "gallery", "quote", "metrics", "link"] as const;
+const localizedSectionSchema = z.object({
+  heading: optionalText(300),
+  bodyMarkdown: optionalText(30_000),
+  caption: optionalText(1_000),
+});
+const sectionBaseSchema = z.object({
+  projectId: idSchema,
+  kind: z.enum(sectionKinds, "Choose a valid section type."),
+  sortOrder: wholeNumber,
+  mediaAssetId: z.union([idSchema, z.literal("")]),
+  vi: localizedSectionSchema,
+  en: localizedSectionSchema,
+});
+
+function sectionFormValues(form: FormData) {
+  const locale = (key: "vi" | "en") => ({
+    heading: text(form, `${key}.heading`),
+    bodyMarkdown: text(form, `${key}.bodyMarkdown`),
+    caption: text(form, `${key}.caption`),
+  });
+  return {
+    projectId: text(form, "projectId"),
+    kind: text(form, "kind"),
+    sortOrder: text(form, "sortOrder"),
+    mediaAssetId: text(form, "mediaAssetId"),
+    vi: locale("vi"),
+    en: locale("en"),
   };
-  const vi = projectTranslationSchema.parse(projectTranslation(form, "vi"));
-  const en = projectTranslationSchema.parse(projectTranslation(form, "en"));
-  const [created] = await db.transaction(async (tx) => {
-    const rows = await tx
-      .insert(projects)
-      .values({ ...common, publishedAt: common.status === "published" ? new Date() : null })
-      .returning({ id: projects.id, slug: projects.slug });
-    const project = rows[0];
-    if (!project) throw new Error("Could not create project");
-    await tx.insert(projectTranslations).values([
-      { projectId: project.id, locale: "vi", ...vi },
-      { projectId: project.id, locale: "en", ...en },
-    ]);
-    await setProjectMapping(tx, project.id, text(form, "bodyKey"));
-    return rows;
-  });
-  refreshPublic();
-  if (created) redirect(`/admin/projects/${created.id}`);
 }
 
-export async function updateProject(form: FormData) {
+export async function createProjectSection(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const id = idSchema.parse(text(form, "id"));
-  const status = z.enum(["draft", "published", "archived"]).parse(text(form, "status"));
-  await db.transaction(async (tx) => {
-    await tx
-      .update(projects)
-      .set({
-        slug: slugSchema.parse(text(form, "slug")),
-        year: text(form, "year"),
-        status,
-        sortOrder: number(form, "sortOrder"),
-        featured: checked(form, "featured"),
-        publishedAt: status === "published" ? new Date() : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(projects.id, id));
-    for (const locale of ["vi", "en"] as const) {
-      const values = projectTranslationSchema.parse(projectTranslation(form, locale));
-      await tx
-        .update(projectTranslations)
-        .set(values)
-        .where(and(eq(projectTranslations.projectId, id), eq(projectTranslations.locale, locale)));
-    }
-    await setProjectMapping(tx, id, text(form, "bodyKey"));
-  });
-  refreshPublic();
-  revalidatePath(`/admin/projects/${id}`);
-}
-
-export async function deleteProject(form: FormData) {
-  await requireAdmin();
-  await db.delete(projects).where(eq(projects.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  redirect("/admin/projects");
-}
-
-export async function setProjectCapabilities(form: FormData) {
-  await requireAdmin();
-  const projectId = idSchema.parse(text(form, "projectId"));
-  const capabilityIds = form
-    .getAll("capabilityId")
-    .map(String)
-    .map((id) => idSchema.parse(id));
-  await db.transaction(async (tx) => {
-    await tx.delete(projectCapabilities).where(eq(projectCapabilities.projectId, projectId));
-    if (capabilityIds.length)
-      await tx
-        .insert(projectCapabilities)
-        .values(capabilityIds.map((capabilityId) => ({ projectId, capabilityId })));
-  });
-  refreshPublic();
-  revalidatePath(`/admin/projects/${projectId}`);
-}
-
-export async function createProjectSection(form: FormData) {
-  await requireAdmin();
-  const projectId = idSchema.parse(text(form, "projectId"));
-  const kind = z
-    .enum(["text", "media", "gallery", "quote", "metrics", "link"])
-    .parse(text(form, "kind"));
-  const asset = text(form, "mediaAssetId");
-  await db.transaction(async (tx) => {
-    const [section] = await tx
-      .insert(projectSections)
-      .values({
-        projectId,
-        kind,
-        sortOrder: number(form, "sortOrder"),
-        ...(asset ? { mediaAssetId: idSchema.parse(asset) } : {}),
-      })
-      .returning({ id: projectSections.id });
-    if (!section) throw new Error("Could not create section");
-    await tx.insert(projectSectionTranslations).values(
-      (["vi", "en"] as const).map((locale) => ({
-        sectionId: section.id,
-        locale,
-        heading: text(form, `${locale}.heading`),
-        bodyMarkdown: text(form, `${locale}.bodyMarkdown`),
-        caption: text(form, `${locale}.caption`),
-      })),
-    );
-  });
-  refreshPublic();
-  revalidatePath(`/admin/projects/${projectId}`);
-}
-
-export async function updateProjectSection(form: FormData) {
-  await requireAdmin();
-  const id = idSchema.parse(text(form, "id"));
-  const projectId = idSchema.parse(text(form, "projectId"));
-  const asset = text(form, "mediaAssetId");
-  await db.transaction(async (tx) => {
-    await tx
-      .update(projectSections)
-      .set({
-        kind: z
-          .enum(["text", "media", "gallery", "quote", "metrics", "link"])
-          .parse(text(form, "kind")),
-        sortOrder: number(form, "sortOrder"),
-        mediaAssetId: asset ? idSchema.parse(asset) : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(projectSections.id, id));
-    for (const locale of ["vi", "en"] as const) {
-      await tx
-        .update(projectSectionTranslations)
-        .set({
-          heading: text(form, `${locale}.heading`),
-          bodyMarkdown: text(form, `${locale}.bodyMarkdown`),
-          caption: text(form, `${locale}.caption`),
+  return runAdminAction("Section added.", async () => {
+    const values = sectionBaseSchema.parse(sectionFormValues(form));
+    await db.transaction(async (tx) => {
+      const [section] = await tx
+        .insert(projectSections)
+        .values({
+          projectId: values.projectId,
+          kind: values.kind,
+          sortOrder: values.sortOrder,
+          mediaAssetId: values.mediaAssetId || null,
         })
-        .where(
-          and(
-            eq(projectSectionTranslations.sectionId, id),
-            eq(projectSectionTranslations.locale, locale),
-          ),
-        );
-    }
+        .returning({ id: projectSections.id });
+      if (!section) throw new Error("Could not create section");
+      await tx.insert(projectSectionTranslations).values([
+        { sectionId: section.id, locale: "vi", ...values.vi },
+        { sectionId: section.id, locale: "en", ...values.en },
+      ]);
+    });
+    refreshPublic();
+    revalidatePath(`/admin/projects/${values.projectId}`);
   });
-  refreshPublic();
-  revalidatePath(`/admin/projects/${projectId}`);
 }
 
-export async function deleteProjectSection(form: FormData) {
+export async function updateProjectSection(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const projectId = idSchema.parse(text(form, "projectId"));
-  await db.delete(projectSections).where(eq(projectSections.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath(`/admin/projects/${projectId}`);
-}
-
-export async function createCapability(form: FormData) {
-  await requireAdmin();
-  const [item] = await db
-    .insert(capabilities)
-    .values({
-      slug: slugSchema.parse(text(form, "slug")),
-      kind: z.enum(["skill", "technology"]).parse(text(form, "kind")),
-      sortOrder: number(form, "sortOrder"),
-      published: checked(form, "published"),
-    })
-    .returning({ id: capabilities.id });
-  if (!item) throw new Error("Could not create capability");
-  await db.insert(capabilityTranslations).values(
-    (["vi", "en"] as const).map((locale) => ({
-      capabilityId: item.id,
-      locale,
-      name: text(form, `${locale}.name`),
-      description: text(form, `${locale}.description`),
-    })),
-  );
-  refreshPublic();
-  revalidatePath("/admin/capabilities");
-}
-
-export async function updateCapability(form: FormData) {
-  await requireAdmin();
-  const id = idSchema.parse(text(form, "id"));
-  await db.transaction(async (tx) => {
-    await tx
-      .update(capabilities)
-      .set({
-        slug: slugSchema.parse(text(form, "slug")),
-        kind: z.enum(["skill", "technology"]).parse(text(form, "kind")),
-        sortOrder: number(form, "sortOrder"),
-        published: checked(form, "published"),
-        updatedAt: new Date(),
-      })
-      .where(eq(capabilities.id, id));
-    for (const locale of ["vi", "en"] as const)
+  return runAdminAction("Section saved.", async () => {
+    const values = sectionBaseSchema.extend({ id: idSchema }).parse({
+      id: text(form, "id"),
+      ...sectionFormValues(form),
+    });
+    await db.transaction(async (tx) => {
       await tx
-        .update(capabilityTranslations)
+        .update(projectSections)
         .set({
-          name: text(form, `${locale}.name`),
-          description: text(form, `${locale}.description`),
+          kind: values.kind,
+          sortOrder: values.sortOrder,
+          mediaAssetId: values.mediaAssetId || null,
+          updatedAt: new Date(),
         })
-        .where(
-          and(
-            eq(capabilityTranslations.capabilityId, id),
-            eq(capabilityTranslations.locale, locale),
-          ),
-        );
+        .where(eq(projectSections.id, values.id));
+      for (const locale of ["vi", "en"] as const) {
+        await tx
+          .update(projectSectionTranslations)
+          .set(values[locale])
+          .where(
+            and(
+              eq(projectSectionTranslations.sectionId, values.id),
+              eq(projectSectionTranslations.locale, locale),
+            ),
+          );
+      }
+    });
+    refreshPublic();
+    revalidatePath(`/admin/projects/${values.projectId}`);
   });
-  refreshPublic();
-  revalidatePath("/admin/capabilities");
 }
 
-export async function deleteCapability(form: FormData) {
+export async function deleteProjectSection(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.delete(capabilities).where(eq(capabilities.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/capabilities");
+  return runAdminAction("Section deleted.", async () => {
+    const values = z
+      .object({ id: idSchema, projectId: idSchema })
+      .parse({ id: text(form, "id"), projectId: text(form, "projectId") });
+    await db.delete(projectSections).where(eq(projectSections.id, values.id));
+    refreshPublic();
+    revalidatePath(`/admin/projects/${values.projectId}`);
+  });
 }
 
-export async function createSocial(form: FormData) {
+const localizedCapabilitySchema = z.object({
+  name: shortText("Name", 180),
+  description: optionalText(1_000),
+});
+const capabilityBaseSchema = z.object({
+  slug: slugSchema,
+  kind: z.enum(["skill", "technology"], "Choose a valid kind."),
+  sortOrder: wholeNumber,
+  published: z.boolean(),
+  vi: localizedCapabilitySchema,
+  en: localizedCapabilitySchema,
+});
+
+function capabilityFormValues(form: FormData) {
+  return {
+    slug: text(form, "slug"),
+    kind: text(form, "kind"),
+    sortOrder: text(form, "sortOrder"),
+    published: checked(form, "published"),
+    vi: { name: text(form, "vi.name"), description: text(form, "vi.description") },
+    en: { name: text(form, "en.name"), description: text(form, "en.description") },
+  };
+}
+
+export async function createCapability(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.insert(socialLinks).values({
+  return runAdminAction("Capability created.", async () => {
+    const values = capabilityBaseSchema.parse(capabilityFormValues(form));
+    await db.transaction(async (tx) => {
+      const [item] = await tx
+        .insert(capabilities)
+        .values({
+          slug: values.slug,
+          kind: values.kind,
+          sortOrder: values.sortOrder,
+          published: values.published,
+        })
+        .returning({ id: capabilities.id });
+      if (!item) throw new Error("Could not create capability");
+      await tx.insert(capabilityTranslations).values([
+        { capabilityId: item.id, locale: "vi", ...values.vi },
+        { capabilityId: item.id, locale: "en", ...values.en },
+      ]);
+    });
+    refreshPublic();
+    revalidatePath("/admin/capabilities");
+  });
+}
+
+export async function updateCapability(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  return runAdminAction("Capability saved.", async () => {
+    const values = capabilityBaseSchema.extend({ id: idSchema }).parse({
+      id: text(form, "id"),
+      ...capabilityFormValues(form),
+    });
+    await db.transaction(async (tx) => {
+      await tx
+        .update(capabilities)
+        .set({
+          slug: values.slug,
+          kind: values.kind,
+          sortOrder: values.sortOrder,
+          published: values.published,
+          updatedAt: new Date(),
+        })
+        .where(eq(capabilities.id, values.id));
+      for (const locale of ["vi", "en"] as const) {
+        await tx
+          .update(capabilityTranslations)
+          .set(values[locale])
+          .where(
+            and(
+              eq(capabilityTranslations.capabilityId, values.id),
+              eq(capabilityTranslations.locale, locale),
+            ),
+          );
+      }
+    });
+    refreshPublic();
+    revalidatePath("/admin/capabilities");
+  });
+}
+
+export async function deleteCapability(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  return runAdminAction("Capability deleted.", async () => {
+    const id = idSchema.parse(text(form, "id"));
+    await db.delete(capabilities).where(eq(capabilities.id, id));
+    refreshPublic();
+    revalidatePath("/admin/capabilities");
+  });
+}
+
+const socialSchema = z.object({
+  platform: shortText("Platform", 80),
+  label: shortText("Label", 120),
+  url: z.string().trim().min(4, "Enter a URL or mailto address.").max(500, "URL is too long."),
+  sortOrder: wholeNumber,
+  published: z.boolean(),
+});
+
+function socialFormValues(form: FormData) {
+  return {
     platform: text(form, "platform"),
     label: text(form, "label"),
-    url: z.string().min(4).max(500).parse(text(form, "url")),
-    iconKey: "arrow",
-    sortOrder: number(form, "sortOrder"),
+    url: text(form, "url"),
+    sortOrder: text(form, "sortOrder"),
     published: checked(form, "published"),
+  };
+}
+
+export async function createSocial(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
+  await requireAdmin();
+  return runAdminAction("Social link added.", async () => {
+    const values = socialSchema.parse(socialFormValues(form));
+    await db.insert(socialLinks).values({ ...values, iconKey: "arrow" });
+    refreshPublic();
+    revalidatePath("/admin/socials");
   });
-  refreshPublic();
-  revalidatePath("/admin/socials");
 }
 
-export async function updateSocial(form: FormData) {
+export async function updateSocial(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db
-    .update(socialLinks)
-    .set({
-      platform: text(form, "platform"),
-      label: text(form, "label"),
-      url: z.string().min(4).max(500).parse(text(form, "url")),
-      sortOrder: number(form, "sortOrder"),
-      published: checked(form, "published"),
-      updatedAt: new Date(),
-    })
-    .where(eq(socialLinks.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/socials");
+  return runAdminAction("Social link saved.", async () => {
+    const values = socialSchema.extend({ id: idSchema }).parse({
+      id: text(form, "id"),
+      ...socialFormValues(form),
+    });
+    await db
+      .update(socialLinks)
+      .set({
+        platform: values.platform,
+        label: values.label,
+        url: values.url,
+        sortOrder: values.sortOrder,
+        published: values.published,
+        updatedAt: new Date(),
+      })
+      .where(eq(socialLinks.id, values.id));
+    refreshPublic();
+    revalidatePath("/admin/socials");
+  });
 }
 
-export async function deleteSocial(form: FormData) {
+export async function deleteSocial(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.delete(socialLinks).where(eq(socialLinks.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/socials");
+  return runAdminAction("Social link deleted.", async () => {
+    const id = idSchema.parse(text(form, "id"));
+    await db.delete(socialLinks).where(eq(socialLinks.id, id));
+    refreshPublic();
+    revalidatePath("/admin/socials");
+  });
 }
 
-function trackRecipe(form: FormData): ProceduralTrackRecipe {
-  const frequencies = text(form, "frequencies")
-    .split(",")
-    .map(Number)
-    .filter((value) => Number.isFinite(value) && value > 0)
-    .slice(0, 6);
+const frequenciesSchema = z
+  .string()
+  .trim()
+  .min(1, "Enter at least one frequency.")
+  .transform((value, context) => {
+    const frequencies = value.split(",").map((entry) => Number(entry.trim()));
+    if (
+      frequencies.length > 6 ||
+      frequencies.some((frequency) => !Number.isFinite(frequency) || frequency <= 0)
+    ) {
+      context.addIssue({
+        code: "custom",
+        message: "Enter 1–6 positive numbers separated by commas.",
+      });
+      return z.NEVER;
+    }
+    return frequencies;
+  });
+
+const trackBaseSchema = z
+  .object({
+    slug: slugSchema,
+    title: shortText("Title", 180),
+    artist: shortText("Artist", 180),
+    sourceType: z.enum(["procedural", "media"], "Choose a valid source."),
+    mediaAssetId: z.union([idSchema, z.literal("")]),
+    frequencies: frequenciesSchema,
+    durationSeconds: positiveNumber,
+    hue: wholeNumber.pipe(z.number().min(0).max(360, "Use a hue between 0 and 360.")),
+    sortOrder: wholeNumber,
+    published: z.boolean(),
+  })
+  .superRefine((values, context) => {
+    if (values.sourceType === "media" && !values.mediaAssetId) {
+      context.addIssue({
+        code: "custom",
+        path: ["mediaAssetId"],
+        message: "Choose an audio asset for a media track.",
+      });
+    }
+  });
+
+function trackFormValues(form: FormData) {
   return {
-    frequencies: frequencies.length ? frequencies : [110, 164.81, 220],
+    slug: text(form, "slug"),
+    title: text(form, "title"),
+    artist: text(form, "artist"),
+    sourceType: text(form, "sourceType"),
+    mediaAssetId: text(form, "mediaAssetId"),
+    frequencies: text(form, "frequencies"),
+    durationSeconds: text(form, "durationSeconds"),
+    hue: text(form, "hue"),
+    sortOrder: text(form, "sortOrder"),
+    published: checked(form, "published"),
+  };
+}
+
+function trackRecipe(frequencies: number[]): ProceduralTrackRecipe {
+  return {
+    frequencies,
     oscillatorTypes: ["sine", "triangle"],
     detuneCents: [0, 7, -7],
     lowpassHz: 1450,
@@ -472,82 +805,119 @@ function trackRecipe(form: FormData): ProceduralTrackRecipe {
   };
 }
 
-export async function createTrack(form: FormData) {
+export async function createTrack(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.insert(tracks).values({
-    slug: slugSchema.parse(text(form, "slug")),
-    title: text(form, "title"),
-    artist: text(form, "artist"),
-    sourceType: z.enum(["procedural", "media"]).parse(text(form, "sourceType")),
-    durationSeconds: number(form, "durationSeconds", 180),
-    hue: number(form, "hue"),
-    recipe: trackRecipe(form),
-    sortOrder: number(form, "sortOrder"),
-    published: checked(form, "published"),
+  return runAdminAction("Track created.", async () => {
+    const values = trackBaseSchema.parse(trackFormValues(form));
+    await db.insert(tracks).values({
+      slug: values.slug,
+      title: values.title,
+      artist: values.artist,
+      sourceType: values.sourceType,
+      mediaAssetId: values.mediaAssetId || null,
+      durationSeconds: values.durationSeconds,
+      hue: values.hue,
+      recipe: trackRecipe(values.frequencies),
+      sortOrder: values.sortOrder,
+      published: values.published,
+    });
+    refreshPublic();
+    revalidatePath("/admin/tracks");
   });
-  refreshPublic();
-  revalidatePath("/admin/tracks");
 }
 
-export async function updateTrack(form: FormData) {
+export async function updateTrack(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const mediaAssetId = text(form, "mediaAssetId");
-  await db
-    .update(tracks)
-    .set({
-      slug: slugSchema.parse(text(form, "slug")),
-      title: text(form, "title"),
-      artist: text(form, "artist"),
-      sourceType: z.enum(["procedural", "media"]).parse(text(form, "sourceType")),
-      durationSeconds: number(form, "durationSeconds", 180),
-      hue: number(form, "hue"),
-      recipe: trackRecipe(form),
-      mediaAssetId: mediaAssetId ? idSchema.parse(mediaAssetId) : null,
-      sortOrder: number(form, "sortOrder"),
-      published: checked(form, "published"),
-      updatedAt: new Date(),
-    })
-    .where(eq(tracks.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/tracks");
+  return runAdminAction("Track saved.", async () => {
+    const values = trackBaseSchema.and(z.object({ id: idSchema })).parse({
+      id: text(form, "id"),
+      ...trackFormValues(form),
+    });
+    await db
+      .update(tracks)
+      .set({
+        slug: values.slug,
+        title: values.title,
+        artist: values.artist,
+        sourceType: values.sourceType,
+        mediaAssetId: values.mediaAssetId || null,
+        durationSeconds: values.durationSeconds,
+        hue: values.hue,
+        recipe: trackRecipe(values.frequencies),
+        sortOrder: values.sortOrder,
+        published: values.published,
+        updatedAt: new Date(),
+      })
+      .where(eq(tracks.id, values.id));
+    refreshPublic();
+    revalidatePath("/admin/tracks");
+  });
 }
 
-export async function deleteTrack(form: FormData) {
+export async function deleteTrack(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  await db.delete(tracks).where(eq(tracks.id, idSchema.parse(text(form, "id"))));
-  refreshPublic();
-  revalidatePath("/admin/tracks");
+  return runAdminAction("Track deleted.", async () => {
+    const id = idSchema.parse(text(form, "id"));
+    await db.delete(tracks).where(eq(tracks.id, id));
+    refreshPublic();
+    revalidatePath("/admin/tracks");
+  });
 }
 
-export async function setMessageStatus(form: FormData) {
+export async function setMessageStatus(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const status = z.enum(["new", "read", "replied", "archived", "spam"]).parse(text(form, "status"));
-  const now = new Date();
-  await db
-    .update(contactMessages)
-    .set({
-      status,
-      ...(status === "read" ? { readAt: now } : {}),
-      ...(status === "replied" ? { repliedAt: now } : {}),
-      ...(status === "archived" ? { archivedAt: now } : {}),
-    })
-    .where(eq(contactMessages.id, idSchema.parse(text(form, "id"))));
-  revalidatePath("/admin/messages");
+  return runAdminAction("Message status updated.", async () => {
+    const values = z
+      .object({
+        id: idSchema,
+        status: z.enum(["new", "read", "replied", "archived", "spam"]),
+      })
+      .parse({ id: text(form, "id"), status: text(form, "status") });
+    const now = new Date();
+    await db
+      .update(contactMessages)
+      .set({
+        status: values.status,
+        ...(values.status === "read" ? { readAt: now } : {}),
+        ...(values.status === "replied" ? { repliedAt: now } : {}),
+        ...(values.status === "archived" ? { archivedAt: now } : {}),
+      })
+      .where(eq(contactMessages.id, values.id));
+    revalidatePath("/admin/messages");
+  });
 }
 
-export async function deleteMedia(form: FormData) {
+export async function deleteMedia(
+  _previousState: AdminActionState,
+  form: FormData,
+): Promise<AdminActionState> {
   await requireAdmin();
-  const id = idSchema.parse(text(form, "id"));
-  const [asset] = await db
-    .select({ objectKey: mediaAssets.objectKey })
-    .from(mediaAssets)
-    .where(eq(mediaAssets.id, id))
-    .limit(1);
-  if (asset) await removeMediaObject(asset.objectKey);
-  await db
-    .update(mediaAssets)
-    .set({ status: "deleted", publicUrl: null, updatedAt: new Date() })
-    .where(eq(mediaAssets.id, id));
-  refreshPublic();
-  revalidatePath("/admin/media");
+  return runAdminAction("Media deleted.", async () => {
+    const id = idSchema.parse(text(form, "id"));
+    const [asset] = await db
+      .select({ objectKey: mediaAssets.objectKey })
+      .from(mediaAssets)
+      .where(eq(mediaAssets.id, id))
+      .limit(1);
+    if (!asset) throw new Error("Media asset not found");
+    await removeMediaObject(asset.objectKey);
+    await db
+      .update(mediaAssets)
+      .set({ status: "deleted", publicUrl: null, updatedAt: new Date() })
+      .where(eq(mediaAssets.id, id));
+    refreshPublic();
+    revalidatePath("/admin/media");
+  });
 }
