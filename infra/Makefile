@@ -1,4 +1,4 @@
-.PHONY: docker-up docker-down
+.PHONY: docker-up docker-down docker-logs help
 
 docker-up:
 	docker compose -f compose.prod.yml --env-file .env.production up -d --build --force-recreate
