@@ -1,4 +1,4 @@
-.PHONY: check
+.PHONY: check docker-up docker-down
 
 check:
 	@echo "Running checks..."
@@ -8,3 +8,9 @@ check:
 	bun run format:check
 	bun audit
 	bun run build
+
+docker-up:
+	cd infra && make docker-up
+
+docker-down:
+	cd infra && make docker-down
