@@ -4,20 +4,20 @@
 
 ## Stack
 
-| Layer | Technology |
-|-------|-----------|
-| **Framework** | Next.js 16 + React 19 (`output: "standalone"`) |
-| **Runtime / Package Manager** | Bun 1.3.14 |
-| **Database** | PostgreSQL 18 + Drizzle ORM 0.45 |
-| **3D Engine** | Babylon.js 9.18 (client-only, dynamic import) |
-| **Auth** | NextAuth 5 with GitHub OAuth + numeric GitHub ID allowlist |
-| **Storage** | S3-compatible (RustFS 1.0.0-beta.2 in production, any S3 provider supported) |
-| **Validation** | Zod 4 |
-| **Analytics** | Umami 3 (self-hosted) |
-| **Reverse Proxy** | Caddy 2.10 (auto TLS, separate domains for app/media/analytics) |
-| **Infrastructure** | Docker Compose (dev + prod profiles) |
-| **Testing** | Playwright (E2E), Bun test runner (unit) |
-| **CI/Quality** | Prettier, ESLint, TypeScript strict, `bun run check` |
+| Layer                         | Technology                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| **Framework**                 | Next.js 16 + React 19 (`output: "standalone"`)                               |
+| **Runtime / Package Manager** | Bun 1.3.14                                                                   |
+| **Database**                  | PostgreSQL 18 + Drizzle ORM 0.45                                             |
+| **3D Engine**                 | Babylon.js 9.18 (client-only, dynamic import)                                |
+| **Auth**                      | NextAuth 5 with GitHub OAuth + numeric GitHub ID allowlist                   |
+| **Storage**                   | S3-compatible (RustFS 1.0.0-beta.2 in production, any S3 provider supported) |
+| **Validation**                | Zod 4                                                                        |
+| **Analytics**                 | Umami 3 (self-hosted)                                                        |
+| **Reverse Proxy**             | Caddy 2.10 (auto TLS, separate domains for app/media/analytics)              |
+| **Infrastructure**            | Docker Compose (dev + prod profiles)                                         |
+| **Testing**                   | Playwright (E2E), Bun test runner (unit)                                     |
+| **CI/Quality**                | Prettier, ESLint, TypeScript strict, `bun run check`                         |
 
 ## Repository Structure
 

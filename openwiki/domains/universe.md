@@ -37,6 +37,7 @@ src/features/universe/
 ### Server Side (`scripts/sync-ephemeris.ts`)
 
 A maintenance script that:
+
 1. Creates an `ephemeris_runs` record with status `running`
 2. Calls JPL Horizons API for each target body (Mercury through Pluto, plus Ceres and Moon)
 3. Parses the CSV response (looking for `$$SOE`/`$$EOE` markers)
@@ -48,6 +49,7 @@ The window is: **past 24 hours → next 14 days** (15-day window total, hourly r
 ### Client Side (`interpolate.ts`)
 
 The scene receives ephemeris samples as part of the portfolio payload. On each frame:
+
 1. Find the two bracketing samples for the current time
 2. Apply **cubic Hermite interpolation** using position and velocity vectors
 3. Return smooth position for every body
@@ -55,6 +57,7 @@ The scene receives ephemeris samples as part of the portfolio payload. On each f
 ### Fallback (`orbital.ts`)
 
 When ephemeris data is stale or unavailable:
+
 1. Use stored **Keplerian orbital elements** (semi-major axis, eccentricity, inclination, etc.)
 2. Solve Kepler's equation via Newton-Raphson iteration
 3. Compute position from orbital elements
@@ -65,6 +68,7 @@ The UI displays an "approximate" indicator when using orbital fallback.
 ### Presentation Scale
 
 The scene does **not** use absolute astronomical scales. Distances and sizes are transformed to a **presentation scale** that looks good visually while preserving:
+
 - True angular positions (from ephemeris or Keplerian elements)
 - True orbital inclinations
 - True axial rotation periods
@@ -74,6 +78,7 @@ The scene does **not** use absolute astronomical scales. Distances and sizes are
 ### Scene Setup (`create-universe.ts`)
 
 The `createUniverse()` function:
+
 1. Creates a Babylon.js `Engine` and `Scene` with dark background
 2. Sets up cameras (`ArcRotateCamera`), lights (hemispheric + point for sun), shadows
 3. Creates all celestial bodies as 3D meshes with PBR materials
@@ -84,6 +89,7 @@ The `createUniverse()` function:
 ### Celestial Bodies (`bodies.ts`)
 
 Each body has:
+
 - Visual properties (color, radius, albedo, emissive)
 - Orbital elements + rates (Keplerian fallback)
 - Atmosphere profiles (for Earth, Venus, Neptune)
@@ -91,6 +97,7 @@ Each body has:
 ### Rotation System (`rotation.ts`)
 
 Celestial bodies rotate on their axis with configurable modes:
+
 - **`realtime`** — 1× real-time axial rotation (very slow, nearly imperceptible)
 - **`sped-up`** — Accelerated rotation for visual effect
 
@@ -99,6 +106,7 @@ The rotation clock is referenced to a fixed epoch and computes axial rotation an
 ### Audio Controller (`audio-controller.ts`)
 
 Manages audio playback via Web Audio API:
+
 - **Procedural tracks**: Uses `OscillatorNode`s configured by `ProceduralTrackRecipe` (frequency array, oscillator types, detune, lowpass filter, LFO modulation)
 - **Media tracks**: Uses standard `HTMLAudioElement` for uploaded audio files
 - Features: play, pause, seek, volume control, crossfade between tracks
@@ -106,6 +114,7 @@ Manages audio playback via Web Audio API:
 ### Babylon Canvas React Component (`babylon-canvas.tsx`)
 
 A thin React wrapper:
+
 - Creates a `<canvas>` element
 - Initializes the Babylon engine on mount
 - Destroys it on unmount
@@ -114,6 +123,7 @@ A thin React wrapper:
 ## Testing
 
 Unit tests cover the core math that could have edge cases:
+
 - **`orbital.test.ts`** — Kepler solver, position calculations
 - **`rotation.test.ts`** — Axial rotation angle computations
 - **`horizons.test.ts`** — CSV parsing with real JPL response format

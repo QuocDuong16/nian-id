@@ -17,17 +17,17 @@ This applies to: `profiles`, `about_pages`, `capabilities`, `projects`, `project
 
 PostgreSQL enums are defined with Drizzle's `pgEnum` and exported as TypeScript types:
 
-| Enum | Values |
-|------|--------|
-| `locale` | `vi`, `en` |
-| `publication_status` | `draft`, `published`, `archived` |
-| `capability_kind` | `skill`, `technology` |
-| `project_section_kind` | `text`, `media`, `gallery`, `quote`, `metrics`, `link` |
-| `track_source` | `procedural`, `media` |
-| `media_status` | `pending`, `ready`, `deleted` |
-| `contact_status` | `new`, `read`, `replied`, `archived`, `spam` |
-| `ephemeris_run_status` | `running`, `succeeded`, `failed` |
-| `celestial_body_key` | `sun`, `mercury`, `venus`, `earth`, `moon`, `mars`, `jupiter`, `saturn`, `uranus`, `neptune`, `ceres`, `pluto`, `solar-system-marker` |
+| Enum                   | Values                                                                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `locale`               | `vi`, `en`                                                                                                                            |
+| `publication_status`   | `draft`, `published`, `archived`                                                                                                      |
+| `capability_kind`      | `skill`, `technology`                                                                                                                 |
+| `project_section_kind` | `text`, `media`, `gallery`, `quote`, `metrics`, `link`                                                                                |
+| `track_source`         | `procedural`, `media`                                                                                                                 |
+| `media_status`         | `pending`, `ready`, `deleted`                                                                                                         |
+| `contact_status`       | `new`, `read`, `replied`, `archived`, `spam`                                                                                          |
+| `ephemeris_run_status` | `running`, `succeeded`, `failed`                                                                                                      |
+| `celestial_body_key`   | `sun`, `mercury`, `venus`, `earth`, `moon`, `mars`, `jupiter`, `saturn`, `uranus`, `neptune`, `ceres`, `pluto`, `solar-system-marker` |
 
 ## Tables
 
@@ -62,7 +62,8 @@ about_stats
   about_page_id → about_pages.id
   value, label_vi, label_en, sort_order
 ```
-*Note: `about_stats` uses dual-language columns instead of a translation table because stats are simple labels.*
+
+_Note: `about_stats` uses dual-language columns instead of a translation table because stats are simple labels._
 
 ### Capabilities (Skills & Technologies)
 
@@ -133,7 +134,8 @@ social_links
   sort_order, published
   created_at, updated_at
 ```
-*Not translated — shared across locales.*
+
+_Not translated — shared across locales._
 
 ### Music Tracks
 
@@ -151,6 +153,7 @@ tracks
 ```
 
 The `recipe` JSONB column stores oscillator configuration for procedurally generated audio:
+
 ```typescript
 type ProceduralTrackRecipe = {
   frequencies: number[];

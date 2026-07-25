@@ -25,16 +25,16 @@ The contact system is an honest, transparent contact form designed to resist spa
 
 ## Spam Prevention Layers
 
-| Layer | Details |
-|-------|---------|
+| Layer                  | Details                                                                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | **Signed dwell token** | HMAC-SHA256 timestamp token, valid for 2 hours. Token must be created after page render (bots that submit instantly get flagged) |
-| **Same-origin check** | The `Origin` header must match `APP_URL` |
-| **Honeypot field** | Hidden `website` field — if filled, high spam score |
-| **Rate limiting** | 5 submissions per 15-minute window, 20 per day (sliding window) |
-| **Spam scoring** | Honeypot filled (+10), submitted within 3 seconds (+5) — score > 0 marks as `spam` |
-| **Project validation** | If a `projectId` is provided, it must reference an existing project |
-| **IP privacy** | IP is never stored raw; only HMAC-SHA256 hash is kept |
-| **Zod validation** | All fields validated server-side (name 2-80 chars, email valid + normalized to lowercase, message 10-2000 chars) |
+| **Same-origin check**  | The `Origin` header must match `APP_URL`                                                                                         |
+| **Honeypot field**     | Hidden `website` field — if filled, high spam score                                                                              |
+| **Rate limiting**      | 5 submissions per 15-minute window, 20 per day (sliding window)                                                                  |
+| **Spam scoring**       | Honeypot filled (+10), submitted within 3 seconds (+5) — score > 0 marks as `spam`                                               |
+| **Project validation** | If a `projectId` is provided, it must reference an existing project                                                              |
+| **IP privacy**         | IP is never stored raw; only HMAC-SHA256 hash is kept                                                                            |
+| **Zod validation**     | All fields validated server-side (name 2-80 chars, email valid + normalized to lowercase, message 10-2000 chars)                 |
 
 ## Token System (`src/server/services/contact-token.ts`)
 
@@ -51,6 +51,7 @@ verifyContactToken()  →  issuedAt | null         (called on submission)
 ## Rate Limiting (`contactRateLimits` table)
 
 Each rate limit is tracked by client hash, window size, and window start:
+
 - **15-minute window**: max 5 submissions
 - **24-hour window**: max 20 submissions
 
@@ -79,18 +80,19 @@ contact_rate_limits
 ## Admin Inbox
 
 Messages appear in the admin at `/admin/messages` with:
+
 - Status management (new → read → replied → archived)
 - Spam classification
 - Project context (if message referenced a project)
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `src/app/api/contact/route.ts` | Contact form POST handler |
-| `src/server/services/contact-token.ts` | Token creation + verification |
-| `src/features/contact/contact-panel.tsx` | Client-side contact form UI |
-| `src/db/schema/index.ts` | `contact_messages` and `contact_rate_limits` table definitions |
+| File                                     | Purpose                                                        |
+| ---------------------------------------- | -------------------------------------------------------------- |
+| `src/app/api/contact/route.ts`           | Contact form POST handler                                      |
+| `src/server/services/contact-token.ts`   | Token creation + verification                                  |
+| `src/features/contact/contact-panel.tsx` | Client-side contact form UI                                    |
+| `src/db/schema/index.ts`                 | `contact_messages` and `contact_rate_limits` table definitions |
 
 ## Important Considerations for Changes
 

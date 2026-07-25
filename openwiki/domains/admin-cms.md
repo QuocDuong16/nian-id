@@ -41,6 +41,7 @@ Call this at the top of every Server Action to ensure authorization.
 ### Login Page
 
 `/admin/login` — Minimal server-rendered page that:
+
 - Checks if OAuth is configured
 - Shows a "Continue with GitHub" button (Server Action calling `signIn("github")`)
 - Shows error messages from OAuth callback (`?error=`)
@@ -77,14 +78,15 @@ All data mutations are **Server Actions** defined in `src/app/admin/(protected)/
 
 ```typescript
 type AdminActionState = {
-  success: boolean | null;   // null = initial, true/false = result
-  message: string | null;     // Success message
-  fieldErrors: Record<string, string[]>;  // Per-field validation errors
-  formError: string | null;   // General form error
+  success: boolean | null; // null = initial, true/false = result
+  message: string | null; // Success message
+  fieldErrors: Record<string, string[]>; // Per-field validation errors
+  formError: string | null; // General form error
 };
 ```
 
 The `runAdminAction()` wrapper in `src/features/admin/action-state.ts`:
+
 - Catches Zod validation errors → `zodActionFailure()` → field-level errors
 - Catches PostgreSQL unique constraint violations → user-friendly messages
 - Catches generic errors → generic error message
@@ -95,6 +97,7 @@ The `runAdminAction()` wrapper in `src/features/admin/action-state.ts`:
 ### Admin Shell (`admin-shell.tsx`)
 
 The shell provides:
+
 - Consistent layout with sidebar navigation
 - Mobile-responsive nav (slide-out drawer)
 - User label + sign-out button
@@ -110,6 +113,7 @@ The shell provides:
 ### Media Uploader (`media-uploader.tsx`)
 
 A client component for uploading media:
+
 1. POST to `/api/admin/media/uploads` with file metadata → receive a presigned S3 URL
 2. PUT the file to the presigned URL
 3. PATCH `/api/admin/media/uploads` to mark asset as `ready` (triggers HEAD + magic byte verification)
@@ -119,6 +123,7 @@ Allowed types: JPEG, PNG, WebP, AVIF, GIF (≤12 MB) and MP3, MP4/AAC, OGG, WAV 
 ### List Filters (`list-filters.tsx`, `filters.ts`)
 
 Reusable filtering system for admin list pages:
+
 - Search input (query parameter)
 - Status/choice dropdowns
 - URL-based state (search params)
@@ -144,6 +149,7 @@ Reusable filtering system for admin list pages:
 ## Dashboard
 
 The admin dashboard at `/admin` shows:
+
 - Total project count
 - New (unread) message count
 - Ready media asset count

@@ -65,6 +65,7 @@ npx playwright test --ui       # UI mode for debugging
 ### Playwright Config
 
 `/playwright.config.ts`:
+
 - Chromium desktop (Pixel 7 mobile profile available)
 - `baseURL: "http://localhost:3000"`
 - Test files in `e2e/` directory
@@ -77,12 +78,14 @@ bun run check
 ```
 
 This runs:
+
 1. `prettier --check .` — Formatting
 2. `eslint .` — Linting
 3. `tsc --noEmit` — TypeScript strict type checking
 4. `bun test src` — Unit tests
 
 Additionally:
+
 ```bash
 bun run build          # Production build (verifies no build errors)
 bun run test:e2e       # E2E tests

@@ -82,6 +82,7 @@ The `[locale]` segment handles bilingual routing:
 The middleware (`src/proxy.ts`) sets an `x-portfolio-locale` header that Server Components read to fetch the correct locale content.
 
 Key files:
+
 - `/src/proxy.ts` — Middleware (locale detection, redirect)
 - `/src/lib/locales.ts` — Locale constants
 
@@ -99,6 +100,7 @@ The admin uses NextAuth **Server Actions** (not API routes) for data mutations. 
 ### API Routes
 
 Only a few routes use the traditional API pattern:
+
 - `/api/health` — DB health check
 - `/api/auth/[...nextauth]` — NextAuth callbacks
 - `/api/contact` — Contact form submission
@@ -146,13 +148,13 @@ Key detail: The portfolio payload is a single serializable object type (`Portfol
 
 ## Important Abstractions
 
-| Abstraction | Location | Purpose |
-|-------------|----------|---------|
-| `env()` | `src/server/env.ts` | Validated, cached environment config |
-| `db` | `src/server/db/client.ts` | Drizzle ORM instance with schema |
-| `requireAdmin()` | `src/auth.ts` | Session guard for admin operations |
-| `runAdminAction()` | `src/features/admin/action-state.ts` | Wraps mutations with error handling |
-| `AdminActionState` | `src/features/admin/action-state.ts` | Form state type (success/error/message) |
-| `PortfolioExperiencePayload` | `src/features/portfolio/types.ts` | Server→client data contract |
-| Storage services | `src/server/services/storage.ts` | S3 adapter (presign, inspect, delete) |
-| Contact token | `src/server/services/contact-token.ts` | Signed HMAC tokens for spam deterrence |
+| Abstraction                  | Location                               | Purpose                                 |
+| ---------------------------- | -------------------------------------- | --------------------------------------- |
+| `env()`                      | `src/server/env.ts`                    | Validated, cached environment config    |
+| `db`                         | `src/server/db/client.ts`              | Drizzle ORM instance with schema        |
+| `requireAdmin()`             | `src/auth.ts`                          | Session guard for admin operations      |
+| `runAdminAction()`           | `src/features/admin/action-state.ts`   | Wraps mutations with error handling     |
+| `AdminActionState`           | `src/features/admin/action-state.ts`   | Form state type (success/error/message) |
+| `PortfolioExperiencePayload` | `src/features/portfolio/types.ts`      | Server→client data contract             |
+| Storage services             | `src/server/services/storage.ts`       | S3 adapter (presign, inspect, delete)   |
+| Contact token                | `src/server/services/contact-token.ts` | Signed HMAC tokens for spam deterrence  |

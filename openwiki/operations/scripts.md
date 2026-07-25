@@ -79,20 +79,20 @@ docker-logs: # docker compose -f compose.prod.yml logs -f
 
 All defined in `package.json`:
 
-| Script | Command | Purpose |
-|--------|---------|---------|
-| `dev` | `bun --bun next dev` | Development server |
-| `build` | `bun --bun next build` | Production build |
-| `start` | `bun --bun next start` | Production server |
-| `lint` | `eslint .` | Lint all files |
-| `format` | `prettier --write .` | Format all files |
-| `format:check` | `prettier --check .` | Check formatting |
-| `typecheck` | `tsc --noEmit` | TypeScript check |
-| `check` | `format:check + lint + typecheck + test` | Full quality check |
-| `test` | `bun test src` | Unit tests |
-| `db:generate` | `drizzle-kit generate` | Generate migration |
-| `db:migrate` | `bun src/db/migrate.ts` | Apply migrations |
-| `db:seed` | `bun src/db/seed.ts` | Seed demo data |
-| `ephemeris:sync` | `bun scripts/sync-ephemeris.ts` | Sync ephemeris |
-| `backup` | `bun scripts/backup.ts` | Database backup |
-| `test:e2e` | `playwright test` | E2E tests |
+| Script           | Command                                  | Purpose            |
+| ---------------- | ---------------------------------------- | ------------------ |
+| `dev`            | `bun --bun next dev`                     | Development server |
+| `build`          | `bun --bun next build`                   | Production build   |
+| `start`          | `bun --bun next start`                   | Production server  |
+| `lint`           | `eslint .`                               | Lint all files     |
+| `format`         | `prettier --write .`                     | Format all files   |
+| `format:check`   | `prettier --check .`                     | Check formatting   |
+| `typecheck`      | `tsc --noEmit`                           | TypeScript check   |
+| `check`          | `format:check + lint + typecheck + test` | Full quality check |
+| `test`           | `bun test src`                           | Unit tests         |
+| `db:generate`    | `drizzle-kit generate`                   | Generate migration |
+| `db:migrate`     | `bun src/db/migrate.ts`                  | Apply migrations   |
+| `db:seed`        | `bun src/db/seed.ts`                     | Seed demo data     |
+| `ephemeris:sync` | `bun scripts/sync-ephemeris.ts`          | Sync ephemeris     |
+| `backup`         | `bun scripts/backup.ts`                  | Database backup    |
+| `test:e2e`       | `playwright test`                        | E2E tests          |

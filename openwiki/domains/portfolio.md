@@ -13,14 +13,14 @@ The public-facing portfolio is a single-page experience at `/[locale]/` that com
 
 ## Key Files
 
-| File | Purpose |
-|------|---------|
-| `src/app/[locale]/page.tsx` | Portfolio page (server component) |
+| File                                              | Purpose                                               |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| `src/app/[locale]/page.tsx`                       | Portfolio page (server component)                     |
 | `src/features/portfolio/portfolio-experience.tsx` | Main client component — orchestrates scene, UI, audio |
-| `src/features/portfolio/about-modal.tsx` | Lazy-loaded about dialog |
-| `src/features/portfolio/types.ts` | `PortfolioExperiencePayload` and related types |
-| `src/app/[locale]/work/[slug]/page.tsx` | Case study detail page |
-| `src/server/repositories/portfolio.ts` | Server-side data access |
+| `src/features/portfolio/about-modal.tsx`          | Lazy-loaded about dialog                              |
+| `src/features/portfolio/types.ts`                 | `PortfolioExperiencePayload` and related types        |
+| `src/app/[locale]/work/[slug]/page.tsx`           | Case study detail page                                |
+| `src/server/repositories/portfolio.ts`            | Server-side data access                               |
 
 ## Data Contract
 
@@ -48,6 +48,7 @@ See the [Universe page](universe.md) for full details. Key integration points in
 ### Weighted Body UI
 
 When a user interacts with a celestial body in the 3D scene:
+
 1. The `selectedBody` state updates
 2. The associated `projectByBody` map finds the matching project
 3. A popover appears with project summary and link to case study

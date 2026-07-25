@@ -4,17 +4,17 @@ This page provides guidance for AI agents working with this codebase. It capture
 
 ## Where to Start
 
-| Task | Starting Point |
-|------|---------------|
-| Understand the data model | `src/db/schema/index.ts` — all tables, enums, and types in one file |
-| Add a new DB migration | Run `bun run db:generate` after changing the schema file |
-| Add a new admin page | Follow the pattern in `src/app/admin/(protected)/projects/page.tsx` |
-| Add a new Server Action | Add to `src/app/admin/(protected)/actions.ts` using `runAdminAction()` |
-| Change the portfolio payload | Update `PortfolioExperiencePayload` in `src/features/portfolio/types.ts` and the repository function |
-| Add a new celestial body | Update `bodies.ts`, `horizons.ts` targets, and the `celestial_body_key` enum |
-| Change how the 3D scene renders | Work through the `UniverseController` interface in `create-universe.ts` |
-| Add a new environment variable | Add to the Zod schema in `src/server/env.ts` |
-| Add a new API route | Create a `route.ts` in the appropriate `src/app/api/` directory |
+| Task                            | Starting Point                                                                                       |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Understand the data model       | `src/db/schema/index.ts` — all tables, enums, and types in one file                                  |
+| Add a new DB migration          | Run `bun run db:generate` after changing the schema file                                             |
+| Add a new admin page            | Follow the pattern in `src/app/admin/(protected)/projects/page.tsx`                                  |
+| Add a new Server Action         | Add to `src/app/admin/(protected)/actions.ts` using `runAdminAction()`                               |
+| Change the portfolio payload    | Update `PortfolioExperiencePayload` in `src/features/portfolio/types.ts` and the repository function |
+| Add a new celestial body        | Update `bodies.ts`, `horizons.ts` targets, and the `celestial_body_key` enum                         |
+| Change how the 3D scene renders | Work through the `UniverseController` interface in `create-universe.ts`                              |
+| Add a new environment variable  | Add to the Zod schema in `src/server/env.ts`                                                         |
+| Add a new API route             | Create a `route.ts` in the appropriate `src/app/api/` directory                                      |
 
 ## Important Conventions
 
@@ -79,30 +79,30 @@ This page provides guidance for AI agents working with this codebase. It capture
 
 ### Critical Abstractions
 
-| File | Why It Matters |
-|------|---------------|
-| `src/server/env.ts` | All env vars validated here — if you add a new one, this is where it goes |
-| `src/auth.ts` | `requireAdmin()` is the security gate for all admin operations |
-| `src/features/admin/action-state.ts` | `runAdminAction()` is the standard mutation wrapper — consistent error handling |
-| `src/features/portfolio/types.ts` | `PortfolioExperiencePayload` is the server→client data contract |
-| `src/features/universe/scene/create-universe.ts` | `UniverseController` is the public API for the 3D scene |
+| File                                             | Why It Matters                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `src/server/env.ts`                              | All env vars validated here — if you add a new one, this is where it goes       |
+| `src/auth.ts`                                    | `requireAdmin()` is the security gate for all admin operations                  |
+| `src/features/admin/action-state.ts`             | `runAdminAction()` is the standard mutation wrapper — consistent error handling |
+| `src/features/portfolio/types.ts`                | `PortfolioExperiencePayload` is the server→client data contract                 |
+| `src/features/universe/scene/create-universe.ts` | `UniverseController` is the public API for the 3D scene                         |
 
 ### Schema Files
 
-| File | Purpose |
-|------|---------|
+| File                     | Purpose                                        |
+| ------------------------ | ---------------------------------------------- |
 | `src/db/schema/index.ts` | All tables, enums, and TypeScript type exports |
-| `drizzle.config.ts` | Drizzle Kit configuration for migrations |
+| `drizzle.config.ts`      | Drizzle Kit configuration for migrations       |
 
 ### Infrastructure Files
 
-| File | Purpose |
-|------|---------|
-| `Dockerfile` | Multi-stage build (5 stages) |
-| `infra/compose.prod.yml` | Production service definitions |
-| `infra/compose.dev.yml` | Development service definitions |
-| `infra/caddy/Caddyfile` | Reverse proxy configuration |
-| `infra/.env.production.example` | Production env template |
+| File                            | Purpose                         |
+| ------------------------------- | ------------------------------- |
+| `Dockerfile`                    | Multi-stage build (5 stages)    |
+| `infra/compose.prod.yml`        | Production service definitions  |
+| `infra/compose.dev.yml`         | Development service definitions |
+| `infra/caddy/Caddyfile`         | Reverse proxy configuration     |
+| `infra/.env.production.example` | Production env template         |
 
 ## Common Pitfalls
 

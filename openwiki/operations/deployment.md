@@ -25,18 +25,18 @@ Fill in all values — none should contain `replace-*` placeholders.
 
 Key environment variables:
 
-| Variable | Purpose |
-|----------|---------|
-| `APP_DOMAIN`, `STORAGE_DOMAIN`, `ANALYTICS_DOMAIN` | Caddy virtual hosts |
-| `APP_URL` | Public URL (e.g., `https://nian.id`) |
-| `AUTH_URL` | Must match `APP_URL` for OAuth |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `AUTH_SECRET` | NextAuth secret (min 32 chars) |
-| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET` | GitHub OAuth credentials |
-| `ADMIN_GITHUB_IDS` | Comma-separated numeric GitHub user IDs |
-| `CONTACT_HASH_SECRET` | HMAC key for contact tokens (min 32 chars) |
-| `UMAMI_DB_PASSWORD` / `UMAMI_APP_SECRET` | Umami credentials |
-| `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` | Storage credentials (shared with app) |
+| Variable                                           | Purpose                                    |
+| -------------------------------------------------- | ------------------------------------------ |
+| `APP_DOMAIN`, `STORAGE_DOMAIN`, `ANALYTICS_DOMAIN` | Caddy virtual hosts                        |
+| `APP_URL`                                          | Public URL (e.g., `https://nian.id`)       |
+| `AUTH_URL`                                         | Must match `APP_URL` for OAuth             |
+| `DATABASE_URL`                                     | PostgreSQL connection string               |
+| `AUTH_SECRET`                                      | NextAuth secret (min 32 chars)             |
+| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`            | GitHub OAuth credentials                   |
+| `ADMIN_GITHUB_IDS`                                 | Comma-separated numeric GitHub user IDs    |
+| `CONTACT_HASH_SECRET`                              | HMAC key for contact tokens (min 32 chars) |
+| `UMAMI_DB_PASSWORD` / `UMAMI_APP_SECRET`           | Umami credentials                          |
+| `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`          | Storage credentials (shared with app)      |
 
 ### 2. Credential Strategy
 
@@ -76,15 +76,15 @@ The app only injects the Umami tracker script when both `UMAMI_SCRIPT_URL` and `
 
 ### compose.prod.yml
 
-| Service | Image | Purpose |
-|---------|-------|---------|
-| `postgres` | postgres:18.3-alpine | Main database |
-| `storage` | rustfs/rustfs:1.0.0-beta.2 | S3-compatible object storage |
-| `migrate` | Built from Dockerfile (`operations` target) | Run migrations, seed, one-shot |
-| `app` | Built from Dockerfile (`production` target) | Next.js standalone server |
-| `umami` | ghcr.io/umami-software/umami:3.2.0 | Self-hosted analytics |
-| `ephemeris` | Built from Dockerfile (`operations` target) | Ephemeris sync (ops profile) |
-| `caddy` | caddy:2.10.2-alpine | Reverse proxy with auto TLS |
+| Service     | Image                                       | Purpose                        |
+| ----------- | ------------------------------------------- | ------------------------------ |
+| `postgres`  | postgres:18.3-alpine                        | Main database                  |
+| `storage`   | rustfs/rustfs:1.0.0-beta.2                  | S3-compatible object storage   |
+| `migrate`   | Built from Dockerfile (`operations` target) | Run migrations, seed, one-shot |
+| `app`       | Built from Dockerfile (`production` target) | Next.js standalone server      |
+| `umami`     | ghcr.io/umami-software/umami:3.2.0          | Self-hosted analytics          |
+| `ephemeris` | Built from Dockerfile (`operations` target) | Ephemeris sync (ops profile)   |
+| `caddy`     | caddy:2.10.2-alpine                         | Reverse proxy with auto TLS    |
 
 ### Profiles
 
@@ -99,17 +99,18 @@ For local development: postgres, storage, and an optional `app` service (useful 
 
 The `Dockerfile` uses multi-stage builds:
 
-| Stage | Base | Purpose |
-|-------|------|---------|
-| `dependencies` | oven/bun:1.3.14-alpine | Install prod dependencies |
-| `development` | oven/bun:1.3.14-alpine | Dev server with hot reload |
-| `builder` | oven/bun:1.3.14-alpine | Build Next.js standalone output |
-| `operations` | oven/bun:1.3.14-alpine | For migration/seed/ephemeris scripts |
-| `production` | oven/bun:1.3.14-alpine | Minimal runtime for Next.js server |
+| Stage          | Base                   | Purpose                              |
+| -------------- | ---------------------- | ------------------------------------ |
+| `dependencies` | oven/bun:1.3.14-alpine | Install prod dependencies            |
+| `development`  | oven/bun:1.3.14-alpine | Dev server with hot reload           |
+| `builder`      | oven/bun:1.3.14-alpine | Build Next.js standalone output      |
+| `operations`   | oven/bun:1.3.14-alpine | For migration/seed/ephemeris scripts |
+| `production`   | oven/bun:1.3.14-alpine | Minimal runtime for Next.js server   |
 
 ## Caddy Configuration
 
 The Caddyfile (`infra/caddy/Caddyfile`) proxies three domains:
+
 - `APP_DOMAIN` → app:3000
 - `STORAGE_DOMAIN` → storage:9000
 - `ANALYTICS_DOMAIN` → umami:3000
