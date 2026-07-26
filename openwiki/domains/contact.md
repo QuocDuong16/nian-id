@@ -1,103 +1,79 @@
+---
+type: Domain
+title: Contact System
+description: Honest contact form with HMAC-signed tokens, same-origin check, rate limiting, spam scoring, and inbox management.
+---
+
 # Contact System
 
-## Overview
+The contact form at `/[locale]` is designed to be honest with users ("not a chatbot") while providing robust server-side anti-spam protection. It lives in three layers:
 
-The contact system is an honest, transparent contact form designed to resist spam without relying on CAPTCHAs or third-party services. It's presented as a chat-style panel labeled "Chat with Nian" with the disclaimer "this is not a chatbot."
+1. **Client**: `/src/features/contact/contact-panel.tsx` — Dialog with form fields
+2. **Service**: `/src/server/services/contact-token.ts` — HMAC token creation and verification, client hashing
+3. **API**: `/src/app/api/contact/route.ts` — POST handler with validation, rate limiting, and spam scoring
 
-## Architecture
+## Request flow
 
-```
-[Client] <-> [Server Action / API Route] <-> [PostgreSQL]
-    │                                              │
-    │                                    contact_messages table
-    │                                    contact_rate_limits table
-    │
-    └── Server-generated signed token
-        (created at page render time)
-```
+<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+```text
+sequenceDiagram
+    participant B as Browser
+    participant N as Next.js SSR
+    participant A as Contact API
+    participant DB as PostgreSQL
 
-### Flow
+    B->>N: GET /vi (page load)
+    N->>N: createContactToken() - HMAC timestamp
+    N-->>B: Render form with embedded token
 
-1. **Page load** — `createContactToken()` is called server-side, generates an HMAC-SHA256 signed timestamp token
-2. **User submits form** — The token, along with form fields, is sent to `POST /api/contact`
-3. **Server validates** — Token signature + age, same-origin, Zod schema, rate limits, spam score
-4. **Message stored** — Inserted into `contact_messages` with status `new` or `spam`
-
-## Spam Prevention Layers
-
-| Layer                  | Details                                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| **Signed dwell token** | HMAC-SHA256 timestamp token, valid for 2 hours. Token must be created after page render (bots that submit instantly get flagged) |
-| **Same-origin check**  | The `Origin` header must match `APP_URL`                                                                                         |
-| **Honeypot field**     | Hidden `website` field — if filled, high spam score                                                                              |
-| **Rate limiting**      | 5 submissions per 15-minute window, 20 per day (sliding window)                                                                  |
-| **Spam scoring**       | Honeypot filled (+10), submitted within 3 seconds (+5) — score > 0 marks as `spam`                                               |
-| **Project validation** | If a `projectId` is provided, it must reference an existing project                                                              |
-| **IP privacy**         | IP is never stored raw; only HMAC-SHA256 hash is kept                                                                            |
-| **Zod validation**     | All fields validated server-side (name 2-80 chars, email valid + normalized to lowercase, message 10-2000 chars)                 |
-
-## Token System (`src/server/services/contact-token.ts`)
-
-```typescript
-createContactToken()  →  "timestamp.signature"  (called during SSR)
-verifyContactToken()  →  issuedAt | null         (called on submission)
+    B->>B: Fill form (dwell time accumulated)
+    B->>A: POST /api/contact
+    A->>A: Same-origin check
+    A->>A: Zod validation
+    A->>A: Token verification (HMAC, age < 2h, dwell > 3s)
+    A->>A: Honeypot check (website field)
+    A->>DB: consumeRateLimit(15min/5, 24h/20)
+    A->>DB: Insert contact_message with spam_score
+    A-->>B: { ok: true }
 ```
 
-- Uses `CONTACT_HASH_SECRET` env var as HMAC key
-- Token expires after 2 hours
-- Constant-time comparison prevents timing attacks
-- `extra` field check prevents token stuffing (must have exactly 2 dot-separated parts)
+## Anti-spam layers
 
-## Rate Limiting (`contactRateLimits` table)
+| Layer | Mechanism | Location |
+|---|---|---|
+| Same-origin | Reject if `Origin` header does not match `APP_URL` | `route.ts:52` |
+| Zod validation | Reject invalid email, short/long messages, etc. | `route.ts:8-19` |
+| Form token | HMAC-signed timestamp, verified server-side; rejects tokens > 2h old or submitted < 3s after creation | `contact-token.ts` |
+| Honeypot | Hidden `website` field; filled → spam score +10 | `route.ts:80` |
+| Dwell check | Submission < 3s after token creation → spam score +5 | `route.ts:80` |
+| Rate limiting | Per-client hash: 5 submissions per 15 min, 20 per day | `route.ts:69-78` |
+| Spam scoring | Score > 0 → status=`spam`; messages still stored | `route.ts:91-98` |
 
-Each rate limit is tracked by client hash, window size, and window start:
+## Rate limiting
 
-- **15-minute window**: max 5 submissions
-- **24-hour window**: max 20 submissions
+Uses window-bucketed upserts:
 
-Uses PostgreSQL `ON CONFLICT DO UPDATE` to atomically increment counters.
+- `windowStart` is computed as `floor(now / windowDuration) * windowDuration`
+- `ON CONFLICT` increments the counter; returns the new count
+- Two active windows: 15 minutes (limit 5) and 24 hours (limit 20)
+- Client identity is HMAC-hashed IP (raw IP never stored)
 
-## Data Model
+## Inbox management
 
-```sql
-contact_messages
-  id (uuid PK)
-  locale, name, email, message
-  project_id → projects.id (nullable)
-  status (new | read | replied | archived | spam)
-  spam_score (integer)
-  client_hash (text, HMAC-SHA256)
-  source_path (text)
-  read_at, replied_at, archived_at, created_at
+Messages are viewable in the admin CMS at `/admin/messages`. Statuses:
 
-contact_rate_limits
-  client_hash (PK)
-  window_minutes (PK)
-  window_start (PK)
-  count, expires_at
-```
+| Status | Meaning |
+|---|---|
+| `new` | Unread, low spam score |
+| `read` | Marked read by admin |
+| `replied` | Admin replied |
+| `archived` | Archived |
+| `spam` | Auto-flagged or manually marked |
 
-## Admin Inbox
+Admins can change message status via the `MessageStatusForm` component using the `setMessageStatus` Server Action.
 
-Messages appear in the admin at `/admin/messages` with:
+## Admin actions for contact
 
-- Status management (new → read → replied → archived)
-- Spam classification
-- Project context (if message referenced a project)
+From `/src/app/admin/(protected)/actions.ts`:
 
-## Key Files
-
-| File                                     | Purpose                                                        |
-| ---------------------------------------- | -------------------------------------------------------------- |
-| `src/app/api/contact/route.ts`           | Contact form POST handler                                      |
-| `src/server/services/contact-token.ts`   | Token creation + verification                                  |
-| `src/features/contact/contact-panel.tsx` | Client-side contact form UI                                    |
-| `src/db/schema/index.ts`                 | `contact_messages` and `contact_rate_limits` table definitions |
-
-## Important Considerations for Changes
-
-- **`CONTACT_HASH_SECRET` must be at least 32 characters** — validated in `env.ts`
-- **Rate limit windows are aligned** — `windowStart()` floors to the nearest window boundary, not per-user offset. This means all users share the same window boundaries.
-- **Spam score logic** — If adding new spam signals, ensure the total can still be represented as an integer. The `status` is set to `spam` when `spamScore > 0`.
-- **Client hash uses `x-forwarded-for`** — the first IP in the chain is taken; reverse proxy must be configured to forward correctly
-- **Token scheme** — If the token format changes (currently `{timestamp}.{hex-signature}`), update both `createContactToken()` and `verifyContactToken()` and ensure backward compatibility
+- `setMessageStatus` — Update message status (new/read/replied/archived/spam)

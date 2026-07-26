@@ -1,152 +1,140 @@
-# Deployment & Operations
+---
+type: Operations
+title: Deployment
+description: Docker Compose-based deployment for dev and production — Caddy, RustFS, Umami, migrations, and ops profiles.
+---
 
-## Architecture
+# Deployment
 
-Production runs on a **single VPS** using Docker Compose with 6 services:
+The project uses a multi-stage Docker build and Docker Compose for both development and production.
 
+## Development
+
+```bash
+docker compose -f infra/compose.dev.yml up -d postgres storage
+bun install --frozen-lockfile
+bun run db:migrate
+bun run db:seed
+bun run ephemeris:sync
+bun run dev
 ```
-Caddy (TLS) ──┬── app:3000 (Next.js standalone)
-              ├── storage:9000 (RustFS S3)
-              └── umami:3000 (Analytics)
 
-PostgreSQL:5432 ──┬── app (main database)
-                  └── umami (analytics database)
+Services in `infra/compose.dev.yml`:
+
+| Service | Image | Ports | Notes |
+|---|---|---|---|
+| `postgres` | postgres:18.3-alpine | 5432 | Healthcheck via pg_isready |
+| `storage` | rustfs/rustfs:1.0.0-beta.2 | 9000 (S3), 9001 (console) | RustFS S3-compatible |
+| `app` | Dockerfile target development | 3000 | Only with `--profile full` |
+
+The dev compose mounts the repo as a volume with hot-reload.
+
+## Production
+
+`infra/compose.prod.yml` defines all production services:
+
+```mermaid
+flowchart TD
+    C["Caddy (TLS, proxy)"]
+    A["App (Next.js standalone)"]
+    S["Storage (RustFS S3)"]
+    P["PostgreSQL 18"]
+    U["Umami Analytics"]
+    M["Migrate (one-shot)"]
+    E["Ephemeris sync (ops profile)"]
+
+    C --> A
+    C --> S
+    C --> U
+    A --> M
+    A --> S
+    A --> P
+    E --> P
+    U --> P
 ```
 
-## Production Setup
-
-### 1. Environment Configuration
+### Deployment steps
 
 ```bash
 cp infra/.env.production.example infra/.env.production
-```
-
-Fill in all values — none should contain `replace-*` placeholders.
-
-Key environment variables:
-
-| Variable                                           | Purpose                                    |
-| -------------------------------------------------- | ------------------------------------------ |
-| `APP_DOMAIN`, `STORAGE_DOMAIN`, `ANALYTICS_DOMAIN` | Caddy virtual hosts                        |
-| `APP_URL`                                          | Public URL (e.g., `https://nian.id`)       |
-| `AUTH_URL`                                         | Must match `APP_URL` for OAuth             |
-| `DATABASE_URL`                                     | PostgreSQL connection string               |
-| `AUTH_SECRET`                                      | NextAuth secret (min 32 chars)             |
-| `AUTH_GITHUB_ID` / `AUTH_GITHUB_SECRET`            | GitHub OAuth credentials                   |
-| `ADMIN_GITHUB_IDS`                                 | Comma-separated numeric GitHub user IDs    |
-| `CONTACT_HASH_SECRET`                              | HMAC key for contact tokens (min 32 chars) |
-| `UMAMI_DB_PASSWORD` / `UMAMI_APP_SECRET`           | Umami credentials                          |
-| `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`          | Storage credentials (shared with app)      |
-
-### 2. Credential Strategy
-
-The app uses **RustFS credentials** (`RUSTFS_ACCESS_KEY`/`RUSTFS_SECRET_KEY`) as the single source of truth for storage. The env schema in `src/server/env.ts` falls back to these when `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` are not set.
-
-Only set `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` when using an **external S3 provider** (AWS, Cloudflare R2, etc.).
-
-### 3. Deploy
-
-```bash
-# Validate config
+# Fill in domains, OAuth IDs, secrets
 docker compose -f infra/compose.prod.yml config --quiet
-
-# Start persistent services
 docker compose -f infra/compose.prod.yml up -d postgres storage
-
-# Run migrations
 docker compose -f infra/compose.prod.yml run --rm migrate
-
-# Seed database (first time only)
 docker compose -f infra/compose.prod.yml run --rm migrate bun src/db/seed.ts
-
-# Start all services
 docker compose -f infra/compose.prod.yml up -d --build app umami caddy
 ```
 
-### 4. Umami First-Time Setup
+### Production services
 
-1. Visit `https://analytics.your-domain.com`
-2. Create admin account
-3. Create a website entry for your domain
-4. Copy the website UUID to `UMAMI_WEBSITE_ID`
+| Service | Image / Target | Restart | Notes |
+|---|---|---|---|
+| `postgres` | postgres:18.3-alpine | unless-stopped | Init scripts in `infra/postgres/init/` |
+| `storage` | rustfs/rustfs:1.0.0-beta.2 | unless-stopped | S3-compatible |
+| `migrate` | Dockerfile target `operations` | no | Runs migrations, then exits |
+| `app` | Dockerfile target `production` | unless-stopped | Standalone Next.js |
+| `umami` | umami-software/umami:3.2.0 | unless-stopped | Privacy analytics |
+| `ephemeris` | Dockerfile target `operations` | no | `--profile ops`, for cron |
+| `caddy` | caddy:2.10.2-alpine | unless-stopped | Reverse proxy + TLS |
 
-The app only injects the Umami tracker script when both `UMAMI_SCRIPT_URL` and `UMAMI_WEBSITE_ID` are set.
+### Dockerfile stages
 
-## Docker Compose Services
+| Stage | Base | Purpose |
+|---|---|---|
+| `dependencies` | oven/bun:1.3.14-alpine | `bun install --frozen-lockfile` |
+| `development` | from dependencies | Dev server with hot reload |
+| `builder` | from dependencies | `bun --bun next build` (standalone) |
+| `operations` | oven/bun:1.3.14-alpine | Minimal runtime for migrate/ephemeris scripts |
+| `production` | oven/bun:1.3.14-alpine | Standalone Next.js output |
 
-### compose.prod.yml
+### Caddy configuration
 
-| Service     | Image                                       | Purpose                        |
-| ----------- | ------------------------------------------- | ------------------------------ |
-| `postgres`  | postgres:18.3-alpine                        | Main database                  |
-| `storage`   | rustfs/rustfs:1.0.0-beta.2                  | S3-compatible object storage   |
-| `migrate`   | Built from Dockerfile (`operations` target) | Run migrations, seed, one-shot |
-| `app`       | Built from Dockerfile (`production` target) | Next.js standalone server      |
-| `umami`     | ghcr.io/umami-software/umami:3.2.0          | Self-hosted analytics          |
-| `ephemeris` | Built from Dockerfile (`operations` target) | Ephemeris sync (ops profile)   |
-| `caddy`     | caddy:2.10.2-alpine                         | Reverse proxy with auto TLS    |
+`infra/caddy/Caddyfile` proxies three domains:
 
-### Profiles
+| Domain | Backend |
+|---|---|
+| `{$APP_DOMAIN}` (e.g., nian.id) | app:3000 |
+| `{$STORAGE_DOMAIN}` (e.g., media.nian.id) | storage:9000 |
+| `{$ANALYTICS_DOMAIN}` (e.g., analytics.nian.id) | umami:3000 |
 
-- **Default**: postgres, storage, migrate, app, umami, caddy
-- **`ops`**: ephemeris (run with `--profile ops`)
+Uses `auto_https off` — TLS must be configured separately or through Caddy's automatic ACME when proper DNS is set.
 
-### compose.dev.yml
+### Environment separation
 
-For local development: postgres, storage, and an optional `app` service (useful when not using `bun run dev` directly).
+- `S3_ENDPOINT` = internal Docker network URL (`http://storage:9000`)
+- `S3_BROWSER_ENDPOINT` = public HTTPS URL (`https://media.nian.id`)
+- `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` are the single credential source for both storage and app
+- `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` only needed when using an external S3 provider
 
-## Dockerfile Stages
+## Ephemeris cron
 
-The `Dockerfile` uses multi-stage builds:
-
-| Stage          | Base                   | Purpose                              |
-| -------------- | ---------------------- | ------------------------------------ |
-| `dependencies` | oven/bun:1.3.14-alpine | Install prod dependencies            |
-| `development`  | oven/bun:1.3.14-alpine | Dev server with hot reload           |
-| `builder`      | oven/bun:1.3.14-alpine | Build Next.js standalone output      |
-| `operations`   | oven/bun:1.3.14-alpine | For migration/seed/ephemeris scripts |
-| `production`   | oven/bun:1.3.14-alpine | Minimal runtime for Next.js server   |
-
-## Caddy Configuration
-
-The Caddyfile (`infra/caddy/Caddyfile`) proxies three domains:
-
-- `APP_DOMAIN` → app:3000
-- `STORAGE_DOMAIN` → storage:9000
-- `ANALYTICS_DOMAIN` → umami:3000
-
-Auto HTTPS is **disabled** (`auto_https off`) — the config uses plain HTTP because Caddy runs behind its own TLS termination within the Docker network. Trusted proxies are configured for correct IP forwarding.
-
-## Backup
-
-```bash
-bun run backup
-```
-
-Runs the script at `scripts/backup.ts` which performs a `pg_dump` of the main database.
-
-## Scheduled Tasks
-
-### Ephemeris Sync
-
-Run daily to keep orbital data fresh:
+Production ephemeris sync runs as a one-shot ops container:
 
 ```bash
 docker compose -f infra/compose.prod.yml --profile ops run --rm ephemeris
 ```
 
-The script is idempotent — it creates a new `ephemeris_runs` record with status `running`, fetches data, and marks it `succeeded`/`failed`. The client uses the latest successful run's samples.
+Schedule via host cron (e.g., daily at 06:00 UTC).
 
-### Monitoring
+## Backup
 
-- `/api/health` endpoint checks database connectivity (used by Docker healthchecks)
-- All services have healthcheck configurations in compose.prod.yml
-- Umami provides its own analytics dashboard
+See [Scripts](/openwiki/operations/scripts.md#backup).
 
-## Important Considerations for Changes
+## Makefile
 
-- **Storage URL separation** — `S3_ENDPOINT` is the internal URL (e.g., `http://storage:9000`), `S3_BROWSER_ENDPOINT` is the public HTTPS URL. This separation prevents presigned URLs from containing internal hostnames.
-- **RustFS is beta** — Pinned at `1.0.0-beta.2`. Storage adapter only uses S3 API, so any S3-compatible backend can replace it.
-- **Environment file loading** — `compose.prod.yml` uses `env_file` from a configurable `ENV_FILE` variable (defaults to `.env.production` relative to the infra directory).
-- **App build requires build-time env** — The builder stage needs non-production DATABASE_URL and other env vars for the Next.js build step. These are set as build-time ARGs in the Dockerfile.
-- **The `migrate` service must complete before `app` starts** — declared via `depends_on: migrate: condition: service_completed_successfully`
+Root `Makefile` provides convenience targets:
+
+```bash
+make format      # bun run format
+make check       # lint + test + typecheck + format check + audit + build
+make docker-up   # cd infra && make docker-up
+make docker-down # cd infra && make docker-down
+```
+
+Infra `Makefile` (`infra/Makefile`):
+
+```bash
+make docker-up    # docker compose up -d --build
+make docker-down  # docker compose down
+make docker-logs  # tail logs
+```

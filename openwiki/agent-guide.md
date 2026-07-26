@@ -1,115 +1,122 @@
+---
+type: Reference
+title: Agent Guide
+description: Guidance for AI agents maintaining or extending the nian-id repository — conventions, change impact areas, and important patterns.
+---
+
 # Agent Guide
 
-This page provides guidance for AI agents working with this codebase. It captures patterns, conventions, and areas of caution that may not be obvious from reading individual files.
+This page is for future AI agents and human maintainers who need to make changes to the nian-id repository.
 
-## Where to Start
+## Repository overview
 
-| Task                            | Starting Point                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Understand the data model       | `src/db/schema/index.ts` — all tables, enums, and types in one file                                  |
-| Add a new DB migration          | Run `bun run db:generate` after changing the schema file                                             |
-| Add a new admin page            | Follow the pattern in `src/app/admin/(protected)/projects/page.tsx`                                  |
-| Add a new Server Action         | Add to `src/app/admin/(protected)/actions.ts` using `runAdminAction()`                               |
-| Change the portfolio payload    | Update `PortfolioExperiencePayload` in `src/features/portfolio/types.ts` and the repository function |
-| Add a new celestial body        | Update `bodies.ts`, `horizons.ts` targets, and the `celestial_body_key` enum                         |
-| Change how the 3D scene renders | Work through the `UniverseController` interface in `create-universe.ts`                              |
-| Add a new environment variable  | Add to the Zod schema in `src/server/env.ts`                                                         |
-| Add a new API route             | Create a `route.ts` in the appropriate `src/app/api/` directory                                      |
+**nian.id** is a bilingual portfolio with a 3D interactive solar system. It uses:
 
-## Important Conventions
+- **Next.js 16 / React 19** (App Router, Server Actions, RSC)
+- **Bun 1.3.14** (runtime + package manager)
+- **PostgreSQL 18 + Drizzle ORM** (database)
+- **Babylon.js 9.18** (3D scene, client-only dynamic import)
+- **NextAuth v5** (GitHub OAuth)
+- **Docker Compose** (infrastructure)
+- **Playwright** (E2E)
+- **OpenWiki** (auto-documentation)
 
-### Imports
+## Before making changes
 
-- Use `@/` path alias (e.g., `@/db/schema`, `@/server/env`)
-- Babylon.js must use deep imports from `@babylonjs/core/` (tree-shakeable) — never import from `@babylonjs/core` directly
-- Dynamic imports with `ssr: false` for any client-only library (Babylon.js, audio-heavy modules)
+1. Read `/.env.example` and `/infra/.env.production.example` to understand the required env vars.
+2. Check `/src/server/env.ts` for the authoritative Zod schema of all env vars.
+3. Read the relevant wiki page(s) linked from `/openwiki/quickstart.md`.
+4. Run `bun run check` before committing.
 
-### Server vs Client
+## Code conventions
 
-- Server Components are the default. Only add `"use client"` when you need browser APIs, event handlers, or React hooks.
-- Data fetching happens in Server Components, then passes serializable payloads to client components.
-- Server Actions are `"use server"` functions in the actions file or defined inline with `"use server"` inside Server Components.
+### TypeScript
 
-### Locale Handling
+- Strict mode with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
+- Path alias `@/*` maps to `./src/*`
+- No `any` — use `unknown` and narrow with Zod schemas
+- Prefer `const` assertions and `as const` for literal types
 
-- Always use the `isLocale()` guard before processing locale data
-- The middleware sets `x-portfolio-locale` header — prefer this over parsing URL params in components
-- Translation tables use `(entity_id, locale)` as composite key
-- Revalidate both `/vi` and `/en` after CMS mutations
+### Modules
 
-### Error Handling
+- Colocate tests as `*.test.ts` next to source files
+- Keep database access in `/src/server/repositories/` (reads) and admin Server Actions (writes)
+- Feature modules in `/src/features/` are self-contained (scene, audio, UI components)
+- Shared UI atoms go in `/src/features/admin/ui.tsx` for admin or `/src/components/` for public
 
-- Admin actions: always use `runAdminAction()` wrapper
-- Database errors: catch unique constraint violations and map to user-friendly messages
-- Client errors: use Zod validation with field-level error reporting
-- `requireAdmin()` must be called at the top of every protected Server Action
+### Database
 
-### Type Safety
+- Schema source of truth: `/src/db/schema/index.ts`
+- Always add both locale translations when creating a new translatable table (VI + EN)
+- Use `runAdminAction` wrapper for all admin mutations
+- Always revalidate public paths after mutations via `refreshPublic()`
 
-- The schema file exports inferred types: `typeof projects.$inferSelect`, etc.
-- Enums are defined as `pgEnum` and their values exported as TypeScript union types
-- The env schema uses Zod preprocess transforms (e.g., `blankToUndefined`, credential fallback)
+## Change impact areas
 
-## Patterns to Follow
+### Adding a new content type
 
-### Adding a New Entity
+1. Add table(s) to `/src/db/schema/index.ts`
+2. Run `bun run db:generate` → `bun run db:migrate`
+3. Add Server Actions in `/src/app/admin/(protected)/actions.ts`
+4. Create admin route page in `/src/app/admin/(protected)/`
+5. Add navigation link in `/src/features/admin/admin-navigation.tsx`
+6. Update `getPortfolio()` in `/src/server/repositories/portfolio.ts` if the content is public
+7. Update portfolio types in `/src/features/portfolio/types.ts`
+8. Update seed data in `/src/db/seed.ts`
 
-1. Add table definition to `src/db/schema/index.ts`
-2. Run `bun run db:generate` to create migration
-3. Add CRUD Server Actions to the admin actions file
-4. Create admin list/edit pages following existing patterns
-5. If public-facing, add to the repository layer portfolio query
-6. Add translations table if content is locale-specific
+### Modifying the universe scene
 
-### Adding a New Admin Section
+- All Babylon imports must use deep imports from `@babylonjs/core/` (not barrel imports)
+- Scene code must never be imported on the server — keep it behind `@/features/universe/ui/babylon-canvas.tsx` which uses dynamic `import()`
+- Pure math functions (orbital, interpolation, rotation) can be tested without WebGL
+- Body data changes go in `/src/features/universe/scene/bodies.ts`
 
-1. Add navigation entry in `src/features/admin/navigation-model.ts`
-2. Create the page in `src/app/admin/(protected)/<section>/page.tsx`
-3. The protected layout handles auth automatically
-4. Use the existing `PageHeader`, `ListFilters`, `AdminLinkButton`, `EmptyState` components
-5. Add Server Actions to the shared actions file (or a separate one if the section is complex)
+### Adding auth protection
 
-### Adding Environment Variables
+- Wrap new Server Actions: `requireAdmin()` from `/src/auth.ts`
+- Wrap new API routes: try/catch `requireAdmin()`, return 401 on failure
+- Add numeric GitHub ID to `ADMIN_GITHUB_IDS` in production environments
 
-1. Add to the Zod schema in `src/server/env.ts`
-2. Add to `.env.example` and `infra/.env.production.example`
-3. Add to the env table in this wiki's deployment page
+### Media upload changes
 
-## Key Files Reference
+- Modify allowed MIME types and size limits in `/src/app/api/admin/media/uploads/route.ts` (the `allowed` map)
+- The upload flow is: POST (reserve) → PUT (browser to S3 via presigned URL) → PATCH (verify)
+- Storage service functions in `/src/server/services/storage.ts`
 
-### Critical Abstractions
+### Ephemeris pipeline
 
-| File                                             | Why It Matters                                                                  |
-| ------------------------------------------------ | ------------------------------------------------------------------------------- |
-| `src/server/env.ts`                              | All env vars validated here — if you add a new one, this is where it goes       |
-| `src/auth.ts`                                    | `requireAdmin()` is the security gate for all admin operations                  |
-| `src/features/admin/action-state.ts`             | `runAdminAction()` is the standard mutation wrapper — consistent error handling |
-| `src/features/portfolio/types.ts`                | `PortfolioExperiencePayload` is the server→client data contract                 |
-| `src/features/universe/scene/create-universe.ts` | `UniverseController` is the public API for the 3D scene                         |
+- Horizons API target list: `/src/features/universe/ephemeris/horizons.ts` (horizonsTargets array)
+- Sync script: `/scripts/sync-ephemeris.ts`
+- Max stale hours: `EPHEMERIS_MAX_STALE_HOURS` env var
+- Add new body keys to `bodyKeyEnum` in schema and to the `horizonsTargets` array
+- Client interpolation: `/src/features/universe/ephemeris/interpolate.ts`
 
-### Schema Files
+### Environment changes
 
-| File                     | Purpose                                        |
-| ------------------------ | ---------------------------------------------- |
-| `src/db/schema/index.ts` | All tables, enums, and TypeScript type exports |
-| `drizzle.config.ts`      | Drizzle Kit configuration for migrations       |
+1. Add new variable to `.env.example` and `infra/.env.production.example`
+2. Add to the Zod schema in `/src/server/env.ts`
+3. Use `env()` function to access it (lazy-parsed singleton)
+4. Add placeholder to all env examples
+5. Document in the quickstart
 
-### Infrastructure Files
+## Key files reference
 
-| File                            | Purpose                         |
-| ------------------------------- | ------------------------------- |
-| `Dockerfile`                    | Multi-stage build (5 stages)    |
-| `infra/compose.prod.yml`        | Production service definitions  |
-| `infra/compose.dev.yml`         | Development service definitions |
-| `infra/caddy/Caddyfile`         | Reverse proxy configuration     |
-| `infra/.env.production.example` | Production env template         |
+| File | Why it matters |
+|---|---|
+| `/src/server/env.ts` | Single source of truth for all env vars |
+| `/src/db/schema/index.ts` | Complete PostgreSQL schema |
+| `/src/auth.ts` | Auth config, requireAdmin guard, OAuth setup |
+| `/src/proxy.ts` | Locale middleware (affects all non-API routes) |
+| `/next.config.ts` | Security headers, standalone output mode |
+| `/Dockerfile` | Multi-stage build for dev, production, operations |
+| `/infra/compose.prod.yml` | Production service topology |
+| `/src/server/repositories/portfolio.ts` | All public data read queries |
+| `/src/features/universe/scene/create-universe.ts` | Main Babylon scene orchestrator |
 
-## Common Pitfalls
+## CI / Documentation
 
-1. **Missing `requireAdmin()`** — Every Server Action must call `requireAdmin()`. Forgetting this is a security issue.
-2. **Missing revalidation** — After CMS mutations, call `revalidatePath()` for BOTH `/vi` and `/en`, plus `/sitemap.xml`.
-3. **SSR-importing Babylon.js** — Always use dynamic import with `ssr: false`. Adding a static import will break the build.
-4. **Hardcoded locale strings** — Use the translation system. Never hardcode display text for both languages.
-5. **Skipping Zod schema updates** — When adding env vars, update the env schema. The app will crash at startup with a clear error if validation fails.
-6. **Incorrect ephemeris parsing** — The JPL Horizons CSV format uses `$$SOE`/`$$EOE` markers. If the API format changes, update the parser.
-7. **Presigned URL content-length** — The `content-length` is intentionally not in the presigned URL signature because reverse proxies may alter transfer encoding. Size verification happens via HEAD after upload.
+- `.github/workflows/openwiki-update.yml` runs daily to regenerate wiki docs
+- The workflow uses `openwiki@0.2.3` with OpenRouter backend
+- Wiki pages are auto-generated — do not hand-edit unless explicitly asked
+- `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
+- `openwiki/INSTRUCTIONS.md` is the user-authored brief — do not edit during routine updates

@@ -1,85 +1,79 @@
-# Public Portfolio & 3D Universe
+---
+type: Domain
+title: Portfolio Domain
+description: Public bilingual portfolio pages — home and case studies, data fetching, rendering pipeline, and SEO.
+---
 
-## Overview
+# Portfolio
 
-The public-facing portfolio is a single-page experience at `/[locale]/` that combines:
+The public-facing bilingual portfolio is served at `/[locale]` and `/[locale]/work/[slug]`. Both pages are `force-dynamic` and render server-side.
 
-1. **Bilingual hero/intro** — Profile data rendered from PostgreSQL
-2. **Interactive 3D Solar System** — Babylon.js scene that serves as visual navigation
-3. **Project case studies** — Mapped to celestial bodies, accessible at `/[locale]/work/[slug]/`
-4. **About modal** — Lazy-loaded biography with stats
-5. **Contact panel** — Chat-style contact form (see [Contact System](contact.md))
-6. **Music player** — Background music (procedural or media tracks)
+## Pages
 
-## Key Files
+| Route | Component | Purpose |
+|---|---|---|
+| `/[locale]` | `PortfolioPage` (`/src/app/[locale]/page.tsx`) | Portfolio home: hero, 3D scene, project list, about, contact |
+| `/[locale]/work/[slug]` | `CaseStudyPage` (`/src/app/[locale]/work/[slug]/page.tsx`) | Individual project deep-dive with Markdown sections |
 
-| File                                              | Purpose                                               |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| `src/app/[locale]/page.tsx`                       | Portfolio page (server component)                     |
-| `src/features/portfolio/portfolio-experience.tsx` | Main client component — orchestrates scene, UI, audio |
-| `src/features/portfolio/about-modal.tsx`          | Lazy-loaded about dialog                              |
-| `src/features/portfolio/types.ts`                 | `PortfolioExperiencePayload` and related types        |
-| `src/app/[locale]/work/[slug]/page.tsx`           | Case study detail page                                |
-| `src/server/repositories/portfolio.ts`            | Server-side data access                               |
+## Data flow
 
-## Data Contract
+```mermaid
+sequenceDiagram
+    participant B as Browser
+    participant N as Next.js SSR
+    participant DB as PostgreSQL
+    participant S as S3 Storage
 
-The server→client data contract is the `PortfolioExperiencePayload` type defined in `src/features/portfolio/types.ts`. It bundles:
+    B->>N: GET /vi or /en
+    N->>DB: getPortfolio(locale)
+    DB-->>N: Profile, projects, about, tracks, social, ephemeris
+    N->>N: Generate JSON-LD structured data
+    N->>N: Render React tree
+    N-->>B: HTML + client scripts
 
-- `locale`, `generatedAt`
-- `profile` (with translations)
-- `about` (with translations and stats)
-- `projects` (published, with translations, tags, sections)
-- `capabilities` (skills and technologies, with translations)
-- `socialLinks`
-- `tracks` (published)
-- `ephemeris` (latest ephemeris samples per celestial body)
+    Note over B,N: Babylon.js + Audio client-side only
 
-The repository function `getPortfolio()` in `src/server/repositories/portfolio.ts` assembles this payload with multiple DB queries joined in TypeScript.
+    B->>N: GET /vi/work/slug
+    N->>DB: getPublishedProject(locale, slug)
+    DB-->>N: Project with translated sections
+    N-->>B: HTML with case study body (react-markdown + remark-gfm)
+```
 
-## 3D Universe
+## Repository functions
 
-See the [Universe page](universe.md) for full details. Key integration points in the portfolio:
+Both pages rely on `/src/server/repositories/portfolio.ts`:
 
-- The `portfolio-experience.tsx` component creates a `UniverseController` via `createUniverse()` and manages state (selected body, UI toggles, camera mode)
-- Projects mapped to planets (`project_planet_mappings`) let users click a planet to see the associated project
-- The scene is a full `@babylonjs/core` scene (no GUI), dynamically imported to avoid SSR issues
+- **`getPortfolio(locale)`** — Fetches profile, projects (published + featured order), about (with stats), tracks, social links, and ephemeris samples. Cached with React `cache()`.
+- **`getPublishedProject(locale, slug)`** — Fetches a single published project with its translated sections and capability tags.
 
-### Weighted Body UI
+## Public types
 
-When a user interacts with a celestial body in the 3D scene:
+Defined in `/src/features/portfolio/types.ts`:
 
-1. The `selectedBody` state updates
-2. The associated `projectByBody` map finds the matching project
-3. A popover appears with project summary and link to case study
-4. The camera smoothly focuses on the selected body
+| Type | Description |
+|---|---|
+| `PortfolioExperiencePayload` | Complete payload for the portfolio page |
+| `PublicProfile` | Profile display data (VI/EN) |
+| `PublicAbout` | About section with stats |
+| `PublicProject` | Project with sections, tags, planet mapping |
+| `PublicTrack` | Audio track (procedural or media) |
+| `PublicSocialLink` | Social link |
+| `PublicEphemerisSample` | Ephemeris data point for the scene |
 
-## Case Study Pages
+## Client experience
 
-`/[locale]/work/[slug]/` renders a full project case study:
+The portfolio page renders the `PortfolioExperience` component (`/src/features/portfolio/portfolio-experience.tsx`), which orchestrates:
 
-- Hero section with category, title, description, skill tags
-- Facts section (role, year, focus, status)
-- Highlight quote
-- Dynamic sections rendered by kind: text, media, gallery, quote, metrics, link
-- Locale switcher within the case study (VI/EN toggle)
-- Back link to the portfolio
+- **Babylon Canvas** — 3D interactive Solar System (dynamic import)
+- **Audio Controller** — Procedural/music playback (Web Audio API)
+- **About Modal** — About content with stats
+- **Contact Panel** — Honest contact form (see [Contact](/openwiki/domains/contact.md))
 
-The case study uses `react-markdown` with `remark-gfm` for Markdown content in text sections. Raw HTML rendering is disabled.
+## SEO
 
-Music continues playing seamlessly when navigating to case studies (client-side navigation preserves the audio context).
-
-## SEO & Metadata
-
-- Each page generates dynamic `generateMetadata` with hreflang alternates
-- Canonical URLs, OpenGraph tags, JSON-LD Person/organization schema
-- Sitemap at `/sitemap.xml` includes all locale variants
-- Robots.txt is configured
-- Security headers are set via Next.js config (`X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`, etc.)
-
-## Important Considerations for Changes
-
-- **The portfolio payload is the critical data contract** — any change to what the server sends must be reflected in `PortfolioExperiencePayload` and all consuming components
-- **`force-dynamic` is set** on both pages — no ISR caching, data is always fresh
-- **Client-side data comes from the server payload** — the Babylon scene receives ephemeris samples as part of the payload, not from a separate fetch
-- **Dynamic imports** — `AboutModal`, `ContactPanel`, and `BabylonCanvas` are all dynamically imported with `ssr: false`. Adding new client-heavy components should follow the same pattern.
+- **Sitemap**: `/src/app/sitemap.ts` — dynamically lists all locale + project URLs
+- **Robots**: `/src/app/robots.ts` — disallows `/admin` and `/api/`
+- **Open Graph**: `/src/app/opengraph-image.tsx` — dynamic OG image
+- **JSON-LD**: `Person` schema embedded on portfolio home
+- **Alternates**: Canonical + hreflang links for VI/EN on every page
+- **Security headers**: Set in `/next.config.ts` (HSTS, XFO, COOP, Referrer-Policy, Permissions-Policy)

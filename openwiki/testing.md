@@ -1,106 +1,70 @@
-# Testing Guide
+---
+type: Reference
+title: Testing
+description: Unit tests, E2E tests, and quality gates for nian.id — test locations, targets, and how to run them.
+---
 
-## Test Suites
+# Testing
 
-The project has two test systems:
-
-1. **Unit tests** — Bun test runner (`bun test src`)
-2. **E2E tests** — Playwright (`playwright test`)
-
-## Unit Tests
-
-### Running
+## Running tests
 
 ```bash
-bun run test            # All unit tests
-bun test src/features/admin/action-state.test.ts  # Single test file
+bun run test        # Unit tests
+bun run test:e2e    # Playwright E2E
+bun run check       # format:check + lint + typecheck + test
+make check          # check + audit + build
 ```
 
-### Test Files
+## Unit tests
 
-```
-src/features/admin/
-  action-state.test.ts      ← Admin action state helpers
-  filters.test.ts           ← URL search param filter logic
-  navigation-model.test.ts  ← Navigation active state detection
+All unit tests use Bun's built-in test runner and are colocated with their source files.
 
-src/features/universe/
-  ephemeris/
-    horizons.test.ts        ← JPL Horizons CSV parser
-    interpolate.test.ts     ← Cubic Hermite interpolation
-  scene/
-    orbital.test.ts         ← Keplerian orbital mechanics
-    rotation.test.ts        ← Axial rotation calculations
-```
+| Test file | What it tests |
+|---|---|
+| `/src/features/admin/action-state.test.ts` | `actionSuccess`, `actionFieldError`, `zodActionFailure`, `runAdminAction` — error handling and unique constraint detection |
+| `/src/features/admin/filters.test.ts` | `queryValue`, `queryChoice`, `queryPage` — search params parsing |
+| `/src/features/admin/navigation-model.test.ts` | Navigation tree construction and active route matching |
+| `/src/features/universe/ephemeris/horizons.test.ts` | `parseHorizonsVectorCsv` — CSV parsing, error handling |
+| `/src/features/universe/ephemeris/interpolate.test.ts` | `hermitePosition`, `interpolateBodies` — interpolation logic and edge cases |
+| `/src/features/universe/scene/orbital.test.ts` | `approximatePosition`, `presentationPosition`, `physicalDistanceAu` |
+| `/src/features/universe/scene/rotation.test.ts` | `createRotationClock`, `axialRotationAngle`, `setRotationClockMode` |
 
-### Test Coverage Areas
+## E2E tests
 
-- **Admin logic** — Testing the error handling wrappers, filter parsing, and navigation model
-- **Universe math** — Testing orbital calculations, CSV parsing, interpolation, and rotation — code that has real edge cases and is hard to visually verify
-- **No React component tests** — DOM/component tests are not currently part of the suite (portrait renders are verified via E2E)
+`/e2e/portfolio.spec.ts` uses Playwright with two device profiles:
 
-## E2E Tests
+| Test | What it verifies |
+|---|---|
+| Portfolio renders database-backed bilingual content | Page loads, heading visible, loader gone, locale switch works (VI/EN) |
+| Contact form opens | Dialog opens with "not a chatbot" text |
+| Unauthenticated admin redirect to login | `/admin` → `/admin/login` with heading |
 
-### Running
+### Playwright configuration (`/playwright.config.ts`)
 
-```bash
-bun run test:e2e               # Full E2E suite
-npx playwright test --ui       # UI mode for debugging
-```
+- Chromium desktop + Pixel 7 mobile
+- Web server auto-start: `bun run dev --hostname 127.0.0.1`
+- 60s test timeout, 15s expect timeout
+- 2 retries in CI
+- Traces on first retry
 
-### Test File
+## Quality gates
 
-`e2e/portfolio.spec.ts` — Three tests:
+`bun run check` runs sequentially:
 
-1. **Bilingual portfolio renders** — Navigates to `/vi`, checks heading visibility, loader absence, "Dự án" button, switches to EN, verifies "Work" button
-2. **Contact form opens** — Navigates to `/en`, clicks Contact button, checks dialog contains "not a chatbot"
-3. **Admin login redirect** — Navigates to `/admin` as anonymous, verifies redirect to `/admin/login`, checks heading "Portfolio CMS"
+1. `bun run format:check` — Prettier formatting check
+2. `bun run lint` — ESLint
+3. `bun run typecheck` — `tsc --noEmit` (strict mode, noUncheckedIndexedAccess, exactOptionalPropertyTypes)
+4. `bun run test` — Unit tests
 
-### Prerequisites
+`make check` adds:
 
-- The app must be running (`bun run dev` or Docker Compose)
-- PostgreSQL must be migrated and seeded
-- A `.env` file with basic configuration
+5. `bun audit --prod` — Production dependency audit
+6. `bun run build` — Production build
 
-### Playwright Config
+## Adding tests
 
-`/playwright.config.ts`:
-
-- Chromium desktop (Pixel 7 mobile profile available)
-- `baseURL: "http://localhost:3000"`
-- Test files in `e2e/` directory
-- 30-second timeout per test
-
-## Quality Gates
-
-```bash
-bun run check
-```
-
-This runs:
-
-1. `prettier --check .` — Formatting
-2. `eslint .` — Linting
-3. `tsc --noEmit` — TypeScript strict type checking
-4. `bun test src` — Unit tests
-
-Additionally:
-
-```bash
-bun run build          # Production build (verifies no build errors)
-bun run test:e2e       # E2E tests
-docker compose config  # Verify Compose files are valid
-```
-
-## CI Workflow
-
-The root Makefile defines a `check` target that runs quality gates. The infra Makefile runs Docker-level validations. There is no GitHub Actions workflow file currently in the repository.
-
-## Important Considerations for Changes
-
-- **When adding database logic** — Add a unit test for any non-trivial query or transformation in the repository layer
-- **When modifying the ephemeris pipeline** — The interpolation and orbital tests must be updated if the math changes
-- **When changing admin forms** — Update `action-state.test.ts` if the error handling contract changes
-- **E2E tests are coarse** — They verify major flows work but don't cover every UI state. Add new E2E tests for critical user paths.
-- **All tests use `bun test`** — Jest/Vitest configs are not present. New test files should follow the `*.test.ts` naming convention.
-- **Mocking** — Tests don't currently use a test database. Orbital/ephemeris tests use pure functions with hardcoded inputs. If adding tests that need DB access, consider using the existing `postgres` connection or adding a test container.
+- Place unit tests next to source files as `*.test.ts` (colocated)
+- Place E2E tests in `/e2e/` with `.spec.ts` extension
+- Test file discovery is automatic for both runners
+- For new admin Server Actions, test the `runAdminAction` wrapper behavior with valid/invalid inputs
+- For universe tests, avoid WebGL dependency — test pure math functions

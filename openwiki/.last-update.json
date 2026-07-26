@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-07-24T16:22:38.709Z",
+  "updatedAt": "2026-07-26T08:16:37.992Z",
   "command": "init",
-  "gitHead": "573648fe05698b0bcb98de4f54b10af8c16ddf6f",
+  "gitHead": "bfc095257681d440daae2948a706c0e9be2a3cda",
   "model": "deepseek-v4-flash"
 }

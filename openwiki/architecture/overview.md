@@ -1,160 +1,103 @@
+---
+type: Architecture
+title: Architecture Overview
+description: High-level architecture of nian.id — Next.js App Router, SSR/CSR split, locale routing, authentication, and storage.
+---
+
 # Architecture Overview
 
-## High-Level Architecture
+## Request flow
 
-nian.id is a **Next.js 16 App Router** application that serves a bilingual portfolio with an interactive 3D solar system. The architecture follows a server-first approach: all content reads happen on the server, the 3D scene is client-only via dynamic import, and admin mutations use Server Actions.
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant C as Caddy (prod)
+    participant MW as Middleware
+    participant N as Next.js
+    participant P as PostgreSQL
+    participant S as S3 Storage
 
-### Request Flow
+    U->>C: TLS termination (prod only)
+    C->>MW: HTTP reverse proxy
+    MW->>N: Forward request
+    N->>P: Query localized portfolio data
+    P-->>N: Profile, projects, ephemeris
+    N-->>U: Server-rendered HTML + JSON-LD
 
-```
-Browser → Caddy (TLS) → Next.js (App Router)
-                            │
-                    ┌───────┴───────┐
-                    │               │
-              Public routes     Admin routes
-              /[locale]/*       /admin/*
-                    │               │
-              Middleware (proxy.ts)
-              - Locale detection   ├── /admin/login → GitHub OAuth
-              - x-portfolio-locale │   /admin/(protected)/* → Server Components
-              - / → /vi redirect   │       └── Server Actions (mutations)
-                    │               │       └── requireAdmin() guard
-              Server Components     │
-              - DB reads (Drizzle)  │
-              - Dynamic import       │
-                of Babylon canvas   │
-                    │               │
-              Client Components      │
-              - 3D Scene (Babylon)   │
-              - Contact Panel        │
-              - About Modal          │
+    Note over U,N: Babylon.js loaded client-side via dynamic import
+    U->>N: Admin CRUD (Server Actions)
+    N->>P: Update content
+    N-->>U: Revalidate + redirect
+
+    U->>S: Direct upload via presigned URL
+    S-->>U: Upload complete
+    U->>N: Verify upload (server checks bytes)
 ```
 
-### Source Map
+## SSR / CSR split
 
-```
-src/
-  proxy.ts              ← Next.js middleware (runs on every request)
-  auth.ts               ← NextAuth config + requireAdmin()
-  app/
-    [locale]/           ← Public bilingual portfolio
-      page.tsx          ← Home page (portfolio + 3D universe)
-      work/[slug]/      ← Case study detail pages
-    api/
-      health/           ← Health check endpoint
-      auth/[...nextauth]/ ← NextAuth API route
-      contact/          ← Contact form submission
-      admin/media/uploads/ ← Media upload management
-    admin/
-      login/            ← OAuth login page
-      (protected)/      ← Admin pages (layout checks session)
-        page.tsx        ← Dashboard
-        profile/        ← Profile & About editor
-        projects/       ← Project list, editor, creator
-        capabilities/   ← Skills & technology editor
-        socials/        ← Social links editor
-        tracks/         ← Music tracks editor
-        media/          ← Media library
-        messages/       ← Contact inbox
-      admin.css         ← Admin-specific styles
-  features/
-    portfolio/          ← Public portfolio components + types
-    universe/           ← Babylon.js scene, ephemeris, audio, rotation
-    contact/            ← Contact form UI
-    admin/              ← Admin shell, forms, actions, filters, icons
-  server/
-    env.ts              ← Zod-validated env config (cached singleton)
-    db/client.ts        ← Drizzle + postgres.js client
-    repositories/       ← Server-only data access functions
-    services/           ← Storage adapter, contact token service
-```
+| Concern | Rendered by | Location |
+|---|---|---|
+| Layout, SEO metadata, JSON-LD | Server (Next.js) | `/src/app/[locale]/page.tsx` |
+| Case study pages | Server (Next.js) | `/src/app/[locale]/work/[slug]/page.tsx` |
+| Admin CMS pages | Server (React Server Components) | `/src/app/admin/(protected)/` |
+| Babylon.js 3D scene | Client (`useEffect`, dynamic import) | `/src/features/universe/ui/babylon-canvas.tsx` |
+| Audio controller | Client (Web Audio API) | `/src/features/universe/audio/audio-controller.ts` |
+| Contact form interaction | Client | `/src/features/contact/contact-panel.tsx` |
 
-## Routing
+## Locale routing
 
-### Public Routes (`/[locale]/`)
+- `/src/proxy.ts` — Middleware that redirects `/` → `/vi` and sets the `x-portfolio-locale` header.
+- Locales: `vi` (default) and `en`. Defined in `/src/lib/locales.ts`.
+- Pages use `force-dynamic` so content always reflects the live database.
+- Case study pages at `/[locale]/work/[slug]` serve bilingual content with locale toggle.
 
-The `[locale]` segment handles bilingual routing:
+## Authentication
 
-- **`/vi`** — Vietnamese (default)
-- **`/en`** — English
-- **`/`** — Redirects to `/vi` via middleware
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant N as Next.js
+    participant GH as GitHub
+    participant D as Database
 
-The middleware (`src/proxy.ts`) sets an `x-portfolio-locale` header that Server Components read to fetch the correct locale content.
-
-Key files:
-
-- `/src/proxy.ts` — Middleware (locale detection, redirect)
-- `/src/lib/locales.ts` — Locale constants
-
-### Case Study Pages (`/[locale]/work/[slug]/`)
-
-The project detail page at `/src/app/[locale]/work/[slug]/page.tsx` fetches a published project by slug and renders it with `react-markdown` and `remark-gfm`.
-
-### Admin Routes (`/admin/`)
-
-- `/admin/login` — GitHub OAuth login page
-- `/admin/(protected)/*` — All protected pages share a layout that checks the session
-
-The admin uses NextAuth **Server Actions** (not API routes) for data mutations. The `requireAdmin()` function in `/src/auth.ts` guards every action.
-
-### API Routes
-
-Only a few routes use the traditional API pattern:
-
-- `/api/health` — DB health check
-- `/api/auth/[...nextauth]` — NextAuth callbacks
-- `/api/contact` — Contact form submission
-- `/api/admin/media/uploads` — Media upload (presign + verify)
-
-## Server vs Client Rendering
-
-- **Portfolio page** — Server-rendered with `force-dynamic`. Metadata includes hreflang, canonical, JSON-LD Person schema.
-- **3D Scene** — Babylon.js is dynamically imported with `ssr: false`. The canvas component (`BabylonCanvas`) mounts in a client effect.
-- **Admin pages** — Server Components render the list state. Forms use `useActionState` with Server Actions.
-- **Case studies** — Server-rendered Markdown via `react-markdown`.
-
-## Data Flow
-
-```
-[PostgreSQL] ← Drizzle ORM → [Server Components]
-                                   │
-                             [Public API]
-                             /api/contact (POST)
-                             /api/admin/media (presign)
-                             /api/health (GET)
-                                   │
-                             [Client Components]
-                             3D Scene ← ephemeris samples (fetched server-side, serialized in payload)
-                             Contact Panel ← contact token (created server-side)
+    U->>N: GET /admin/login
+    N-->>U: Login page
+    U->>GH: OAuth login
+    GH-->>N: Callback with profile
+    N->>D: Check numeric GitHub ID in ADMIN_GITHUB_IDS
+    alt Allowed
+        N-->>U: Session cookie, redirect to /admin
+    else Denied
+        N-->>U: Error page, no access
+    end
 ```
 
-Key detail: The portfolio payload is a single serializable object type (`PortfolioExperiencePayload`) that bundles all data for the public page — profile, about, projects, capabilities, social links, tracks, and ephemeris samples. This is the main data contract between server and client.
+Auth code lives in `/src/auth.ts`. Key details:
 
-## Locale Handling
+- **NextAuth v5** with GitHub provider (JWT session, 8-hour max age)
+- **Allowlist**: `ADMIN_GITHUB_IDS` is a comma-separated list of numeric GitHub user IDs
+- **Session checks**: Every Server Action and admin API route calls `requireAdmin()` before mutating data
+- **Custom pages**: sign-in and error both route to `/admin/login`
 
-- 2 locales: `vi` (Vietnamese, default) and `en` (English)
-- Content entities use a **translation table pattern**: a base table holds shared/locale-invariant columns, and a `*_translations` table holds locale-specific text with `(entity_id, locale)` as composite primary key
-- The middleware detects locale from the URL path
-- Server Components read the `x-portfolio-locale` header
-- Public pages expose `hreflang` alternates and a locale switcher
+## Storage architecture
 
-## Key Design Decisions (from git history)
+- Two S3 endpoints: `S3_ENDPOINT` (internal, for server-side operations) and `S3_BROWSER_ENDPOINT` (public HTTPS, for presigned URLs given to the browser).
+- `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY` are preferred over `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` when using the self-hosted RustFS stack.
+- Media uploads follow a three-stage flow: **reserve** (DB insert + presigned URL) → **upload** (browser PUTs to presigned URL) → **verify** (server HEADs object + checks magic bytes).
 
-- **Next.js over Vite** — Chosen for server-rendered metadata, route API, OAuth, and server-side CMS without needing a separate backend
-- **Bun** — Package manager, runtime for dev, build, test, and scripts
-- **Drizzle over Prisma** — TypeScript schema, transparent SQL migrations, thin runtime; no generator/rengine needed for a small CMS
-- **RustFS pinning** — Beta version pinned; app only uses S3 API so backend can be swapped
-- **Static page for admin login** — The login page at `/admin/login` is a simple form with a Server Action; no JavaScript required for the initial render
+See [Deployment](/openwiki/operations/deployment.md) and [Admin CMS](/openwiki/domains/admin-cms.md).
 
-## Important Abstractions
+## Key source map
 
-| Abstraction                  | Location                               | Purpose                                 |
-| ---------------------------- | -------------------------------------- | --------------------------------------- |
-| `env()`                      | `src/server/env.ts`                    | Validated, cached environment config    |
-| `db`                         | `src/server/db/client.ts`              | Drizzle ORM instance with schema        |
-| `requireAdmin()`             | `src/auth.ts`                          | Session guard for admin operations      |
-| `runAdminAction()`           | `src/features/admin/action-state.ts`   | Wraps mutations with error handling     |
-| `AdminActionState`           | `src/features/admin/action-state.ts`   | Form state type (success/error/message) |
-| `PortfolioExperiencePayload` | `src/features/portfolio/types.ts`      | Server→client data contract             |
-| Storage services             | `src/server/services/storage.ts`       | S3 adapter (presign, inspect, delete)   |
-| Contact token                | `src/server/services/contact-token.ts` | Signed HMAC tokens for spam deterrence  |
+| Path | Purpose |
+|---|---|
+| `/src/app/layout.tsx` | Root layout with Umami analytics, font, theme |
+| `/src/proxy.ts` | Locale middleware |
+| `/src/auth.ts` | NextAuth configuration & admin guard |
+| `/src/server/env.ts` | Zod-validated environment variables |
+| `/src/server/db/client.ts` | Drizzle + postgres.js client (singleton) |
+| `/src/server/repositories/portfolio.ts` | Localized portfolio read queries |
+| `/src/server/services/storage.ts` | S3 presigned URLs, bucket setup, inspection |
+| `/src/server/services/contact-token.ts` | HMAC contact form token generation & verification |
+| `/next.config.ts` | Security headers, standalone output |
