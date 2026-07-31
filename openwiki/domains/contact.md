@@ -14,8 +14,7 @@ The contact form at `/[locale]` is designed to be honest with users ("not a chat
 
 ## Request flow
 
-<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
-```text
+```mermaid
 sequenceDiagram
     participant B as Browser
     participant N as Next.js SSR
@@ -30,7 +29,7 @@ sequenceDiagram
     B->>A: POST /api/contact
     A->>A: Same-origin check
     A->>A: Zod validation
-    A->>A: Token verification (HMAC, age < 2h, dwell > 3s)
+    A->>A: Token verification (HMAC, age under 2h, dwell over 3s)
     A->>A: Honeypot check (website field)
     A->>DB: consumeRateLimit(15min/5, 24h/20)
     A->>DB: Insert contact_message with spam_score

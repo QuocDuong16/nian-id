@@ -111,8 +111,8 @@ erDiagram
 - Profile, translations (VI + EN)
 - About page, translations, stats
 - 6 skills/technologies
-- 6 demo projects mapped to planets (sun, earth, mars, jupiter, saturn, venus)
-- 6 procedural audio tracks
+- 5 demo projects mapped to planets (sun, earth, mars, jupiter, saturn)
+- 3 procedural audio tracks
 - Social links
 
 The seed is idempotent (`onConflictDoNothing` / `onConflictDoUpdate`).

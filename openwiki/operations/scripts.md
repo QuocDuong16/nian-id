@@ -17,7 +17,7 @@ bun run ephemeris:sync
 ### What it does
 
 1. Creates an `ephemeris_runs` record (status: `running`)
-2. Iterates over `horizonsTargets` (11 bodies + Moon)
+2. Iterates over `horizonsTargets` (10 planets/dwarf planets + Moon)
 3. Calls JPL Horizons API with a 15-day window (starting 24h ago, hourly steps)
 4. Parses CSV response, extracts position/velocity vectors
 5. Inserts samples in chunks of 500 within a transaction

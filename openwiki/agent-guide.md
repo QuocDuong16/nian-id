@@ -115,8 +115,8 @@ This page is for future AI agents and human maintainers who need to make changes
 
 ## CI / Documentation
 
-- `.github/workflows/openwiki-update.yml` runs daily to regenerate wiki docs
-- The workflow uses `openwiki@0.2.3` with OpenRouter backend
+- `.github/workflows/openwiki-update.yml` runs daily (08:00 UTC) to regenerate wiki docs
+- The workflow uses `openwiki@0.2.3` with an OpenAI-compatible backend (`https://opencode.ai/zen/go/v1`) and model `deepseek-v4-flash`
 - Wiki pages are auto-generated — do not hand-edit unless explicitly asked
 - `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
 - `openwiki/INSTRUCTIONS.md` is the user-authored brief — do not edit during routine updates
