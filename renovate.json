@@ -1,0 +1,71 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Asia/Ho_Chi_Minh",
+  "enabledManagers": ["npm", "dockerfile", "docker-compose", "github-actions"],
+  "labels": ["dependencies"],
+  "dependencyDashboard": true,
+  "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
+  "osvVulnerabilityAlerts": true,
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 1,
+  "commitHourlyLimit": 2,
+  "packageRules": [
+    {
+      "description": "Require dashboard approval for major upgrades.",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "Wait seven days before npm minor updates.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor"],
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Wait three days before npm patch updates.",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["patch"],
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Update Bun and web dependencies on Mondays.",
+      "matchManagers": ["npm"],
+      "schedule": ["* * * * 1"]
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["next", "eslint-config-next"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Next stack"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "React stack"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@babylonjs/core"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Babylon.js"
+    },
+    {
+      "description": "Update Dockerfile images on Wednesdays.",
+      "matchManagers": ["dockerfile"],
+      "schedule": ["* * * * 3"]
+    },
+    {
+      "description": "Update Compose images on Fridays.",
+      "matchManagers": ["docker-compose"],
+      "matchFileNames": ["infra/compose.dev.yml", "infra/compose.prod.yml"],
+      "schedule": ["* * * * 5"]
+    },
+    {
+      "description": "Update Forgejo Actions on Saturdays.",
+      "matchManagers": ["github-actions"],
+      "schedule": ["* * * * 6"]
+    }
+  ]
+}
