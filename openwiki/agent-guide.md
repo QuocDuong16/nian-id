@@ -115,8 +115,10 @@ This page is for future AI agents and human maintainers who need to make changes
 
 ## CI / Documentation
 
-- `.github/workflows/openwiki-update.yml` runs daily to regenerate wiki docs
-- The workflow uses `openwiki@0.2.3` with OpenRouter backend
+- `.forgejo/workflows/openwiki-update.yml` runs daily (08:00 Asia/Ho_Chi_Minh) on Forgejo Actions to regenerate wiki docs, then opens/updates a PR (`openwiki/update` → `main`)
+- The workflow runs `openwiki@0.2.3` against the OpenAI-compatible endpoint `https://opencode.ai/zen/go/v1` (model `deepseek-v4-flash`); it requires the `OPENWIKI_FORGEJO_TOKEN` and `OPENAI_COMPATIBLE_API_KEY` secrets
+- `renovate.json` automates dependency updates (npm, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
+- `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
 - Wiki pages are auto-generated — do not hand-edit unless explicitly asked
 - `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
 - `openwiki/INSTRUCTIONS.md` is the user-authored brief — do not edit during routine updates

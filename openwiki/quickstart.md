@@ -87,7 +87,7 @@ See [Testing](/openwiki/testing.md).
 
 ## Backlog
 
-- **CI/CD pipeline** — no GitHub Actions for test/build/deploy yet beyond OpenWiki auto-doc
+- **CI/CD pipeline** — no CI for test/build/deploy yet beyond the OpenWiki auto-doc workflow (now on Forgejo Actions) and Renovate dependency updates
 - **Scheduled ephemeris cron** — production needs daily `ephemeris:sync`; configured as a Compose ops profile
 - **Restore drill** — backup script exists but restore procedure is manual and untested in CI
 - **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
