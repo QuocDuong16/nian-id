@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- Media host is configured at runtime. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";

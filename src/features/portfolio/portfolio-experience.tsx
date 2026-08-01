@@ -225,7 +225,6 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       );
     });
     // Restart audio only when the selected track changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trackIndex]);
 
   useEffect(() => {

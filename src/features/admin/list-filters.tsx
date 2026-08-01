@@ -64,7 +64,6 @@ function ListFilterControls({
     const timeout = window.setTimeout(() => replace({ q: query }), 300);
     return () => window.clearTimeout(timeout);
     // replace intentionally uses the latest rendered URL state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, queryParam]);
 
   const hasFilters = queryParam || filters.some((filter) => searchParams.has(filter.name));

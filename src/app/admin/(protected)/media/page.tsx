@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-img-element -- S3 endpoint and host are runtime-administered. */
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
 import { mediaAssets } from "@/db/schema";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
