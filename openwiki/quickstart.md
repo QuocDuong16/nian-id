@@ -25,10 +25,13 @@ Open [http://localhost:3000](http://localhost:3000). The admin CMS is at `/admin
 ## Quality gates
 
 ```bash
-bun run check     # Prettier, ESLint, TypeScript strict, unit tests
-bun run build     # Production build
-bun run test:e2e  # Playwright (Chromium + Pixel 7)
+bun run check      # Prettier, ESLint, TypeScript strict, unit tests
+bun run build      # Production build
+bun run test:e2e   # Playwright (Chromium + Pixel 7)
+make quality-check # CI mirror: lint, format, typecheck, tests, build, audit, rejects eslint-disable comments
 ```
+
+The same gates run automatically on PRs and pushes to `main` via the [CI / Quality Pipeline](/openwiki/operations/ci.md).
 
 ## Architecture
 
@@ -55,6 +58,7 @@ See [Architecture Overview](/openwiki/architecture/overview.md) and [Data Model]
 | Area | Description | Key Source |
 |---|---|---|
 | [Deployment](/openwiki/operations/deployment.md) | Docker Compose dev/prod, Caddy reverse proxy, RustFS | `infra/`, `Dockerfile` |
+| [CI / Quality](/openwiki/operations/ci.md) | Forgejo Actions quality pipeline — path-filtered jobs, quality gates, ephemeral-stack E2E | `.forgejo/workflows/quality.yml` |
 | [Scripts](/openwiki/operations/scripts.md) | Ephemeris sync, database backup | `scripts/` |
 
 ## Infrastructure
@@ -83,11 +87,11 @@ See [Testing](/openwiki/testing.md).
 
 - **Unit tests**: `bun test src` — tests for admin actions, filters, ephemeris parsing, interpolation, orbital math, rotation
 - **E2E tests**: `bun run test:e2e` — Playwright with Chromium + Pixel 7 profiles
-- **Validation scripts**: `bun run check`, `Make check` (also runs `bun audit --prod` + build)
+- **Validation scripts**: `bun run check`, `make check` (also runs `bun audit --prod` + build), `make quality-check` (also rejects `eslint-disable` comments — see [CI / Quality Pipeline](/openwiki/operations/ci.md))
 
 ## Backlog
 
-- **CI/CD pipeline** — no CI for test/build/deploy yet beyond the OpenWiki auto-doc workflow (now on Forgejo Actions) and Renovate dependency updates
+- **CI deploy step** — quality gates are automated (see [CI / Quality Pipeline](/openwiki/operations/ci.md)) but deployment is still manual Docker Compose on the host; no deploy workflow yet
 - **Scheduled ephemeris cron** — production needs daily `ephemeris:sync`; configured as a Compose ops profile
 - **Restore drill** — backup script exists but restore procedure is manual and untested in CI
 - **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
