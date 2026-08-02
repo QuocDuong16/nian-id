@@ -125,10 +125,11 @@ See [Scripts](/openwiki/operations/scripts.md#backup).
 Root `Makefile` provides convenience targets:
 
 ```bash
-make format      # bun run format
-make check       # lint + test + typecheck + format check + audit + build
-make docker-up   # cd infra && make docker-up
-make docker-down # cd infra && make docker-down
+make format        # bun run format
+make check         # lint + test + typecheck + format check + audit + build
+make quality-check # check + rejects eslint-disable comments (mirrors the CI web job)
+make docker-up     # cd infra && make docker-up
+make docker-down   # cd infra && make docker-down
 ```
 
 Infra `Makefile` (`infra/Makefile`):
