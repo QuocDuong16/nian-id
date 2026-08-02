@@ -2,7 +2,7 @@ name: nian-id
 
 services:
   postgres:
-    image: postgres:18.3-alpine
+    image: postgres:18.4-alpine
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env.production}
     environment:
@@ -96,7 +96,7 @@ services:
     restart: "no"
 
   caddy:
-    image: caddy:2.10.2-alpine
+    image: caddy:2.11.4-alpine
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env.production}
     ports:
