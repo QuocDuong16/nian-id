@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "timezone": "Asia/Ho_Chi_Minh",
-  "enabledManagers": ["npm", "dockerfile", "docker-compose", "github-actions"],
+  "enabledManagers": ["npm", "bun", "dockerfile", "docker-compose", "github-actions"],
   "labels": ["dependencies"],
   "dependencyDashboard": true,
   "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
@@ -18,35 +18,35 @@
     },
     {
       "description": "Wait seven days before npm minor updates.",
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchUpdateTypes": ["minor"],
       "minimumReleaseAge": "7 days"
     },
     {
       "description": "Wait three days before npm patch updates.",
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchUpdateTypes": ["patch"],
       "minimumReleaseAge": "3 days"
     },
     {
       "description": "Update Bun and web dependencies on Mondays.",
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "schedule": ["* * * * 1"]
     },
     {
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchPackageNames": ["next", "eslint-config-next"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Next stack"
     },
     {
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "React stack"
     },
     {
-      "matchManagers": ["npm"],
+      "matchManagers": ["npm", "bun"],
       "matchPackageNames": ["@babylonjs/core"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "Babylon.js"
