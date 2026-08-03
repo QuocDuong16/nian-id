@@ -13,6 +13,7 @@ bun run test        # Unit tests
 bun run test:e2e    # Playwright E2E
 bun run check       # format:check + lint + typecheck + test
 make check          # check + audit + build
+make quality-check  # check + audit + build + rejects eslint-disable comments
 ```
 
 ## Unit tests
@@ -60,6 +61,10 @@ All unit tests use Bun's built-in test runner and are colocated with their sourc
 
 5. `bun audit --prod` — Production dependency audit
 6. `bun run build` — Production build
+
+`make quality-check` mirrors the CI `web` job (see [CI / Quality Pipeline](/openwiki/operations/ci.md)): everything `make check` runs plus a repository-wide grep that rejects any `eslint-disable` comment. The repo enforces a zero-suppression policy — the suppressions that previously existed in the work/media pages (`@next/next/no-img-element`) and in list filters / portfolio experience (`react-hooks/exhaustive-deps`) were removed in the quality-gate commit.
+
+All of these gates run automatically on PRs and pushes to `main` in the Forgejo Actions [quality workflow](/openwiki/operations/ci.md), which also spins up an ephemeral Postgres + RustFS stack to run the E2E suite in CI.
 
 ## Adding tests
 

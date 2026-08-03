@@ -26,7 +26,7 @@ This page is for future AI agents and human maintainers who need to make changes
 1. Read `/.env.example` and `/infra/.env.production.example` to understand the required env vars.
 2. Check `/src/server/env.ts` for the authoritative Zod schema of all env vars.
 3. Read the relevant wiki page(s) linked from `/openwiki/quickstart.md`.
-4. Run `bun run check` before committing.
+4. Run `bun run check` (or `make quality-check` for the full gate, which also rejects `eslint-disable` comments) before committing.
 
 ## Code conventions
 
@@ -35,6 +35,7 @@ This page is for future AI agents and human maintainers who need to make changes
 - Strict mode with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
 - Path alias `@/*` maps to `./src/*`
 - No `any` — use `unknown` and narrow with Zod schemas
+- No `eslint-disable` comments — enforced by CI and `make quality-check` (see [CI / Quality Pipeline](/openwiki/operations/ci.md)); fix the code instead
 - Prefer `const` assertions and `as const` for literal types
 
 ### Modules
@@ -115,6 +116,7 @@ This page is for future AI agents and human maintainers who need to make changes
 
 ## CI / Documentation
 
+- `.forgejo/workflows/quality.yml` runs the quality pipeline on PRs and pushes to `main`: a path-filtered `changes` job enables `web` (lint, format, typecheck, unit tests, build, audit, rejects `eslint-disable` comments) and `integration` (ephemeral Postgres/RustFS stack in DIND + Playwright E2E), and a final `quality` gate fails the run unless all enabled jobs pass or are safely skipped. See [CI / Quality Pipeline](/openwiki/operations/ci.md)
 - `.forgejo/workflows/openwiki-update.yml` runs daily (08:00 Asia/Ho_Chi_Minh) on Forgejo Actions to regenerate wiki docs, then opens/updates a PR (`openwiki/update` → `main`)
 - The workflow runs `openwiki@0.2.3` against the OpenAI-compatible endpoint `https://opencode.ai/zen/go/v1` (model `deepseek-v4-flash`); it requires the `OPENWIKI_FORGEJO_TOKEN` and `OPENAI_COMPATIBLE_API_KEY` secrets
 - `renovate.json` automates dependency updates (npm, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
