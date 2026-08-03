@@ -2,7 +2,7 @@ name: nian-id-dev
 
 services:
   postgres:
-    image: postgres:18.3-alpine
+    image: postgres:18.4-alpine
     environment:
       POSTGRES_DB: nian_id
       POSTGRES_USER: nian_id
