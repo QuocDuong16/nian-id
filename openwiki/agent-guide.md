@@ -119,7 +119,7 @@ This page is for future AI agents and human maintainers who need to make changes
 - `.forgejo/workflows/quality.yml` runs the quality pipeline on PRs and pushes to `main`: a path-filtered `changes` job enables `web` (lint, format, typecheck, unit tests, build, audit, rejects `eslint-disable` comments) and `integration` (ephemeral Postgres/RustFS stack in DIND + Playwright E2E), and a final `quality` gate fails the run unless all enabled jobs pass or are safely skipped. See [CI / Quality Pipeline](/openwiki/operations/ci.md)
 - `.forgejo/workflows/openwiki-update.yml` runs daily (08:00 Asia/Ho_Chi_Minh) on Forgejo Actions to regenerate wiki docs, then opens/updates a PR (`openwiki/update` → `main`)
 - The workflow runs `openwiki@0.2.3` against the OpenAI-compatible endpoint `https://opencode.ai/zen/go/v1` (model `deepseek-v4-flash`); it requires the `OPENWIKI_FORGEJO_TOKEN` and `OPENAI_COMPATIBLE_API_KEY` secrets
-- `renovate.json` automates dependency updates (npm, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
+- `renovate.json` automates dependency updates (npm, Bun, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
 - `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
 - Wiki pages are auto-generated — do not hand-edit unless explicitly asked
 - `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
