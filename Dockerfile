@@ -3,13 +3,16 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM dependencies AS development
+FROM node:24-alpine AS development
+WORKDIR /app
 ENV NODE_ENV=development
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 EXPOSE 3000
-CMD ["bun", "--bun", "next", "dev", "--hostname", "0.0.0.0"]
+CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 
-FROM dependencies AS builder
+FROM node:24-alpine AS builder
+WORKDIR /app
 ENV NODE_ENV=production
 ENV APP_URL=http://localhost:3000
 ENV DATABASE_URL=postgresql://build:build@127.0.0.1:5432/build
@@ -22,8 +25,9 @@ ENV S3_BUCKET=build-bucket
 ENV S3_ACCESS_KEY_ID=build
 ENV S3_SECRET_ACCESS_KEY=build-secret
 ENV S3_PUBLIC_BASE_URL=http://127.0.0.1:9000/build-bucket/public
+COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
-RUN bun --bun next build
+RUN node node_modules/next/dist/bin/next build
 
 FROM oven/bun:1.3.14-alpine AS operations
 WORKDIR /app
@@ -37,7 +41,7 @@ COPY --chown=app:app src ./src
 COPY --chown=app:app scripts/sync-ephemeris.ts ./scripts/sync-ephemeris.ts
 USER app
 
-FROM oven/bun:1.3.14-alpine AS production
+FROM node:24-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
@@ -50,4 +54,4 @@ COPY --from=builder --chown=app:app /app/public ./public
 COPY --from=builder --chown=app:app /app/src/db/migrations ./src/db/migrations
 USER app
 EXPOSE 3000
-CMD ["bun", "server.js"]
+CMD ["node", "server.js"]
