@@ -23,7 +23,7 @@ Services in `infra/compose.dev.yml`:
 
 | Service | Image | Ports | Notes |
 |---|---|---|---|
-| `postgres` | postgres:18.3-alpine | 5432 | Healthcheck via pg_isready |
+| `postgres` | postgres:18.4-alpine | 5432 | Healthcheck via pg_isready |
 | `storage` | rustfs/rustfs:1.0.0-beta.2 | 9000 (S3), 9001 (console) | RustFS S3-compatible |
 | `app` | Dockerfile target development | 3000 | Only with `--profile full` |
 
@@ -69,13 +69,13 @@ docker compose -f infra/compose.prod.yml up -d --build app umami caddy
 
 | Service | Image / Target | Restart | Notes |
 |---|---|---|---|
-| `postgres` | postgres:18.3-alpine | unless-stopped | Init scripts in `infra/postgres/init/` |
+| `postgres` | postgres:18.4-alpine | unless-stopped | Init scripts in `infra/postgres/init/` |
 | `storage` | rustfs/rustfs:1.0.0-beta.2 | unless-stopped | S3-compatible |
 | `migrate` | Dockerfile target `operations` | no | Runs migrations, then exits |
 | `app` | Dockerfile target `production` | unless-stopped | Standalone Next.js |
 | `umami` | umami-software/umami:3.2.0 | unless-stopped | Privacy analytics |
 | `ephemeris` | Dockerfile target `operations` | no | `--profile ops`, for cron |
-| `caddy` | caddy:2.10.2-alpine | unless-stopped | Reverse proxy + TLS |
+| `caddy` | caddy:2.11.4-alpine | unless-stopped | Reverse proxy + TLS |
 
 ### Dockerfile stages
 
