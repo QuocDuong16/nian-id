@@ -82,10 +82,12 @@ docker compose -f infra/compose.prod.yml up -d --build app umami caddy
 | Stage | Base | Purpose |
 |---|---|---|
 | `dependencies` | oven/bun:1.3.14-alpine | `bun install --frozen-lockfile` |
-| `development` | from dependencies | Dev server with hot reload |
-| `builder` | from dependencies | `bun --bun next build` (standalone) |
+| `development` | node:24-alpine | Dev server with hot reload; node_modules copied from `dependencies` |
+| `builder` | node:24-alpine | `node node_modules/next/dist/bin/next build` (standalone) |
 | `operations` | oven/bun:1.3.14-alpine | Minimal runtime for migrate/ephemeris scripts |
-| `production` | oven/bun:1.3.14-alpine | Standalone Next.js output |
+| `production` | node:24-alpine | Standalone Next.js output (`node server.js`) |
+
+Since the Bun → Node migration, the app runtime (`development`, `builder`, `production`) runs on Node 24; Bun is only used for `bun install` in `dependencies` and for the `operations`-stage maintenance scripts (migrate, seed, ephemeris sync).
 
 ### Caddy configuration
 

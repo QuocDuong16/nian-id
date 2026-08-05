@@ -43,7 +43,7 @@ All unit tests use Bun's built-in test runner and are colocated with their sourc
 ### Playwright configuration (`/playwright.config.ts`)
 
 - Chromium desktop + Pixel 7 mobile
-- Web server auto-start: `bun run dev --hostname 127.0.0.1`
+- Web server auto-start: `node node_modules/next/dist/bin/next dev --hostname 127.0.0.1`
 - 60s test timeout, 15s expect timeout
 - 2 retries in CI
 - Traces on first retry
