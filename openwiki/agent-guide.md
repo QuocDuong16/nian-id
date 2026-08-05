@@ -13,9 +13,9 @@ This page is for future AI agents and human maintainers who need to make changes
 **nian.id** is a bilingual portfolio with a 3D interactive solar system. It uses:
 
 - **Next.js 16 / React 19** (App Router, Server Actions, RSC)
-- **Bun 1.3.14** (runtime + package manager)
+- **Node 24** (app runtime — dev/build/start) with **Bun 1.3.14** (package manager + maintenance/test scripts)
 - **PostgreSQL 18 + Drizzle ORM** (database)
-- **Babylon.js 9.18** (3D scene, client-only dynamic import)
+- **Babylon.js 9.19** (3D scene, client-only dynamic import)
 - **NextAuth v5** (GitHub OAuth)
 - **Docker Compose** (infrastructure)
 - **Playwright** (E2E)
