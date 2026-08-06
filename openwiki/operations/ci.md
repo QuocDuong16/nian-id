@@ -83,6 +83,6 @@ Always runs (needs all jobs, `if: always()`). Passes only when `changes` succeed
 
 ## Notes
 
-- Actions are pinned to Forgejo action mirrors: `data.forgejo.org/actions/checkout@v6.1.0`, `data.forgejo.org/actions/setup-node@v6.5.0`, `code.forgejo.org/forgejo/upload-artifact@v5`.
+- Actions are pinned to Forgejo action mirrors: `data.forgejo.org/actions/checkout@v7.0.1`, `data.forgejo.org/actions/setup-node@v7.0.0`, `code.forgejo.org/forgejo/upload-artifact@v5`.
 - The workflow rejects `eslint-disable` comments because the four suppressions previously in the codebase (see [Agent Guide](/openwiki/agent-guide.md#typescript)) were removed in the same commit that introduced the gate.
 - Deployment is still manual (Docker Compose on the host); CI does not deploy.
