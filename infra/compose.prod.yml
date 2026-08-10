@@ -16,6 +16,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: db
+      observability.component: database
 
   storage:
     image: rustfs/rustfs:1.0.0-beta.2
@@ -29,6 +34,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 20
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: rustfs
+      observability.component: storage
 
   migrate:
     build:
@@ -41,6 +51,11 @@ services:
       postgres:
         condition: service_healthy
     restart: "no"
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: migrate
+      observability.component: background
 
   app:
     build:
@@ -65,6 +80,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 20
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: app
+      observability.component: frontend
 
   umami:
     image: ghcr.io/umami-software/umami:3.2.0
@@ -81,6 +101,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 20
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: umami
+      observability.component: analytics
 
   ephemeris:
     profiles: ["ops"]
@@ -94,6 +119,11 @@ services:
       postgres:
         condition: service_healthy
     restart: "no"
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: ephemeris
+      observability.component: background
 
   caddy:
     image: caddy:2.11.4-alpine
@@ -112,6 +142,11 @@ services:
         condition: service_healthy
       umami:
         condition: service_healthy
+    labels:
+      observability.enabled: "true"
+      observability.project: nian-id
+      observability.service: caddy
+      observability.component: gateway
 
 volumes:
   postgres-data:
