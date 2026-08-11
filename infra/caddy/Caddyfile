@@ -11,8 +11,3 @@ http://{$STORAGE_DOMAIN} {
   encode zstd gzip
   reverse_proxy storage:9000
 }
-
-http://{$ANALYTICS_DOMAIN} {
-  encode zstd gzip
-  reverse_proxy umami:3000
-}

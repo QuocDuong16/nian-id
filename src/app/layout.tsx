@@ -34,7 +34,9 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   const requestHeaders = await headers();
   const locale = requestHeaders.get("x-portfolio-locale") === "en" ? "en" : "vi";
+  const isAdmin = requestHeaders.get("x-portfolio-admin") === "1";
   const umamiScript = env().UMAMI_SCRIPT_URL;
+  const umamiRecorder = env().UMAMI_RECORDER_URL;
   const umamiWebsiteId = env().UMAMI_WEBSITE_ID;
 
   return (
@@ -45,7 +47,22 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         </a>
         {children}
         {umamiScript && umamiWebsiteId ? (
-          <Script src={umamiScript} data-website-id={umamiWebsiteId} strategy="afterInteractive" />
+          <>
+            <Script
+              src={umamiScript}
+              data-website-id={umamiWebsiteId}
+              strategy="afterInteractive"
+            />
+            {/* recorder.js powers replays/heatmaps; never load it on /admin so
+                admin screens (contact messages etc.) are not recorded. */}
+            {!isAdmin && umamiRecorder ? (
+              <Script
+                src={umamiRecorder}
+                data-website-id={umamiWebsiteId}
+                strategy="afterInteractive"
+              />
+            ) : null}
+          </>
         ) : null}
       </body>
     </html>

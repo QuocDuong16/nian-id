@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { log } from "@/server/log";
 
 const root = resolve(import.meta.dir, "..");
 const composeFile = resolve(root, "infra/compose.prod.yml");
@@ -56,23 +57,6 @@ await run(
   ],
   resolve(destination, "portfolio.dump"),
 );
-await run(
-  [
-    ...compose,
-    "exec",
-    "-T",
-    "postgres",
-    "pg_dump",
-    "-U",
-    "umami",
-    "-d",
-    "umami",
-    "--format=custom",
-    "--no-owner",
-    "--no-acl",
-  ],
-  resolve(destination, "umami.dump"),
-);
 
 const projectName =
   (
@@ -103,7 +87,7 @@ try {
   await run([...compose, "up", "-d", "storage"]);
 }
 
-const files = ["portfolio.dump", "umami.dump", "storage.tar.gz"];
+const files = ["portfolio.dump", "storage.tar.gz"];
 const manifest: Record<string, { bytes: number; sha256: string }> = {};
 for (const file of files) {
   const bytes = await Bun.file(resolve(destination, file)).arrayBuffer();
@@ -115,4 +99,4 @@ await Bun.write(
   resolve(destination, "manifest.json"),
   `${JSON.stringify({ createdAt: new Date().toISOString(), projectName, files: manifest }, null, 2)}\n`,
 );
-console.info(`Backup written to ${destination}`);
+log.info("backup written", { destination });

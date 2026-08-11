@@ -7,7 +7,7 @@ Portfolio song ngữ với trải nghiệm Hệ Mặt Trời 3D bằng Babylon.j
 - **Next.js 16 + React 19** thay cho Vite: dự án cần server-rendered metadata/case studies, route API, OAuth và server-side CMS. Vite sẽ cho client shell nhẹ hơn nhưng buộc bổ sung một backend riêng; Next gom đúng các nhu cầu này trong một deployable app. Babylon vẫn chỉ được dynamic-import trong client effect nên không chạm SSR/WebGL.
 - **Bun 1.3.14** là package manager và runtime cho dev, build, migration, seed, test và maintenance scripts.
 - **Drizzle ORM** thay cho Prisma: schema TypeScript và SQL migration minh bạch, runtime mỏng, khớp cách query có kiểm soát của portfolio. Không cần generator/runtime engine riêng cho một CMS quy mô nhỏ.
-- **PostgreSQL 18**, **RustFS S3-compatible storage**, **Umami**, và **Caddy** chạy bằng Compose. RustFS đang được pin bản beta; adapter ứng dụng chỉ dùng S3 API để có thể đổi backend mà không sửa domain/UI.
+- **PostgreSQL 18**, **RustFS S3-compatible storage**, và **Caddy** chạy bằng Compose. Umami analytics được host trên server riêng, app chỉ inject tracker của nó. RustFS đang được pin bản beta; adapter ứng dụng chỉ dùng S3 API để có thể đổi backend mà không sửa domain/UI.
 
 ## Chạy local
 
@@ -88,10 +88,10 @@ docker compose -f infra/compose.prod.yml config --quiet
 docker compose -f infra/compose.prod.yml up -d postgres storage
 docker compose -f infra/compose.prod.yml run --rm migrate
 docker compose -f infra/compose.prod.yml run --rm migrate bun src/db/seed.ts
-docker compose -f infra/compose.prod.yml up -d --build app umami caddy
+docker compose -f infra/compose.prod.yml up -d --build app caddy
 ```
 
-Caddy cấp TLS cho app, media và analytics. Sau lần đăng nhập Umami đầu tiên, đổi credential mặc định, tạo website và đưa UUID vào `UMAMI_WEBSITE_ID`; app chỉ inject tracker khi cả URL và UUID hợp lệ.
+Caddy cấp TLS cho app và media. Umami analytics được host riêng (cấu hình ngoài repository); app inject tracker `script.js` trên mọi trang khi cả `UMAMI_SCRIPT_URL` và `UMAMI_WEBSITE_ID` hợp lệ. Recorder `recorder.js` (`UMAMI_RECORDER_URL`) bật replays/heatmaps nhưng chỉ chạy trên trang public — `/admin` không bao giờ được record để tránh lưu email/tin nhắn contact vào replay.
 
 ### Backup
 
@@ -99,7 +99,7 @@ Caddy cấp TLS cho app, media và analytics. Sau lần đăng nhập Umami đ�
 bun run backup
 ```
 
-Lệnh tạo hai PostgreSQL custom dumps, tạm dừng RustFS trong thời gian ngắn để lấy snapshot volume nhất quán, khởi động lại storage trong `finally`, rồi ghi manifest SHA-256 vào `backups/<timestamp>`. Hãy đồng bộ thư mục này sang máy/object store khác và diễn tập restore định kỳ. Restore database bằng `pg_restore`; chỉ restore volume storage khi Compose đã dừng và luôn kiểm tra checksum trong manifest trước.
+Lệnh tạo PostgreSQL custom dump, tạm dừng RustFS trong thời gian ngắn để lấy snapshot volume nhất quán, khởi động lại storage trong `finally`, rồi ghi manifest SHA-256 vào `backups/<timestamp>`. Hãy đồng bộ thư mục này sang máy/object store khác và diễn tập restore định kỳ. Restore database bằng `pg_restore`; chỉ restore volume storage khi Compose đã dừng và luôn kiểm tra checksum trong manifest trước.
 
 ## Migration từ HTML demo
 

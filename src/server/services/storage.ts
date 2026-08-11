@@ -11,6 +11,7 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/server/env";
+import { log } from "@/server/log";
 
 let client: S3Client | undefined;
 let browserClient: S3Client | undefined;
@@ -45,6 +46,7 @@ export function ensureMediaBucket() {
     try {
       await s3().send(new HeadBucketCommand({ Bucket: config.S3_BUCKET }));
     } catch {
+      log.debug("media bucket not found, attempting to create", { bucket: config.S3_BUCKET });
       await s3().send(new CreateBucketCommand({ Bucket: config.S3_BUCKET }));
     }
     await s3().send(

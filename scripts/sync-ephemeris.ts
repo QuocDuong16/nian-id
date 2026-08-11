@@ -8,6 +8,7 @@ import {
 } from "@/features/universe/ephemeris/horizons";
 import { db, postgresClient } from "@/server/db/client";
 import { env } from "@/server/env";
+import { log } from "@/server/log";
 
 type HorizonsResponse = { result?: string; error?: string };
 
@@ -96,14 +97,17 @@ try {
     .delete(ephemerisRuns)
     .where(lt(ephemerisRuns.finishedAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)));
 
-  console.info(`Cached ${allSamples.length} ephemeris samples through ${windowEnd.toISOString()}.`);
+  log.info("cached ephemeris samples", {
+    count: allSamples.length,
+    window_end: windowEnd.toISOString(),
+  });
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
   await db
     .update(ephemerisRuns)
     .set({ status: "failed", error: message, finishedAt: new Date() })
     .where(eq(ephemerisRuns.id, runId));
-  console.error(message);
+  log.error("ephemeris sync failed", { error, run_id: runId });
   process.exitCode = 1;
 } finally {
   await postgresClient.end();

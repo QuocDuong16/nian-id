@@ -79,6 +79,7 @@ function databaseConstraint(error: unknown) {
 export async function runAdminAction(
   message: string,
   mutation: () => Promise<void>,
+  onFailure?: (error: unknown) => void,
 ): Promise<AdminActionState> {
   try {
     await mutation();
@@ -87,7 +88,7 @@ export async function runAdminAction(
     if (error instanceof z.ZodError) return zodActionFailure(error);
     const constraint = databaseConstraint(error);
     if (constraint) return actionFieldError(constraint.field, constraint.message);
-    console.error("Admin action failed", error);
+    onFailure?.(error);
     return actionFailure("Something went wrong while saving. Your changes were not applied.");
   }
 }

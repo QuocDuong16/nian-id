@@ -18,6 +18,7 @@ import {
   type ProceduralTrackRecipe,
 } from "@/db/schema";
 import { db, postgresClient } from "@/server/db/client";
+import { log } from "@/server/log";
 
 const PROFILE_ID = "00000000-0000-4000-8000-000000000001";
 const ABOUT_ID = "00000000-0000-4000-8000-000000000002";
@@ -443,4 +444,4 @@ await db.transaction(async (tx) => {
 });
 
 await postgresClient.end();
-console.info("Seeded bilingual portfolio content.");
+log.info("seeded bilingual portfolio content");

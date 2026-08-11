@@ -34,7 +34,13 @@ import {
   zodActionFailure,
 } from "@/features/admin/action-state";
 import { db } from "@/server/db/client";
+import { log } from "@/server/log";
 import { removeMediaObject } from "@/server/services/storage";
+
+/** Wraps runAdminAction with server-side JSON error logging. */
+function runAction(message: string, mutation: () => Promise<void>) {
+  return runAdminAction(message, mutation, (error) => log.error("admin action failed", { error }));
+}
 
 const idSchema = z.uuid("Invalid record identifier.");
 const slugSchema = z
@@ -108,7 +114,7 @@ export async function updateProfile(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Profile saved.", async () => {
+  return runAction("Profile saved.", async () => {
     const values = profileSchema.parse({
       id: text(form, "id"),
       email: text(form, "email"),
@@ -175,7 +181,7 @@ export async function updateAbout(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("About page saved.", async () => {
+  return runAction("About page saved.", async () => {
     const values = aboutSchema.parse({
       id: text(form, "id"),
       vi: localizedAbout(form, "vi"),
@@ -213,7 +219,7 @@ export async function createAboutStat(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Stat added.", async () => {
+  return runAction("Stat added.", async () => {
     const values = aboutStatSchema.parse({
       aboutPageId: text(form, "aboutPageId"),
       value: text(form, "value"),
@@ -232,7 +238,7 @@ export async function deleteAboutStat(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Stat deleted.", async () => {
+  return runAction("Stat deleted.", async () => {
     const id = idSchema.parse(text(form, "id"));
     await db.delete(aboutStats).where(eq(aboutStats.id, id));
     refreshPublic();
@@ -330,7 +336,7 @@ export async function createProject(
 ): Promise<AdminActionState> {
   await requireAdmin();
   let createdId: string | null = null;
-  const result = await runAdminAction("Project created.", async () => {
+  const result = await runAction("Project created.", async () => {
     const values = createProjectSchema.parse(projectFormValues(form));
     await db.transaction(async (tx) => {
       const [project] = await tx
@@ -364,7 +370,7 @@ export async function updateProject(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Project saved.", async () => {
+  return runAction("Project saved.", async () => {
     const values = updateProjectSchema.parse({ id: text(form, "id"), ...projectFormValues(form) });
     await db.transaction(async (tx) => {
       await tx
@@ -416,7 +422,7 @@ export async function deleteProject(
   if (parsed.data.confirmation !== project.slug) {
     return actionFieldError("confirmation", "The confirmation does not match the current slug.");
   }
-  const result = await runAdminAction("Project deleted.", async () => {
+  const result = await runAction("Project deleted.", async () => {
     await db.delete(projects).where(eq(projects.id, parsed.data.id));
     refreshPublic();
     revalidatePath("/admin/projects");
@@ -430,7 +436,7 @@ export async function setProjectCapabilities(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Skills and technologies saved.", async () => {
+  return runAction("Skills and technologies saved.", async () => {
     const values = z.object({ projectId: idSchema, capabilityIds: z.array(idSchema) }).parse({
       projectId: text(form, "projectId"),
       capabilityIds: form.getAll("capabilityId").map(String),
@@ -489,7 +495,7 @@ export async function createProjectSection(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Section added.", async () => {
+  return runAction("Section added.", async () => {
     const values = sectionBaseSchema.parse(sectionFormValues(form));
     await db.transaction(async (tx) => {
       const [section] = await tx
@@ -517,7 +523,7 @@ export async function updateProjectSection(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Section saved.", async () => {
+  return runAction("Section saved.", async () => {
     const values = sectionBaseSchema.extend({ id: idSchema }).parse({
       id: text(form, "id"),
       ...sectionFormValues(form),
@@ -554,7 +560,7 @@ export async function deleteProjectSection(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Section deleted.", async () => {
+  return runAction("Section deleted.", async () => {
     const values = z
       .object({ id: idSchema, projectId: idSchema })
       .parse({ id: text(form, "id"), projectId: text(form, "projectId") });
@@ -593,7 +599,7 @@ export async function createCapability(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Capability created.", async () => {
+  return runAction("Capability created.", async () => {
     const values = capabilityBaseSchema.parse(capabilityFormValues(form));
     await db.transaction(async (tx) => {
       const [item] = await tx
@@ -621,7 +627,7 @@ export async function updateCapability(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Capability saved.", async () => {
+  return runAction("Capability saved.", async () => {
     const values = capabilityBaseSchema.extend({ id: idSchema }).parse({
       id: text(form, "id"),
       ...capabilityFormValues(form),
@@ -659,7 +665,7 @@ export async function deleteCapability(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Capability deleted.", async () => {
+  return runAction("Capability deleted.", async () => {
     const id = idSchema.parse(text(form, "id"));
     await db.delete(capabilities).where(eq(capabilities.id, id));
     refreshPublic();
@@ -690,7 +696,7 @@ export async function createSocial(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Social link added.", async () => {
+  return runAction("Social link added.", async () => {
     const values = socialSchema.parse(socialFormValues(form));
     await db.insert(socialLinks).values({ ...values, iconKey: "arrow" });
     refreshPublic();
@@ -703,7 +709,7 @@ export async function updateSocial(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Social link saved.", async () => {
+  return runAction("Social link saved.", async () => {
     const values = socialSchema.extend({ id: idSchema }).parse({
       id: text(form, "id"),
       ...socialFormValues(form),
@@ -729,7 +735,7 @@ export async function deleteSocial(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Social link deleted.", async () => {
+  return runAction("Social link deleted.", async () => {
     const id = idSchema.parse(text(form, "id"));
     await db.delete(socialLinks).where(eq(socialLinks.id, id));
     refreshPublic();
@@ -810,7 +816,7 @@ export async function createTrack(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Track created.", async () => {
+  return runAction("Track created.", async () => {
     const values = trackBaseSchema.parse(trackFormValues(form));
     await db.insert(tracks).values({
       slug: values.slug,
@@ -834,7 +840,7 @@ export async function updateTrack(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Track saved.", async () => {
+  return runAction("Track saved.", async () => {
     const values = trackBaseSchema.and(z.object({ id: idSchema })).parse({
       id: text(form, "id"),
       ...trackFormValues(form),
@@ -865,7 +871,7 @@ export async function deleteTrack(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Track deleted.", async () => {
+  return runAction("Track deleted.", async () => {
     const id = idSchema.parse(text(form, "id"));
     await db.delete(tracks).where(eq(tracks.id, id));
     refreshPublic();
@@ -878,7 +884,7 @@ export async function setMessageStatus(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Message status updated.", async () => {
+  return runAction("Message status updated.", async () => {
     const values = z
       .object({
         id: idSchema,
@@ -904,7 +910,7 @@ export async function deleteMedia(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAdminAction("Media deleted.", async () => {
+  return runAction("Media deleted.", async () => {
     const id = idSchema.parse(text(form, "id"));
     const [asset] = await db
       .select({ objectKey: mediaAssets.objectKey })

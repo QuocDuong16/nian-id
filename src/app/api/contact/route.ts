@@ -3,6 +3,7 @@ import { z } from "zod";
 import { contactMessages, contactRateLimits, projects } from "@/db/schema";
 import { db } from "@/server/db/client";
 import { env } from "@/server/env";
+import { log, requestIdFrom } from "@/server/log";
 import { hashClient, verifyContactToken } from "@/server/services/contact-token";
 
 const requestSchema = z.object({
@@ -60,45 +61,53 @@ export async function POST(request: Request) {
     return Response.json({ ok: false, error: "invalid_input" }, { status: 400 });
   }
 
-  const issuedAt = await verifyContactToken(input.formToken);
-  if (!issuedAt) return Response.json({ ok: false, error: "invalid_form" }, { status: 400 });
+  try {
+    const issuedAt = await verifyContactToken(input.formToken);
+    if (!issuedAt) return Response.json({ ok: false, error: "invalid_form" }, { status: 400 });
 
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const clientHash = await hashClient(forwarded || "unknown-client");
-  const now = new Date();
-  const [shortWindow, dailyWindow] = await Promise.all([
-    consumeRateLimit(clientHash, now, 15, 5),
-    consumeRateLimit(clientHash, now, 24 * 60, 20),
-  ]);
-  if (!shortWindow || !dailyWindow) {
-    return Response.json(
-      { ok: false, error: "rate_limited" },
-      { status: 429, headers: { "Retry-After": "900" } },
-    );
-  }
-
-  const spamScore = (input.website ? 10 : 0) + (Date.now() - issuedAt < 3000 ? 5 : 0);
-  if (input.projectId) {
-    const project = await db
-      .select({ id: projects.id })
-      .from(projects)
-      .where(sql`${projects.id} = ${input.projectId}`)
-      .limit(1);
-    if (!project[0]) {
-      return Response.json({ ok: false, error: "invalid_project" }, { status: 400 });
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const clientHash = await hashClient(forwarded || "unknown-client");
+    const now = new Date();
+    const [shortWindow, dailyWindow] = await Promise.all([
+      consumeRateLimit(clientHash, now, 15, 5),
+      consumeRateLimit(clientHash, now, 24 * 60, 20),
+    ]);
+    if (!shortWindow || !dailyWindow) {
+      return Response.json(
+        { ok: false, error: "rate_limited" },
+        { status: 429, headers: { "Retry-After": "900" } },
+      );
     }
-  }
-  await db.insert(contactMessages).values({
-    locale: input.locale,
-    name: input.name,
-    email: input.email,
-    message: input.message,
-    ...(input.projectId ? { projectId: input.projectId } : {}),
-    status: spamScore > 0 ? "spam" : "new",
-    spamScore,
-    clientHash,
-    sourcePath: new URL(request.url).pathname,
-  });
 
-  return Response.json({ ok: true }, { status: 201 });
+    const spamScore = (input.website ? 10 : 0) + (Date.now() - issuedAt < 3000 ? 5 : 0);
+    if (input.projectId) {
+      const project = await db
+        .select({ id: projects.id })
+        .from(projects)
+        .where(sql`${projects.id} = ${input.projectId}`)
+        .limit(1);
+      if (!project[0]) {
+        return Response.json({ ok: false, error: "invalid_project" }, { status: 400 });
+      }
+    }
+    await db.insert(contactMessages).values({
+      locale: input.locale,
+      name: input.name,
+      email: input.email,
+      message: input.message,
+      ...(input.projectId ? { projectId: input.projectId } : {}),
+      status: spamScore > 0 ? "spam" : "new",
+      spamScore,
+      clientHash,
+      sourcePath: new URL(request.url).pathname,
+    });
+
+    return Response.json({ ok: true }, { status: 201 });
+  } catch (error) {
+    log.error("contact: failed to process message", {
+      error,
+      request_id: requestIdFrom(request.headers),
+    });
+    return Response.json({ ok: false, error: "internal_error" }, { status: 500 });
+  }
 }

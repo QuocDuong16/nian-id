@@ -8,6 +8,7 @@ import { requireAdmin } from "@/auth";
 import { mediaAssets } from "@/db/schema";
 import { db } from "@/server/db/client";
 import { env } from "@/server/env";
+import { log, requestIdFrom } from "@/server/log";
 import {
   inspectMediaObject,
   presignMediaUpload,
@@ -85,7 +86,10 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     await db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
-    console.error("[media-upload] Could not prepare object storage", error);
+    log.error("media upload: could not prepare object storage", {
+      error,
+      request_id: requestIdFrom(request.headers),
+    });
     return NextResponse.json({ error: storageUnavailableMessage(error) }, { status: 503 });
   }
 }
@@ -133,7 +137,12 @@ export async function PATCH(request: Request) {
       })
       .where(eq(mediaAssets.id, asset.id));
     return NextResponse.json({ ok: true });
-  } catch {
+  } catch (error) {
+    log.error("media upload: could not verify uploaded object", {
+      error,
+      asset_id: asset.id,
+      request_id: requestIdFrom(request.headers),
+    });
     return NextResponse.json({ error: "Could not verify upload" }, { status: 503 });
   }
 }
@@ -155,7 +164,12 @@ export async function DELETE(request: Request) {
   if (asset.status !== "pending") {
     return NextResponse.json({ error: "Only pending uploads can be discarded" }, { status: 409 });
   }
-  await removeMediaObject(asset.objectKey).catch(() => undefined);
+  await removeMediaObject(asset.objectKey).catch((error) =>
+    log.warn("media upload: could not remove orphaned object", {
+      error,
+      asset_id: asset.id,
+    }),
+  );
   await db
     .update(mediaAssets)
     .set({ status: "deleted", publicUrl: null, updatedAt: new Date() })

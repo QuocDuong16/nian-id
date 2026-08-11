@@ -30,6 +30,7 @@ const schema = z.object({
   JPL_HORIZONS_URL: z.url().default("https://ssd.jpl.nasa.gov/api/horizons.api"),
   EPHEMERIS_MAX_STALE_HOURS: z.coerce.number().int().positive().default(48),
   UMAMI_SCRIPT_URL: z.preprocess(blankToUndefined, z.url().optional()),
+  UMAMI_RECORDER_URL: z.preprocess(blankToUndefined, z.url().optional()),
   UMAMI_WEBSITE_ID: z.preprocess(blankToUndefined, z.string().uuid().optional()),
 });
 
