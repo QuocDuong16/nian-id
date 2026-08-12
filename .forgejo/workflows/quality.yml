@@ -354,8 +354,10 @@ jobs:
           set -Eeuo pipefail
           project_name="nianid-ci-${FORGEJO_RUN_ID}"
           if ! docker compose -p "$project_name" -f infra/compose.prod.yml up -d --build; then
-            docker compose -p "$project_name" -f infra/compose.prod.yml ps || true
-            docker compose -p "$project_name" -f infra/compose.prod.yml logs || true
+            # -a also shows exited/restarting containers, so a failing service
+            # (e.g. caddy) is never invisible in the diagnostics.
+            docker compose -p "$project_name" -f infra/compose.prod.yml ps -a || true
+            docker compose -p "$project_name" -f infra/compose.prod.yml logs --no-color || true
             exit 1
           fi
 
