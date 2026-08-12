@@ -41,28 +41,31 @@ export function installRequestObservability() {
   // implicit commits made by write(), end() and flushHeaders() via
   // _implicitHeader(). Observing it captures the status the client actually
   // received at the first commit; the original behavior, `this`, overload
-  // semantics, arguments and return value are preserved untouched.
+  // semantics, arguments and return value are preserved untouched. The status
+  // is captured only after the original call succeeded — a writeHead() that
+  // throws (e.g. an invalid status code) never commits anything and must not
+  // be treated as a committed status.
   type WriteHead = (this: http.ServerResponse, ...args: unknown[]) => http.ServerResponse;
   const originalWriteHead = http.ServerResponse.prototype.writeHead as WriteHead;
   http.ServerResponse.prototype.writeHead = function (
     this: http.ServerResponse,
     ...args: unknown[]
   ) {
-    // A numeric first argument is the status being committed. The implicit
-    // commit path always passes the current statusCode property; keep that as
-    // the fallback for any non-numeric (invalid) call so we never capture a
-    // status the response did not have.
-    captureCommittedStatus(this, typeof args[0] === "number" ? args[0] : this.statusCode);
-    return originalWriteHead.apply(this, args);
+    const result = originalWriteHead.apply(this, args);
+    // The runtime has validated and stored this as the status it will write;
+    // on the implicit-commit path this is the statusCode property passed in.
+    captureCommittedStatus(this, this.statusCode);
+    return result;
   } as typeof http.ServerResponse.prototype.writeHead;
 
   // flushHeaders() also commits headers; it routes through writeHead today,
   // but observe it directly so the first-commit capture cannot drift if Node
-  // ever stops routing it there.
+  // ever stops routing it there. Same capture-after-success rule applies.
   const originalFlushHeaders = http.ServerResponse.prototype.flushHeaders;
   http.ServerResponse.prototype.flushHeaders = function (this: http.ServerResponse) {
+    const result = originalFlushHeaders.apply(this);
     captureCommittedStatus(this, this.statusCode);
-    return originalFlushHeaders.apply(this);
+    return result;
   } as typeof http.ServerResponse.prototype.flushHeaders;
 
   // Emit a JSON access log for every request the Next.js server handles and
