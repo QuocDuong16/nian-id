@@ -41,6 +41,8 @@ The same gates run automatically on PRs and pushes to `main` via the [CI / Quali
 - **Content**: Lives in PostgreSQL, read by localized repository queries in `/src/server/repositories/portfolio.ts`.
 - **Authentication**: NextAuth v5 with GitHub OAuth; only numeric GitHub IDs in `ADMIN_GITHUB_IDS` are allowed (`/src/auth.ts`).
 - **Storage**: S3-compatible object storage (RustFS) for media assets; client-uploaded via presigned URL, server-verified before marking `ready`.
+- **Analytics**: Umami tracker (`script.js`) on every page; the recorder (`recorder.js`, replays/heatmaps) is skipped on `/admin` via the `x-portfolio-admin` middleware header.
+- **Logging**: structured JSON logs with per-request `request_id` — access logs from `/src/instrumentation.ts`, app logs via `/src/server/log.ts` (`LOG_LEVEL` controls verbosity).
 
 See [Architecture Overview](/openwiki/architecture/overview.md) and [Data Model](/openwiki/architecture/data-model.md).
 
@@ -66,7 +68,7 @@ See [Architecture Overview](/openwiki/architecture/overview.md) and [Data Model]
 - **PostgreSQL 18** — main database
 - **RustFS 1.0.0-beta.2** — S3-compatible storage
 - **Caddy 2** — TLS termination, reverse proxy
-- **Umami 3** — privacy-friendly analytics
+- **Umami 3** — privacy-friendly analytics, hosted on a separate server; the app injects its tracker scripts (see [Deployment — Analytics](/openwiki/operations/deployment.md#analytics))
 
 ## Environment
 
@@ -79,7 +81,8 @@ All env vars are validated at boot by `/src/server/env.ts` via a Zod schema. Key
 | Storage | `S3_ENDPOINT`, `S3_BROWSER_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` |
 | Contact | `CONTACT_HASH_SECRET` |
 | Ephemeris | `JPL_HORIZONS_URL`, `EPHEMERIS_MAX_STALE_HOURS` |
-| Analytics | `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID` |
+| Analytics | `UMAMI_SCRIPT_URL`, `UMAMI_RECORDER_URL`, `UMAMI_WEBSITE_ID` |
+| Logging | `LOG_LEVEL` (debug\|info\|warn\|error) |
 
 ## Testing
 
@@ -93,5 +96,8 @@ See [Testing](/openwiki/testing.md).
 
 - **CI deploy step** — quality gates are automated (see [CI / Quality Pipeline](/openwiki/operations/ci.md)) but deployment is still manual Docker Compose on the host; no deploy workflow yet
 - **Scheduled ephemeris cron** — production needs daily `ephemeris:sync`; configured as a Compose ops profile
+- **Restore drill** — backup script exists but restore procedure is manual and untested in CI
+- **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
+on needs daily `ephemeris:sync`; configured as a Compose ops profile
 - **Restore drill** — backup script exists but restore procedure is manual and untested in CI
 - **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
