@@ -52,6 +52,13 @@ This page is for future AI agents and human maintainers who need to make changes
 - Use `runAdminAction` wrapper for all admin mutations
 - Always revalidate public paths after mutations via `refreshPublic()`
 
+### Logging
+
+- Use the structured logger from `/src/server/log.ts` (`log.debug/info/warn/error`) instead of `console.*` — this is the convention across routes, admin actions, and maintenance scripts (migrate, seed, ephemeris sync, backup).
+- In route handlers, pass `request_id: requestIdFrom(headers)` so handler logs correlate with the per-request access log emitted by `/src/instrumentation.ts` (which assigns the `x-request-id` header).
+- `LOG_LEVEL` (debug|info|warn|error) filters output and defaults to `info` in production, `debug` in dev.
+- Admin mutations run through `runAdminAction(message, mutation, onFailure?)`; use the optional `onFailure` callback for server-side error logging.
+
 ## Change impact areas
 
 ### Adding a new content type
@@ -105,6 +112,8 @@ This page is for future AI agents and human maintainers who need to make changes
 | File | Why it matters |
 |---|---|
 | `/src/server/env.ts` | Single source of truth for all env vars |
+| `/src/server/log.ts` | Structured JSON logger (levels, `LOG_LEVEL`, request-id helper) |
+| `/src/instrumentation.ts` | Access logs and per-request `x-request-id` |
 | `/src/db/schema/index.ts` | Complete PostgreSQL schema |
 | `/src/auth.ts` | Auth config, requireAdmin guard, OAuth setup |
 | `/src/proxy.ts` | Locale middleware (affects all non-API routes) |
@@ -120,6 +129,11 @@ This page is for future AI agents and human maintainers who need to make changes
 - `.forgejo/workflows/openwiki-update.yml` runs daily (08:00 Asia/Ho_Chi_Minh) on Forgejo Actions to regenerate wiki docs, then opens/updates a PR (`openwiki/update` → `main`)
 - The workflow runs `openwiki@0.2.3` against the OpenAI-compatible endpoint `https://opencode.ai/zen/go/v1` (model `deepseek-v4-flash`); it requires the `OPENWIKI_FORGEJO_TOKEN` and `OPENAI_COMPATIBLE_API_KEY` secrets
 - `renovate.json` automates dependency updates (npm, Bun, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
+- `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
+- Wiki pages are auto-generated — do not hand-edit unless explicitly asked
+- `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
+- `openwiki/INSTRUCTIONS.md` is the user-authored brief — do not edit during routine updates
+novate.json` automates dependency updates (npm, Bun, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
 - `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
 - Wiki pages are auto-generated — do not hand-edit unless explicitly asked
 - `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually

@@ -1,7 +1,7 @@
 ---
 type: Architecture
 title: Architecture Overview
-description: High-level architecture of nian.id — Next.js App Router, SSR/CSR split, locale routing, authentication, and storage.
+description: High-level architecture of nian.id — Next.js App Router, SSR/CSR split, locale routing, authentication, storage, and structured logging.
 ---
 
 # Architecture Overview
@@ -47,7 +47,7 @@ sequenceDiagram
 
 ## Locale routing
 
-- `/src/proxy.ts` — Middleware that redirects `/` → `/vi` and sets the `x-portfolio-locale` header.
+- `/src/proxy.ts` — Middleware that redirects `/` → `/vi` and sets the `x-portfolio-locale` header; it also sets `x-portfolio-admin: 1` on `/admin` paths so the root layout can skip the analytics recorder there.
 - Locales: `vi` (default) and `en`. Defined in `/src/lib/locales.ts`.
 - Pages use `force-dynamic` so content always reflects the live database.
 - Case study pages at `/[locale]/work/[slug]` serve bilingual content with locale toggle.
@@ -88,12 +88,22 @@ Auth code lives in `/src/auth.ts`. Key details:
 
 See [Deployment](/openwiki/operations/deployment.md) and [Admin CMS](/openwiki/domains/admin-cms.md).
 
+## Logging & observability
+
+The app emits structured JSON logs — one JSON object per line on stdout.
+
+- **Access logs** — `/src/instrumentation.ts` registers Next.js instrumentation that patches `http.Server.prototype.emit` (Node runtime only). Every request gets a `request_id` UUID assigned as the `x-request-id` request/response header, and on response `finish` it logs `method`, `path`, `status`, and `duration_ms`. Example: `{"level":"info","time":"...","message":"request completed","request_id":"<uuid>","method":"GET","path":"/vi","status":200,"duration_ms":42}`.
+- **App logs** — `/src/server/log.ts` exports `log.debug/info/warn/error`. It respects `LOG_LEVEL` (defaults to `info` in production, `debug` in dev), serializes `Error` objects to `{name, message, stack}`, and writes `{level, time, message, ...fields}`. Route handlers (health, contact, media uploads), admin actions, and maintenance scripts (migrate, seed, ephemeris sync, backup) use it instead of `console.*`, passing `request_id: requestIdFrom(headers)` so handler logs correlate with the access log.
+- **Where logs land** — in Docker Compose via `docker compose logs`; in the ops profile, ephemeris failures are tagged with their `run_id`. The external observability stack consumes the compose `observability.*` labels (see [Deployment — Observability](/openwiki/operations/deployment.md#observability)).
+
 ## Key source map
 
 | Path | Purpose |
 |---|---|
-| `/src/app/layout.tsx` | Root layout with Umami analytics, font, theme |
-| `/src/proxy.ts` | Locale middleware |
+| `/src/app/layout.tsx` | Root layout with Umami tracker/recorder injection, font, theme |
+| `/src/proxy.ts` | Locale middleware; sets `x-portfolio-admin` on `/admin` |
+| `/src/instrumentation.ts` | Access logs + per-request `x-request-id` |
+| `/src/server/log.ts` | Structured JSON logger (levels + `LOG_LEVEL`) |
 | `/src/auth.ts` | NextAuth configuration & admin guard |
 | `/src/server/env.ts` | Zod-validated environment variables |
 | `/src/server/db/client.ts` | Drizzle + postgres.js client (singleton) |

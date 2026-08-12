@@ -49,7 +49,7 @@ Schedule daily via host cron.
 
 ## Backup
 
-`/scripts/backup.ts` — Creates PostgreSQL custom dumps and a compressed RustFS volume snapshot.
+`/scripts/backup.ts` — Creates a PostgreSQL custom dump and a compressed RustFS volume snapshot.
 
 ```bash
 bun run backup [output-directory]  # default: ./backups/
@@ -59,18 +59,20 @@ bun run backup [output-directory]  # default: ./backups/
 
 1. Creates a timestamped directory under `backups/`
 2. `pg_dump --format=custom` for `nian_id` database
-3. `pg_dump --format=custom` for `umami` database
-4. Stops storage service (RustFS) for consistent snapshot
-5. `tar -czf` of the storage volume
-6. Restarts storage service in `finally` block
-7. Writes a manifest file with SHA-256 checksums for each artifact
+3. Stops storage service (RustFS) for consistent snapshot
+4. `tar -czf` of the storage volume
+5. Restarts storage service in `finally` block
+6. Writes a manifest file with SHA-256 checksums for each artifact
+
+The Umami database is no longer dumped — Umami was moved off this stack (see [Deployment — Analytics](/openwiki/operations/deployment.md#analytics)), so its backup is the responsibility of the external host.
 
 ### Restore procedure
 
 | Artifact | Restore command | Notes |
 |---|---|---|
 | `portfolio.dump` | `pg_restore -U nian_id -d nian_id portfolio.dump` | Target DB must exist |
-| `umami.dump` | `pg_restore -U umami -d umami umami.dump` | Target DB must exist |
 | `storage.tar.gz` | Extract to storage volume while compose is stopped | Verify checksums first |
 
 Always verify checksums from the manifest before restoring.
+
+Both scripts emit structured JSON logs through `/src/server/log.ts` (the ephemeris sync tags failures with its `run_id`), so `LOG_LEVEL` applies to them as well.
