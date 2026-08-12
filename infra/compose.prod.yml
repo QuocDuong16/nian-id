@@ -64,6 +64,9 @@ services:
       target: production
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env.production}
+    # Private to the Docker network; the public gateway (caddy) blocks /metrics.
+    expose:
+      - "3000"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -85,6 +88,9 @@ services:
       observability.project: nian-id
       observability.service: app
       observability.component: frontend
+      observability.metrics.enabled: "true"
+      observability.metrics.port: "3000"
+      observability.metrics.path: "/metrics"
 
   ephemeris:
     profiles: ["ops"]

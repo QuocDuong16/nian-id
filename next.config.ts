@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // prom-client is a Node.js library (it imports perf_hooks/v8 through its
+  // defaultMetrics module); keep it external so bundlers never try to compile
+  // it. The standalone build traces it into the runtime image automatically.
+  serverExternalPackages: ["prom-client"],
   async headers() {
     return [
       {

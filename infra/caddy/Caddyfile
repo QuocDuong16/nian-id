@@ -4,6 +4,11 @@
 
 http://{$APP_DOMAIN} {
   encode zstd gzip
+  # The Prometheus scrape endpoint stays private to the Docker network: the
+  # observability agent scrapes the container directly, so the public gateway
+  # answers /metrics with 404 instead of proxying it.
+  @metrics path /metrics
+  respond @metrics 404
   reverse_proxy app:3000
 }
 

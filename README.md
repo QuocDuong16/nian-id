@@ -36,6 +36,17 @@ docker compose -f infra/compose.dev.yml config --quiet
 
 `bun run check` chạy Prettier check, ESLint, TypeScript strict và unit tests. E2E dùng Chromium desktop và Pixel 7 profile.
 
+## Observability
+
+App expose Prometheus RED metrics tại `GET /metrics` trên port 3000 theo hợp đồng `https://obs.niand.io.vn/docs/application-integration.md`:
+
+- `http_requests_total` (counter), `http_request_duration_seconds` (histogram) — labels `method`, `route`, `status`
+- `http_requests_in_flight` (gauge, không có label)
+
+`route` là template đã đăng ký (vd `/admin/projects/{id}`), không bao giờ là path thô; path lạ gom về `unmatched`. `method` ngoài bộ `GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS` gom về `OTHER`. Scrape endpoint và asset `/_next/*` bị loại khỏi RED metrics. Metrics được ghi trong hook access log hiện có tại `src/server/request-observability.ts`, được load từ `src/instrumentation.ts` chỉ ở Node runtime (giữ build Edge không warning); registry dùng chung giữa instrumentation và route handler qua `globalThis`.
+
+Khi chạy bằng Compose production, agent `nian-obs-agent` scrape container trực tiếp trên Docker network nhờ labels `observability.metrics.*` trong `infra/compose.prod.yml`; app chỉ dùng `expose` (không có `ports` public) và Caddy trả 404 cho `/metrics` ở gateway nên endpoint không lộ ra ngoài.
+
 ## Kiến trúc
 
 ```text
