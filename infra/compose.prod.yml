@@ -111,7 +111,12 @@ services:
       observability.component: background
 
   caddy:
-    image: caddy:2.11.4-alpine
+    # The Caddyfile is baked into the image (infra/caddy/Dockerfile) instead
+    # of bind-mounted: file bind mounts resolve on the Docker daemon host and
+    # break with remote daemons (CI's dind).
+    build:
+      context: ./caddy
+      dockerfile: Dockerfile
     restart: unless-stopped
     env_file: ${ENV_FILE:-.env.production}
     ports:
@@ -119,7 +124,6 @@ services:
       - "22443:443"
       - "22443:443/udp"
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
