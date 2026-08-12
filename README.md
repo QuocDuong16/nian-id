@@ -47,7 +47,7 @@ App expose Prometheus RED metrics tại `GET /metrics` trên port 3000 theo hợ
 
 Khi chạy bằng Compose production, agent `nian-obs-agent` scrape container trực tiếp trên Docker network nhờ labels `observability.metrics.*` trong `infra/compose.prod.yml`; app chỉ dùng `expose` (không có `ports` public) và Caddy trả 404 cho `/metrics` và mọi subpath ở gateway nên endpoint không lộ ra ngoài.
 
-Smoke test production (`infra/smoke-observability.sh`, hoặc `make -C infra smoke`) kiểm tra đúng hành vi này khi stack đang chạy: `/metrics`, `/metrics/`, `/metrics/*` qua gateway đều phải trả 404, `/api/health` public vẫn 200, và `GET /metrics` trong Docker network phải trả 200 kèm RED metrics. CI (`.forgejo/workflows/quality.yml`) dựng stack production và chạy smoke test này trên mỗi PR/push.
+Smoke test production (`infra/smoke-observability.sh`, hoặc `make -C infra smoke`) kiểm tra đúng hành vi này khi stack đang chạy: `/metrics`, `/metrics/`, `/metrics/*` qua gateway đều phải trả 404, `/api/health` public vẫn 200, và `GET /metrics` trong Docker network phải trả 200 kèm RED metrics. Hai chế độ: `host` (mặc định, gọi gateway qua host port — dùng cho local `make smoke`) và `network` (test Caddy từ trong compose network bằng container curl tạm, không cần host port — dùng trong CI để tránh collision port trên shared Docker daemon). CI (`.forgejo/workflows/quality.yml`) dựng stack production và chạy smoke test ở network mode trên mỗi PR/push.
 
 ## Kiến trúc
 

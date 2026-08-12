@@ -338,12 +338,15 @@ jobs:
           sed -i 's|^CONTACT_HASH_SECRET=.*|CONTACT_HASH_SECRET=ci-test-contact-hash-secret-at-least-32-chars|' infra/.env.production
           sed -i 's|^S3_SECRET_ACCESS_KEY=.*|S3_SECRET_ACCESS_KEY=ci-test-storage-secret-key|' infra/.env.production
 
-          # Caddy host ports are remapped to avoid clashes with other CI stacks.
-          sed -i 's|"22080:80"|"32080:80"|' infra/compose.prod.yml
-          sed -i 's|"22443:443"|"32443:443"|' infra/compose.prod.yml
-          sed -i 's|"22443:443/udp"|"32443:443/udp"|' infra/compose.prod.yml
-          grep -q '"32080:80"' infra/compose.prod.yml
-          grep -q '"32443:443"' infra/compose.prod.yml
+          # No host-published ports in CI: the smoke test reaches Caddy over
+          # the compose network, so concurrent jobs on a shared Docker daemon
+          # cannot collide on fixed ports.
+          sed -i 's|^    ports:|    # ports: (CI: no host ports; smoke test uses the compose network)|' infra/compose.prod.yml
+          sed -i 's|^      - "22080:80"|      # - "22080:80"|' infra/compose.prod.yml
+          sed -i 's|^      - "22443:443"|      # - "22443:443"|' infra/compose.prod.yml
+          sed -i 's|^      - "22443:443/udp"|      # - "22443:443/udp"|' infra/compose.prod.yml
+          grep -q '^    # ports:' infra/compose.prod.yml
+          docker compose -f infra/compose.prod.yml config --quiet
 
       - name: Start the production stack
         shell: bash
@@ -361,7 +364,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           project_name="nianid-ci-${FORGEJO_RUN_ID}"
-          COMPOSE_PROJECT_NAME="$project_name" infra/smoke-observability.sh
+          COMPOSE_PROJECT_NAME="$project_name" SMOKE_MODE=network infra/smoke-observability.sh
 
       - name: Tear down isolated stack
         if: always()
