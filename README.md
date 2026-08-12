@@ -45,7 +45,9 @@ App expose Prometheus RED metrics tại `GET /metrics` trên port 3000 theo hợ
 
 `route` là template đã đăng ký (vd `/admin/projects/{id}`), không bao giờ là path thô; path lạ gom về `unmatched`. `method` ngoài bộ `GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS` gom về `OTHER`. Scrape endpoint và asset `/_next/*` bị loại khỏi RED metrics. Metrics được ghi trong hook access log hiện có tại `src/server/request-observability.ts`, được load từ `src/instrumentation.ts` chỉ ở Node runtime (giữ build Edge không warning); registry dùng chung giữa instrumentation và route handler qua `globalThis`.
 
-Khi chạy bằng Compose production, agent `nian-obs-agent` scrape container trực tiếp trên Docker network nhờ labels `observability.metrics.*` trong `infra/compose.prod.yml`; app chỉ dùng `expose` (không có `ports` public) và Caddy trả 404 cho `/metrics` ở gateway nên endpoint không lộ ra ngoài.
+Khi chạy bằng Compose production, agent `nian-obs-agent` scrape container trực tiếp trên Docker network nhờ labels `observability.metrics.*` trong `infra/compose.prod.yml`; app chỉ dùng `expose` (không có `ports` public) và Caddy trả 404 cho `/metrics` và mọi subpath ở gateway nên endpoint không lộ ra ngoài.
+
+Smoke test production (`infra/smoke-observability.sh`, hoặc `make -C infra smoke`) kiểm tra đúng hành vi này khi stack đang chạy: `/metrics`, `/metrics/`, `/metrics/*` qua gateway đều phải trả 404, `/api/health` public vẫn 200, và `GET /metrics` trong Docker network phải trả 200 kèm RED metrics. CI (`.forgejo/workflows/quality.yml`) dựng stack production và chạy smoke test này trên mỗi PR/push.
 
 ## Kiến trúc
 

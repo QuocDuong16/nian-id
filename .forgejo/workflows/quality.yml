@@ -314,9 +314,65 @@ jobs:
           project_name="nianid-ci-${FORGEJO_RUN_ID}"
           docker compose -p "$project_name" -f infra/compose.dev.yml down -v --remove-orphans
 
+  observability-smoke:
+    name: Production observability smoke
+    needs: [changes, web]
+    if: ${{ !cancelled() && needs.changes.outputs.integration == 'true' && (needs.web.result == 'success' || needs.web.result == 'skipped') }}
+    runs-on: docker
+    timeout-minutes: 35
+    steps:
+      - name: Check out repository
+        uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create isolated production environment
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          cp infra/.env.production.example infra/.env.production
+          sed -i 's|^DATABASE_URL=.*|DATABASE_URL=postgresql://nian_id:nian_id_dev@postgres:5432/nian_id|' infra/.env.production
+          sed -i 's|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=nian_id_dev|' infra/.env.production
+          sed -i 's|^AUTH_SECRET=.*|AUTH_SECRET=ci-test-auth-secret-with-at-least-32-chars|' infra/.env.production
+          sed -i 's|^CONTACT_HASH_SECRET=.*|CONTACT_HASH_SECRET=ci-test-contact-hash-secret-at-least-32-chars|' infra/.env.production
+          sed -i 's|^S3_SECRET_ACCESS_KEY=.*|S3_SECRET_ACCESS_KEY=ci-test-storage-secret-key|' infra/.env.production
+
+          # Caddy host ports are remapped to avoid clashes with other CI stacks.
+          sed -i 's|"22080:80"|"32080:80"|' infra/compose.prod.yml
+          sed -i 's|"22443:443"|"32443:443"|' infra/compose.prod.yml
+          sed -i 's|"22443:443/udp"|"32443:443/udp"|' infra/compose.prod.yml
+          grep -q '"32080:80"' infra/compose.prod.yml
+          grep -q '"32443:443"' infra/compose.prod.yml
+
+      - name: Start the production stack
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          project_name="nianid-ci-${FORGEJO_RUN_ID}"
+          if ! docker compose -p "$project_name" -f infra/compose.prod.yml up -d --build; then
+            docker compose -p "$project_name" -f infra/compose.prod.yml ps || true
+            docker compose -p "$project_name" -f infra/compose.prod.yml logs || true
+            exit 1
+          fi
+
+      - name: Run the observability smoke test
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          project_name="nianid-ci-${FORGEJO_RUN_ID}"
+          COMPOSE_PROJECT_NAME="$project_name" infra/smoke-observability.sh
+
+      - name: Tear down isolated stack
+        if: always()
+        shell: bash
+        run: |
+          project_name="nianid-ci-${FORGEJO_RUN_ID}"
+          docker compose -p "$project_name" -f infra/compose.prod.yml down -v --remove-orphans
+
   quality:
     name: Quality gate
-    needs: [changes, web, integration]
+    needs: [changes, web, integration, observability-smoke]
     if: ${{ always() }}
     runs-on: docker
     timeout-minutes: 5
@@ -327,19 +383,21 @@ jobs:
           CHANGES_RESULT: ${{ needs.changes.result }}
           WEB_RESULT: ${{ needs.web.result }}
           INTEGRATION_RESULT: ${{ needs.integration.result }}
+          SMOKE_RESULT: ${{ needs.observability-smoke.result }}
         run: |
           set -Eeuo pipefail
 
           echo "changes=$CHANGES_RESULT"
           echo "web=$WEB_RESULT"
           echo "integration=$INTEGRATION_RESULT"
+          echo "observability-smoke=$SMOKE_RESULT"
 
           if [ "$CHANGES_RESULT" != "success" ]; then
             echo "Change detection did not succeed."
             exit 1
           fi
 
-          for result in "$WEB_RESULT" "$INTEGRATION_RESULT"; do
+          for result in "$WEB_RESULT" "$INTEGRATION_RESULT" "$SMOKE_RESULT"; do
             case "$result" in
               success|skipped)
                 ;;
