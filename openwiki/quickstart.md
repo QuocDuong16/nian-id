@@ -42,7 +42,7 @@ The same gates run automatically on PRs and pushes to `main` via the [CI / Quali
 - **Authentication**: NextAuth v5 with GitHub OAuth; only numeric GitHub IDs in `ADMIN_GITHUB_IDS` are allowed (`/src/auth.ts`).
 - **Storage**: S3-compatible object storage (RustFS) for media assets; client-uploaded via presigned URL, server-verified before marking `ready`.
 - **Analytics**: Umami tracker (`script.js`) on every page; the recorder (`recorder.js`, replays/heatmaps) is skipped on `/admin` via the `x-portfolio-admin` middleware header.
-- **Logging**: structured JSON logs with per-request `request_id` — access logs from `/src/instrumentation.ts`, app logs via `/src/server/log.ts` (`LOG_LEVEL` controls verbosity).
+- **Observability**: structured JSON logs with per-request `request_id` — access logs plus Prometheus RED metrics recorded by `/src/server/request-observability.ts` (loaded from `/src/instrumentation.ts` in the Node runtime), app logs via `/src/server/log.ts` (`LOG_LEVEL` controls verbosity). The `/metrics` scrape endpoint is private to the Docker network in production (see [Architecture Overview — Logging & observability](/openwiki/architecture/overview.md#logging--observability)).
 
 See [Architecture Overview](/openwiki/architecture/overview.md) and [Data Model](/openwiki/architecture/data-model.md).
 
@@ -59,8 +59,8 @@ See [Architecture Overview](/openwiki/architecture/overview.md) and [Data Model]
 
 | Area | Description | Key Source |
 |---|---|---|
-| [Deployment](/openwiki/operations/deployment.md) | Docker Compose dev/prod, Caddy reverse proxy, RustFS | `infra/`, `Dockerfile` |
-| [CI / Quality](/openwiki/operations/ci.md) | Forgejo Actions quality pipeline — path-filtered jobs, quality gates, ephemeral-stack E2E | `.forgejo/workflows/quality.yml` |
+| [Deployment](/openwiki/operations/deployment.md) | Docker Compose dev/prod, Caddy reverse proxy, RustFS, private Prometheus `/metrics` scrape | `infra/`, `Dockerfile` |
+| [CI / Quality](/openwiki/operations/ci.md) | Forgejo Actions quality pipeline — path-filtered jobs, quality gates, ephemeral-stack E2E, production observability smoke | `.forgejo/workflows/quality.yml` |
 | [Scripts](/openwiki/operations/scripts.md) | Ephemeris sync, database backup | `scripts/` |
 
 ## Infrastructure
@@ -96,8 +96,5 @@ See [Testing](/openwiki/testing.md).
 
 - **CI deploy step** — quality gates are automated (see [CI / Quality Pipeline](/openwiki/operations/ci.md)) but deployment is still manual Docker Compose on the host; no deploy workflow yet
 - **Scheduled ephemeris cron** — production needs daily `ephemeris:sync`; configured as a Compose ops profile
-- **Restore drill** — backup script exists but restore procedure is manual and untested in CI
-- **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
-on needs daily `ephemeris:sync`; configured as a Compose ops profile
 - **Restore drill** — backup script exists but restore procedure is manual and untested in CI
 - **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
