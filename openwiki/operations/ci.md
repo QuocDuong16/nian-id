@@ -1,7 +1,7 @@
 ---
 type: Operations
 title: CI / Quality Pipeline
-description: Forgejo Actions quality workflow for nian.id — path-filtered change detection, lint/typecheck/test/build gates, DIND ephemeral-stack E2E, and a final quality gate.
+description: Forgejo Actions quality workflow for nian.id — path-filtered change detection, lint/typecheck/test/build gates, DIND ephemeral-stack E2E, a production observability smoke, and a final quality gate.
 tags: [ci, forgejo-actions, quality]
 ---
 
@@ -16,7 +16,7 @@ The repo uses [Forgejo Actions](https://forgejo.org/docs/latest/admin/actions/) 
 
 ## Pipeline shape
 
-`quality.yml` is a four-job pipeline. A `changes` job detects which areas the diff touches and enables the `web` and `integration` jobs accordingly; a final `quality` gate only passes if every enabled job succeeded (or was safely skipped).
+`quality.yml` is a five-job pipeline. A `changes` job detects which areas the diff touches and enables the `web`, `integration`, and `observability-smoke` jobs accordingly; a final `quality` gate only passes if every enabled job succeeded (or was safely skipped).
 
 ```mermaid
 flowchart TD
@@ -24,15 +24,19 @@ flowchart TD
     CH["changes: path-filtered diff detection"]
     WEB["web: lint, format, typecheck, unit tests, build, audit, no eslint-disable"]
     INT["integration: ephemeral Postgres + RustFS in DIND, Playwright E2E"]
-    Q["quality: gate on changes + web + integration results"]
+    OBS["observability-smoke: production Compose stack, smoke-observability.sh (network mode)"]
+    Q["quality: gate on changes + web + integration + observability-smoke results"]
 
     TRIG --> CH
     CH -->|web=true| WEB
     CH -->|integration=true| INT
+    CH -->|integration=true| OBS
     WEB --> INT
+    WEB --> OBS
     CH --> Q
     WEB --> Q
     INT --> Q
+    OBS --> Q
 ```
 
 Concurrency is keyed on `quality-${{ forgejo.ref }}` with `cancel-in-progress: true`, so a new push cancels the in-flight run for the same ref.
@@ -77,9 +81,19 @@ Runs when `integration=true` and only after the `web` job succeeded or was skipp
 
 Playwright config applies 2 retries in CI and traces on first retry (see [Testing](/openwiki/testing.md#e2e-tests)).
 
+## `observability-smoke` job
+
+Runs when `integration=true` and only after the `web` job succeeded or was skipped. It builds and starts the **production** stack (`infra/compose.prod.yml`) in DIND, then runs [the observability smoke test](/openwiki/operations/deployment.md#observability-smoke-test) (`infra/smoke-observability.sh`) in `SMOKE_MODE=network` mode:
+
+- Copies `infra/.env.production.example` → `infra/.env.production` and rewrites DB/secret values for CI
+- Comments out the Caddy host-published ports in `compose.prod.yml` — the network mode reaches Caddy from inside the compose network, so concurrent jobs on a shared Docker daemon cannot collide on fixed ports
+- Starts the stack with `up -d --build` under the isolated project `nianid-ci-${FORGEJO_RUN_ID}`; on failure it dumps `ps -a` (showing exited/restarting containers) plus full logs for diagnostics
+- Asserts public `/metrics` → 404, `/api/health` → 200, and internal `GET /metrics` → 200 with all RED metrics present
+- Always tears down with `down -v --remove-orphans`
+
 ## `quality` gate
 
-Always runs (needs all jobs, `if: always()`). Passes only when `changes` succeeded and `web`/`integration` each ended `success` or `skipped`. This is what PRs must clear to be mergeable.
+Always runs (needs all jobs, `if: always()`). Passes only when `changes` succeeded and `web`/`integration`/`observability-smoke` each ended `success` or `skipped`. This is what PRs must clear to be mergeable.
 
 ## Notes
 

@@ -92,7 +92,8 @@ See [Deployment](/openwiki/operations/deployment.md) and [Admin CMS](/openwiki/d
 
 The app emits structured JSON logs — one JSON object per line on stdout.
 
-- **Access logs** — `/src/instrumentation.ts` registers Next.js instrumentation that patches `http.Server.prototype.emit` (Node runtime only). Every request gets a `request_id` UUID assigned as the `x-request-id` request/response header, and on response `finish` it logs `method`, `path`, `status`, and `duration_ms`. Example: `{"level":"info","time":"...","message":"request completed","request_id":"<uuid>","method":"GET","path":"/vi","status":200,"duration_ms":42}`.
+- **Access logs** — `/src/instrumentation.ts` loads `/src/server/request-observability.ts` only in the Node.js runtime (the Edge build of instrumentation stays free of `node:` imports). It patches `http.Server.prototype.emit`: every request gets a `request_id` UUID assigned as the `x-request-id` request/response header, and on response `finish` it logs `method`, `path`, `status`, and `duration_ms`. The logged status is the **committed** status captured at the first header commit (`writeHead`/`flushHeaders`); later `response.statusCode` reassignments after headers were already sent never overwrite it (a `write()` that commits 200 followed by `statusCode = 500` logs 200), and a `writeHead` that throws commits nothing. Example: `{"level":"info","time":"...","message":"request completed","request_id":"<uuid>","method":"GET","path":"/vi","status":200,"duration_ms":42}`.
+- **Prometheus RED metrics** — the same emit hook records RED metrics into a dedicated prom-client registry (`/src/server/metrics/registry.ts`): `http_requests_total` (counter), `http_request_duration_seconds` (histogram, buckets 5ms–30s), and `http_requests_in_flight` (gauge), labeled `method`, `route`, `status`. The `route` label is a bounded registered template (e.g. `/admin/projects/{id}`) resolved by `/src/server/metrics/routes.ts`; unknown paths collapse to `unmatched` and non-standard methods to `OTHER`. The scrape endpoint `/metrics` and `/_next/*` static assets are excluded from tracking. The registry lives on `globalThis` (`__nian_id_metrics__`) because Next.js bundles instrumentation and route handlers separately, so `/src/app/metrics/route.ts` (Node runtime, `force-dynamic`) reads the same instance the hook writes. Spec: `obs.niand.io.vn/docs/application-integration.md`.
 - **App logs** — `/src/server/log.ts` exports `log.debug/info/warn/error`. It respects `LOG_LEVEL` (defaults to `info` in production, `debug` in dev), serializes `Error` objects to `{name, message, stack}`, and writes `{level, time, message, ...fields}`. Route handlers (health, contact, media uploads), admin actions, and maintenance scripts (migrate, seed, ephemeris sync, backup) use it instead of `console.*`, passing `request_id: requestIdFrom(headers)` so handler logs correlate with the access log.
 - **Where logs land** — in Docker Compose via `docker compose logs`; in the ops profile, ephemeris failures are tagged with their `run_id`. The external observability stack consumes the compose `observability.*` labels (see [Deployment — Observability](/openwiki/operations/deployment.md#observability)).
 
@@ -102,7 +103,11 @@ The app emits structured JSON logs — one JSON object per line on stdout.
 |---|---|
 | `/src/app/layout.tsx` | Root layout with Umami tracker/recorder injection, font, theme |
 | `/src/proxy.ts` | Locale middleware; sets `x-portfolio-admin` on `/admin` |
-| `/src/instrumentation.ts` | Access logs + per-request `x-request-id` |
+| `/src/instrumentation.ts` | Loads request observability (Node runtime only) |
+| `/src/server/request-observability.ts` | `emit` hook: access logs, `x-request-id`, committed-status capture, RED metric recording |
+| `/src/server/metrics/registry.ts` | Prom-client RED registry, shared via `globalThis` |
+| `/src/server/metrics/routes.ts` | Bounded `route`/`method` label resolution for RED metrics |
+| `/src/app/metrics/route.ts` | `GET /metrics` scrape endpoint (Node runtime, force-dynamic) |
 | `/src/server/log.ts` | Structured JSON logger (levels + `LOG_LEVEL`) |
 | `/src/auth.ts` | NextAuth configuration & admin guard |
 | `/src/server/env.ts` | Zod-validated environment variables |

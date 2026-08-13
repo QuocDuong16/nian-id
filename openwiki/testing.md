@@ -29,6 +29,9 @@ All unit tests use Bun's built-in test runner and are colocated with their sourc
 | `/src/features/universe/ephemeris/interpolate.test.ts` | `hermitePosition`, `interpolateBodies` — interpolation logic and edge cases |
 | `/src/features/universe/scene/orbital.test.ts` | `approximatePosition`, `presentationPosition`, `physicalDistanceAu` |
 | `/src/features/universe/scene/rotation.test.ts` | `createRotationClock`, `axialRotationAngle`, `setRotationClockMode` |
+| `/src/server/metrics/registry.test.ts` | Prometheus RED registry creation, instrumentation recording via a real `http.Server`, and `GET /metrics` scrape output |
+| `/src/server/metrics/routes.test.ts` | `routeTemplateFor` template matching, `normalizeMethod`, `isTrackedPath`, route-template parity with `src/app` |
+| `/src/server/request-observability.test.ts` | Committed-status capture on first `writeHead`/`flushHeaders`, invalid `writeHead` commits no telemetry, single-install guard, access-log + RED-metric agreement |
 
 ## E2E tests
 
@@ -39,6 +42,8 @@ All unit tests use Bun's built-in test runner and are colocated with their sourc
 | Portfolio renders database-backed bilingual content | Page loads, heading visible, loader gone, locale switch works (VI/EN) |
 | Contact form opens | Dialog opens with "not a chatbot" text |
 | Unauthenticated admin redirect to login | `/admin` → `/admin/login` with heading |
+
+`/e2e/metrics.spec.ts` asserts the `/metrics` endpoint exposes the Prometheus RED metrics — it first hits `/vi` so the instrumentation hook populates counters, then checks the response contains the `http_requests_total` / `http_request_duration_seconds` / `http_requests_in_flight` metric types and that `route="/{locale}"` appears while `route="/vi"` does not (the templated label, not the raw path).
 
 ### Playwright configuration (`/playwright.config.ts`)
 

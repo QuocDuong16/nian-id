@@ -58,6 +58,7 @@ This page is for future AI agents and human maintainers who need to make changes
 - In route handlers, pass `request_id: requestIdFrom(headers)` so handler logs correlate with the per-request access log emitted by `/src/instrumentation.ts` (which assigns the `x-request-id` header).
 - `LOG_LEVEL` (debug|info|warn|error) filters output and defaults to `info` in production, `debug` in dev.
 - Admin mutations run through `runAdminAction(message, mutation, onFailure?)`; use the optional `onFailure` callback for server-side error logging.
+- Observability internals live in `/src/server/request-observability.ts` (the `emit` hook that logs access entries, captures the committed status, and records RED metrics) and `/src/server/metrics/` (registry + route templating); see [Architecture Overview — Logging & observability](/openwiki/architecture/overview.md#logging--observability). The `/metrics` endpoint must stay private to the Docker network — Caddy answers it with 404 publicly (see [Deployment — Observability](/openwiki/operations/deployment.md#observability)).
 
 ## Change impact areas
 
@@ -113,7 +114,8 @@ This page is for future AI agents and human maintainers who need to make changes
 |---|---|
 | `/src/server/env.ts` | Single source of truth for all env vars |
 | `/src/server/log.ts` | Structured JSON logger (levels, `LOG_LEVEL`, request-id helper) |
-| `/src/instrumentation.ts` | Access logs and per-request `x-request-id` |
+| `/src/instrumentation.ts` | Loads request observability (access logs, `x-request-id`, RED metrics) in the Node runtime |
+| `/src/server/request-observability.ts` | Access-log `emit` hook + Prometheus RED metric recording; committed-status capture |
 | `/src/db/schema/index.ts` | Complete PostgreSQL schema |
 | `/src/auth.ts` | Auth config, requireAdmin guard, OAuth setup |
 | `/src/proxy.ts` | Locale middleware (affects all non-API routes) |
@@ -125,15 +127,10 @@ This page is for future AI agents and human maintainers who need to make changes
 
 ## CI / Documentation
 
-- `.forgejo/workflows/quality.yml` runs the quality pipeline on PRs and pushes to `main`: a path-filtered `changes` job enables `web` (lint, format, typecheck, unit tests, build, audit, rejects `eslint-disable` comments) and `integration` (ephemeral Postgres/RustFS stack in DIND + Playwright E2E), and a final `quality` gate fails the run unless all enabled jobs pass or are safely skipped. See [CI / Quality Pipeline](/openwiki/operations/ci.md)
+- `.forgejo/workflows/quality.yml` runs the quality pipeline on PRs and pushes to `main`: a path-filtered `changes` job enables `web` (lint, format, typecheck, unit tests, build, audit, rejects `eslint-disable` comments), `integration` (ephemeral Postgres/RustFS stack in DIND + Playwright E2E), and `observability-smoke` (production Compose stack + `infra/smoke-observability.sh` in network mode); a final `quality` gate fails the run unless all enabled jobs pass or are safely skipped. See [CI / Quality Pipeline](/openwiki/operations/ci.md)
 - `.forgejo/workflows/openwiki-update.yml` runs daily (08:00 Asia/Ho_Chi_Minh) on Forgejo Actions to regenerate wiki docs, then opens/updates a PR (`openwiki/update` → `main`)
 - The workflow runs `openwiki@0.2.3` against the OpenAI-compatible endpoint `https://opencode.ai/zen/go/v1` (model `deepseek-v4-flash`); it requires the `OPENWIKI_FORGEJO_TOKEN` and `OPENAI_COMPATIBLE_API_KEY` secrets
 - `renovate.json` automates dependency updates (npm, Bun, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
-- `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
-- Wiki pages are auto-generated — do not hand-edit unless explicitly asked
-- `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually
-- `openwiki/INSTRUCTIONS.md` is the user-authored brief — do not edit during routine updates
-novate.json` automates dependency updates (npm, Bun, Dockerfile, Compose, Forgejo Actions) with scheduled weekly batches, release-age delays, and OSV vulnerability alerts
 - `openwiki/` is excluded from Prettier via `.prettierignore`, so generated docs do not fail `bun run check`
 - Wiki pages are auto-generated — do not hand-edit unless explicitly asked
 - `AGENTS.md` and `CLAUDE.md` contain OpenWiki metadata — do not edit manually

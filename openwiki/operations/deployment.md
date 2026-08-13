@@ -73,9 +73,9 @@ docker compose -f infra/compose.prod.yml up -d --build app caddy
 | `postgres` | postgres:18.4-alpine | unless-stopped | Healthcheck via pg_isready; compose still mounts `./postgres/init` but the directory is empty since the Umami bootstrap script was removed |
 | `storage` | rustfs/rustfs:1.0.0-beta.2 | unless-stopped | S3-compatible |
 | `migrate` | Dockerfile target `operations` | no | Runs migrations, then exits |
-| `app` | Dockerfile target `production` | unless-stopped | Standalone Next.js |
+| `app` | Dockerfile target `production` | unless-stopped | Standalone Next.js; `expose` 3000 only (no public `ports`) so `/metrics` stays private to the Docker network |
 | `ephemeris` | Dockerfile target `operations` | no | `--profile ops`, for cron |
-| `caddy` | caddy:2.11.4-alpine | unless-stopped | Reverse proxy + TLS |
+| `caddy` | Built from `infra/caddy/Dockerfile` (FROM caddy:2.11.4-alpine) | unless-stopped | Reverse proxy + TLS; Caddyfile baked into the image |
 
 ### Dockerfile stages
 
@@ -100,7 +100,11 @@ Since the Bun → Node migration, the app runtime (`development`, `builder`, `pr
 
 The former `{$ANALYTICS_DOMAIN}` block was removed with the Umami service.
 
+The Caddyfile also answers `/metrics` — and every subpath — with 404 on the public gateway, so the Prometheus scrape endpoint is reachable only from inside the Docker network (see [Observability](#observability)).
+
 Uses `auto_https off` — TLS must be configured separately or through Caddy's automatic ACME when proper DNS is set.
+
+The Caddyfile is baked into the image by `infra/caddy/Dockerfile` (`COPY Caddyfile /etc/caddy/Caddyfile`) instead of bind-mounted: file bind mounts resolve on the Docker daemon host and break with remote daemons, which is how the observability smoke test runs in CI.
 
 ## Analytics
 
@@ -115,7 +119,20 @@ See the [Environment](#environment-separation) vars below and the [Quickstart en
 
 Every service in `infra/compose.prod.yml` carries `observability.*` Docker labels (`observability.enabled`, `observability.project`, `observability.service`, `observability.component`) marking the service, component type (database/storage/frontend/background/gateway), and project — intended to be picked up by an external metrics/discovery scraper.
 
-The app itself emits structured JSON logs: an access log for every request with a `request_id`, plus `log.*` statements from routes, admin actions, and maintenance scripts. `LOG_LEVEL` (debug|info|warn|error) controls verbosity — see [Architecture Overview — Logging & observability](/openwiki/architecture/overview.md#logging--observability).
+The app exposes Prometheus RED metrics at `GET /metrics` (port 3000) per the contract `https://obs.niand.io.vn/docs/application-integration.md` — `http_requests_total`, `http_request_duration_seconds`, `http_requests_in_flight` with bounded `method`/`route`/`status` labels (see [Architecture Overview — Logging & observability](/openwiki/architecture/overview.md#logging--observability) for the app-side details). In production the app only `expose`s port 3000 (no public `ports`), the `app` service carries `observability.metrics.enabled/port/path` labels for the scraper, and Caddy answers `/metrics` (and subpaths) with 404 on the public gateway — so the endpoint is reachable only from inside the Docker network.
+
+The app itself also emits structured JSON logs: an access log for every request with a `request_id`, plus `log.*` statements from routes, admin actions, and maintenance scripts. `LOG_LEVEL` (debug|info|warn|error) controls verbosity.
+
+### Observability smoke test
+
+`infra/smoke-observability.sh` verifies the contract against the running production stack: public `/metrics`, `/metrics/`, and nested subpaths must all return 404 through the Caddy gateway, `/api/health` must still return 200 publicly, and `GET /metrics` inside the Docker network must return 200 with all three RED metrics present. Run it with `make smoke` (in `infra/`) or `SMOKE_MODE=... infra/smoke-observability.sh`.
+
+Two modes:
+
+- `host` (default) — reaches the public gateway through its host-published port (`PUBLIC_HOST`, port parsed from `compose.prod.yml`). Used for local `make smoke`.
+- `network` — reaches Caddy from inside the compose network via a temporary curl container (`CURL_IMAGE`, default `curlimages/curl:8.13.0`), so no host port is published or needed. Used in CI on shared Docker daemons to avoid port collisions.
+
+CI builds the production stack and runs the smoke test in network mode on every PR/push (see [CI / Quality Pipeline — observability-smoke](/openwiki/operations/ci.md#observability-smoke-job)).
 
 ### Environment separation
 
@@ -156,4 +173,5 @@ Infra `Makefile` (`infra/Makefile`):
 make docker-up    # docker compose up -d --build
 make docker-down  # docker compose down
 make docker-logs  # tail logs
+make smoke        # run the observability smoke test (host mode)
 ```
