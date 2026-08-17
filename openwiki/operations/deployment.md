@@ -23,7 +23,7 @@ Services in `infra/compose.dev.yml`:
 
 | Service | Image | Ports | Notes |
 |---|---|---|---|
-| `postgres` | postgres:18.4-alpine | 5432 | Healthcheck via pg_isready |
+| `postgres` | postgres:18.6-alpine | 5432 | Healthcheck via pg_isready |
 | `storage` | rustfs/rustfs:1.0.0-beta.2 | 9000 (S3), 9001 (console) | RustFS S3-compatible |
 | `app` | Dockerfile target development | 3000 | Only with `--profile full` |
 
@@ -70,7 +70,7 @@ docker compose -f infra/compose.prod.yml up -d --build app caddy
 
 | Service | Image / Target | Restart | Notes |
 |---|---|---|---|
-| `postgres` | postgres:18.4-alpine | unless-stopped | Healthcheck via pg_isready; compose still mounts `./postgres/init` but the directory is empty since the Umami bootstrap script was removed |
+| `postgres` | postgres:18.6-alpine | unless-stopped | Healthcheck via pg_isready; compose still mounts `./postgres/init` but the directory is empty since the Umami bootstrap script was removed |
 | `storage` | rustfs/rustfs:1.0.0-beta.2 | unless-stopped | S3-compatible |
 | `migrate` | Dockerfile target `operations` | no | Runs migrations, then exits |
 | `app` | Dockerfile target `production` | unless-stopped | Standalone Next.js; `expose` 3000 only (no public `ports`) so `/metrics` stays private to the Docker network |
