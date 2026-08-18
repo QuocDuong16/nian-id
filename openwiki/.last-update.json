@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-08-17T01:45:41.183Z",
+  "updatedAt": "2026-08-18T01:18:47.939Z",
   "command": "update",
-  "gitHead": "53627acff1d6f3af771f11899db50bbbb6935644",
-  "model": "deepseek-v4-flash"
+  "gitHead": "0e20fc851e8e84e2c43abf6162b74bc09ccf6b86",
+  "model": "mimo-v2.5"
 }
