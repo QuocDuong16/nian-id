@@ -158,7 +158,7 @@ describe("committed HTTP status accounting", () => {
       // header write until end() and re-reads statusCode, so the client there
       // receives 500 even though writeHead(201) was the first commit. The
       // Node-runtime describe below re-proves wire status = telemetry status
-      // under the production runtime (Node 24).
+      // under the production runtime (Node 26).
       await expectCommittedStatus(server, 201, process.versions.bun ? 500 : 201);
       const values = series(await registry.metrics());
       expect(values.get('http_requests_total{method="GET",route="/api/health",status="500"}')).toBe(
@@ -238,7 +238,7 @@ describe("committed HTTP status accounting", () => {
 /**
  * The commit scenarios above run under Bun, whose node:http defers the header
  * write until the first flush/end (test B documents the one place the wire
- * status therefore differs from Node). Production runs nian-id on Node 24, so
+ * status therefore differs from Node). Production runs nian-id on Node 26, so
  * this describe bundles the module for the Node runtime with Bun and re-runs
  * the same scenarios in a Node subprocess, proving the contract invariant —
  * the client's wire status equals the committed status in logs and Prometheus
