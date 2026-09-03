@@ -119,6 +119,8 @@ This page is for future AI agents and human maintainers who need to make changes
 | `/src/db/schema/index.ts` | Complete PostgreSQL schema |
 | `/src/auth.ts` | Auth config, requireAdmin guard, OAuth setup |
 | `/src/proxy.ts` | Locale middleware (affects all non-API routes) |
+| `/src/lib/detect-locale.ts` | Accept-Language parsing, manual locale cookie/localStorage persistence |
+| `/src/server/services/notify-telegram.ts` | Fire-and-forget Telegram notification for contact form submissions |
 | `/next.config.ts` | Security headers, standalone output mode |
 | `/Dockerfile` | Multi-stage build for dev, production, operations |
 | `/infra/compose.prod.yml` | Production service topology |

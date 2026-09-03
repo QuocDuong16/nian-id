@@ -35,7 +35,7 @@ The same gates run automatically on PRs and pushes to `main` via the [CI / Quali
 
 ## Architecture
 
-- **Locale routing**: middleware (`/src/proxy.ts`) redirects `/` to `/vi` and sets `x-portfolio-locale` header on non-API routes.
+- **Locale routing**: middleware (`/src/proxy.ts`) checks a `nian-locale` cookie for manual locale preference, falls back to `Accept-Language` header parsing (`/src/lib/detect-locale.ts`), and sets `x-portfolio-locale` header on non-API routes.
 - **SSR pages**: portfolio home (`/[locale]`) and case study pages (`/[locale]/work/[slug]`) are `force-dynamic`.
 - **Client-only 3D**: Babylon.js is dynamically imported inside `useEffect` — it never touches SSR.
 - **Content**: Lives in PostgreSQL, read by localized repository queries in `/src/server/repositories/portfolio.ts`.
@@ -80,6 +80,7 @@ All env vars are validated at boot by `/src/server/env.ts` via a Zod schema. Key
 | Database | `DATABASE_URL` |
 | Storage | `S3_ENDPOINT`, `S3_BROWSER_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` |
 | Contact | `CONTACT_HASH_SECRET` |
+| Notifications | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` (optional — fire-and-forget Telegram ping on new contact submissions) |
 | Ephemeris | `JPL_HORIZONS_URL`, `EPHEMERIS_MAX_STALE_HOURS` |
 | Analytics | `UMAMI_SCRIPT_URL`, `UMAMI_RECORDER_URL`, `UMAMI_WEBSITE_ID` |
 | Logging | `LOG_LEVEL` (debug\|info\|warn\|error) |
@@ -88,7 +89,7 @@ All env vars are validated at boot by `/src/server/env.ts` via a Zod schema. Key
 
 See [Testing](/openwiki/testing.md).
 
-- **Unit tests**: `bun test src` — tests for admin actions, filters, ephemeris parsing, interpolation, orbital math, rotation
+- **Unit tests**: `bun test src` — tests for admin actions, filters, ephemeris parsing, interpolation, orbital math, rotation, locale detection, and Telegram notifications
 - **E2E tests**: `bun run test:e2e` — Playwright with Chromium + Pixel 7 profiles
 - **Validation scripts**: `bun run check`, `make check` (also runs `bun audit --prod` + build), `make quality-check` (also rejects `eslint-disable` comments — see [CI / Quality Pipeline](/openwiki/operations/ci.md))
 

@@ -59,8 +59,8 @@ Key subsystems:
 |---|---|---|
 | Body definitions | `bodies.ts` | Radii, colors, orbital elements, rotation periods, bilingual names/descriptions |
 | Orbital mechanics | `orbital.ts` | Kepler solver, presentation scale transforms, orbit guide paths |
-| Rotation | `rotation.ts` | Axial rotation clock with realtime (1x) and presentation (300x) modes |
-| Scene creation | `create-universe.ts` | Camera, lights, meshes, particles, interaction, modes |
+| Rotation | `rotation.ts` | Axial rotation clock with realtime (1x), presentation (300x), and absolute (timeline) modes |
+| Scene creation | `create-universe.ts` | Camera, lights, meshes, particles, interaction, modes, time machine |
 | Audio | `audio-controller.ts` | Web Audio procedural synthesis + media playback |
 
 ### Visual features
@@ -84,6 +84,7 @@ Key subsystems:
 | Orbit toggle | Show/hide orbit guide lines |
 | Label toggle | Show/hide body name labels |
 | Rotation mode | Realtime (1x) ↔ Presentation (300x) |
+| Time machine | Simulated timeline with play/pause and configurable speed (1 min/s to 1 week/s); falls back to Keplerian orbital elements outside the ephemeris sample window |
 
 ## Audio (`/src/features/universe/audio/audio-controller.ts`)
 
