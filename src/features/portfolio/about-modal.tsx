@@ -24,6 +24,7 @@ export function AboutModal({
           galaxy: "Thiên hà",
           orbit: "Quỹ đạo",
           labels: "Nhãn",
+          timeline: "Máy thời gian",
         }
       : {
           close: "Close",
@@ -32,6 +33,7 @@ export function AboutModal({
           galaxy: "Galaxy",
           orbit: "Orbit",
           labels: "Labels",
+          timeline: "Time machine",
         };
   return (
     <div
@@ -86,6 +88,10 @@ export function AboutModal({
               <div className="keyrow">
                 <span>{copy.labels}</span>
                 <kbd>L</kbd>
+              </div>
+              <div className="keyrow">
+                <span>{copy.timeline}</span>
+                <kbd>T</kbd>
               </div>
             </div>
             <div className="about-quote">“{about.quote}”</div>

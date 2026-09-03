@@ -1,8 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { localeFromAcceptLanguage, MANUAL_LOCALE_COOKIE } from "@/lib/detect-locale";
 
 export function proxy(request: NextRequest) {
   if (request.nextUrl.pathname === "/") {
-    return NextResponse.redirect(new URL("/vi", request.url));
+    // Auto-detect only until the visitor picks a locale manually; the cookie is
+    // written by the locale switch (mirrored in localStorage on the client).
+    const manual = request.cookies.get(MANUAL_LOCALE_COOKIE)?.value;
+    const locale =
+      manual === "vi" || manual === "en"
+        ? manual
+        : localeFromAcceptLanguage(request.headers.get("accept-language"));
+    return NextResponse.redirect(new URL(`/${locale}`, request.url));
   }
 
   const locale = request.nextUrl.pathname.split("/")[1];

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { contactMessages, contactRateLimits, projects } from "@/db/schema";
@@ -5,6 +6,7 @@ import { db } from "@/server/db/client";
 import { env } from "@/server/env";
 import { log, requestIdFrom } from "@/server/log";
 import { hashClient, verifyContactToken } from "@/server/services/contact-token";
+import { sendContactNotification } from "@/server/services/notify-telegram";
 
 const requestSchema = z.object({
   locale: z.enum(["vi", "en"]),
@@ -80,16 +82,19 @@ export async function POST(request: Request) {
     }
 
     const spamScore = (input.website ? 10 : 0) + (Date.now() - issuedAt < 3000 ? 5 : 0);
+    let projectSlug: string | null = null;
     if (input.projectId) {
       const project = await db
-        .select({ id: projects.id })
+        .select({ id: projects.id, slug: projects.slug })
         .from(projects)
         .where(sql`${projects.id} = ${input.projectId}`)
         .limit(1);
       if (!project[0]) {
         return Response.json({ ok: false, error: "invalid_project" }, { status: 400 });
       }
+      projectSlug = project[0].slug;
     }
+    const receivedAt = new Date();
     await db.insert(contactMessages).values({
       locale: input.locale,
       name: input.name,
@@ -101,6 +106,19 @@ export async function POST(request: Request) {
       clientHash,
       sourcePath: new URL(request.url).pathname,
     });
+
+    // Telegram ping runs after the response so submission latency never grows.
+    after(() =>
+      sendContactNotification({
+        name: input.name,
+        email: input.email,
+        message: input.message,
+        locale: input.locale,
+        projectSlug,
+        spamScore,
+        receivedAt,
+      }),
+    );
 
     return Response.json({ ok: true }, { status: 201 });
   } catch (error) {

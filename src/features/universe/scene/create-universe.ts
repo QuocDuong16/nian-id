@@ -39,6 +39,7 @@ import {
 } from "./orbital";
 import {
   axialRotationAngle,
+  absoluteRotationAngle,
   createRotationClock,
   ROTATION_REFERENCE_EPOCH_MS,
   setRotationClockMode,
@@ -49,6 +50,10 @@ export type { RotationMode } from "./rotation";
 
 export type UniverseMode = "solar" | "galaxy";
 
+/** Time machine state: either tracking wall-clock time or a simulated epoch. */
+export type TimelineState =
+  { mode: "live" } | { mode: "timeline"; epochMs: number; playing: boolean; speed: number };
+
 export type UniverseController = {
   focusBody: (bodyKey: BodyKey) => void;
   resetCamera: () => void;
@@ -57,6 +62,7 @@ export type UniverseController = {
   setLabels: (visible: boolean) => void;
   setAsteroids: (visible: boolean) => void;
   setRotationMode: (mode: RotationMode) => void;
+  setTimelineState: (state: TimelineState) => void;
   dispose: () => void;
 };
 
@@ -83,6 +89,7 @@ type UniverseOptions = {
   samples: PublicEphemerisSample[];
   onSelectBody: (bodyKey: BodyKey) => void;
   onReady: () => void;
+  onTimelineTick?: (epochMs: number) => void;
 };
 
 function hashSeed(value: string) {
@@ -384,6 +391,20 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   let targetAlpha: number | null = null;
   let targetBeta: number | null = null;
   let rotationClock = createRotationClock(Date.now());
+  let timelineState: TimelineState = { mode: "live" };
+  let simEpochMs = Date.now();
+  let lastTimelineEmit = 0;
+  // Ephemeris interpolation is only trustworthy inside the synced window;
+  // outside it the Keplerian fallback keeps the time machine moving.
+  const sampleWindow = options.samples.length
+    ? options.samples.reduce(
+        (window, sample) => ({
+          min: Math.min(window.min, sample.epochMs),
+          max: Math.max(window.max, sample.epochMs),
+        }),
+        { min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY },
+      )
+    : null;
 
   options.labelsRoot.replaceChildren();
 
@@ -748,7 +769,11 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   }
 
   function updatePositions(epochMs: number) {
-    const live = interpolateBodies(options.samples, epochMs);
+    const withinWindow =
+      sampleWindow !== null && epochMs >= sampleWindow.min && epochMs <= sampleWindow.max;
+    const live = withinWindow
+      ? interpolateBodies(options.samples, epochMs)
+      : new Map<BodyKey, Vector3Tuple>();
     const heliocentricPositions = new Map<BodyKey, Vector3Tuple>();
     for (const body of bodies) {
       if (body.key === "moon") continue;
@@ -868,19 +893,31 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     const nowUtcMs = Date.now();
     const deltaSeconds = Math.min(0.05, (nowFrame - lastFrame) / 1000);
     lastFrame = nowFrame;
-    updatePositions(nowUtcMs);
+    let epochMs = nowUtcMs;
+    if (timelineState.mode === "timeline") {
+      if (timelineState.playing) {
+        simEpochMs += deltaSeconds * 1000 * timelineState.speed;
+      }
+      epochMs = simEpochMs;
+      if (nowFrame - lastTimelineEmit >= 200) {
+        lastTimelineEmit = nowFrame;
+        options.onTimelineTick?.(simEpochMs);
+      }
+    }
+    updatePositions(epochMs);
+    const timelineActive = timelineState.mode === "timeline";
     for (const body of bodies) {
       const spinNode = spinNodes.get(body.key);
-      if (spinNode)
-        spinNode.rotation.y = axialRotationAngle(nowUtcMs, body.rotationDays, rotationClock);
+      if (!spinNode) continue;
+      spinNode.rotation.y = timelineActive
+        ? absoluteRotationAngle(epochMs, body.rotationDays)
+        : axialRotationAngle(nowUtcMs, body.rotationDays, rotationClock);
     }
     if (earthCloudSpinNode)
-      earthCloudSpinNode.rotation.y = axialRotationAngle(
-        nowUtcMs,
-        EARTH_CLOUD_ROTATION_DAYS,
-        rotationClock,
-      );
-    const visualElapsedSeconds = (nowUtcMs - ROTATION_REFERENCE_EPOCH_MS) / 1000;
+      earthCloudSpinNode.rotation.y = timelineActive
+        ? absoluteRotationAngle(epochMs, EARTH_CLOUD_ROTATION_DAYS)
+        : axialRotationAngle(nowUtcMs, EARTH_CLOUD_ROTATION_DAYS, rotationClock);
+    const visualElapsedSeconds = (epochMs - ROTATION_REFERENCE_EPOCH_MS) / 1000;
     for (const ring of movingRingTextures) {
       ring.texture.uOffset = (((visualElapsedSeconds * ring.speed) % 1) + 1) % 1;
     }
@@ -926,6 +963,11 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     },
     setRotationMode(nextRotationMode) {
       rotationClock = setRotationClockMode(rotationClock, nextRotationMode, Date.now());
+    },
+    setTimelineState(next) {
+      timelineState = next;
+      simEpochMs = next.mode === "timeline" ? next.epochMs : Date.now();
+      if (next.mode === "timeline") options.onTimelineTick?.(simEpochMs);
     },
     dispose() {
       window.removeEventListener("resize", resize);

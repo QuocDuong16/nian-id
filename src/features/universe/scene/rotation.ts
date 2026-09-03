@@ -61,6 +61,16 @@ export function axialRotationAngle(
   return wrapTurns(rotationElapsedDaysAt(clock, timestampUtcMs) / rotationDays) * FULL_TURN;
 }
 
+/**
+ * Absolute axial rotation at an explicit epoch, independent of the wall-clock
+ * anchor. Used by the time machine where simulated time replaces the clock.
+ */
+export function absoluteRotationAngle(epochUtcMs: number, rotationDays: number) {
+  if (!Number.isFinite(rotationDays) || rotationDays === 0) return 0;
+  const elapsedDays = (epochUtcMs - ROTATION_REFERENCE_EPOCH_MS) / DAY_MS;
+  return wrapTurns(elapsedDays / rotationDays) * FULL_TURN;
+}
+
 export function shortestAngularDelta(fromRadians: number, toRadians: number) {
   return wrapTurns((toRadians - fromRadians) / FULL_TURN) * FULL_TURN;
 }

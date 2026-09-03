@@ -7,8 +7,10 @@ import { Icon } from "@/components/icon";
 import type { BodyKey } from "@/db/schema";
 import type { PortfolioExperiencePayload } from "@/features/portfolio/types";
 import { AudioController } from "@/features/universe/audio/audio-controller";
+import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
 import type {
   RotationMode,
+  TimelineState,
   UniverseController,
   UniverseMode,
 } from "@/features/universe/scene/create-universe";
@@ -32,6 +34,14 @@ function formatTime(seconds: number) {
   return `${Math.floor(value / 60)}:${String(value % 60).padStart(2, "0")}`;
 }
 
+const TIMELINE_SPEEDS = [
+  { value: 60, vi: "1 phút/giây", en: "1 minute/second" },
+  { value: 3_600, vi: "1 giờ/giây", en: "1 hour/second" },
+  { value: 21_600, vi: "6 giờ/giây", en: "6 hours/second" },
+  { value: 86_400, vi: "1 ngày/giây", en: "1 day/second" },
+  { value: 604_800, vi: "1 tuần/giây", en: "1 week/second" },
+] as const;
+
 export function PortfolioExperience({ payload, contactToken }: PortfolioExperienceProps) {
   const { locale } = payload;
   const controllerRef = useRef<UniverseController | null>(null);
@@ -52,6 +62,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   const [musicElapsed, setMusicElapsed] = useState(0);
   const [volume, setVolume] = useState(35);
   const [toast, setToast] = useState("");
+  const [timelineOpen, setTimelineOpen] = useState(false);
+  const [timelinePlaying, setTimelinePlaying] = useState(false);
+  const [timelineSpeed, setTimelineSpeed] = useState<number>(86_400);
+  const [timelineEpoch, setTimelineEpoch] = useState(() => Date.now());
 
   const projectByBody = useMemo(
     () =>
@@ -64,6 +78,19 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   );
   const selectedProject = selectedBody ? projectByBody.get(selectedBody) : undefined;
   const currentTrack = payload.tracks[trackIndex];
+  const timelineMin = useMemo(() => Date.UTC(new Date().getUTCFullYear(), 0, 1), []);
+  const timelineMax = useMemo(() => Date.UTC(new Date().getUTCFullYear(), 11, 31, 23, 59, 59), []);
+  const timelineDateLabel = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "UTC",
+    });
+    return formatter.format(new Date(timelineEpoch));
+  }, [locale, timelineEpoch]);
 
   const copy =
     locale === "vi"
@@ -104,6 +131,14 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           enableRealtime: "Trở về tốc độ tự quay thời gian thực",
           liveScene: "Live scene",
           quietFrequencies: "Tần số yên tĩnh của Nian",
+          timelineTitle: "Máy thời gian",
+          timelineHint: "Quan sát quỹ đạo theo thời gian mô phỏng",
+          timelinePlay: "Chạy thời gian mô phỏng",
+          timelinePause: "Tạm dừng thời gian mô phỏng",
+          timelineSpeed: "Tốc độ",
+          timelineNow: "Về hiện tại",
+          timelineScrub: "Vệt thời gian mô phỏng",
+          timelineKepler: "Ngoài cửa sổ ephemeris · vị trí Kepler gần đúng",
         }
       : {
           work: "Work",
@@ -141,6 +176,14 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           enableRealtime: "Return to real-time rotation",
           liveScene: "Live scene",
           quietFrequencies: "Nian's quiet frequencies",
+          timelineTitle: "Time machine",
+          timelineHint: "Watch the orbits evolve in simulated time",
+          timelinePlay: "Run simulated time",
+          timelinePause: "Pause simulated time",
+          timelineSpeed: "Speed",
+          timelineNow: "Back to now",
+          timelineScrub: "Simulated time scrubber",
+          timelineKepler: "Outside the ephemeris window · approximate Kepler positions",
         };
 
   const showToast = useCallback((message: string) => {
@@ -154,6 +197,54 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   }, []);
   const handleReady = useCallback(() => setSceneState("ready"), []);
   const handleError = useCallback(() => setSceneState("error"), []);
+  const handleTimelineTick = useCallback((epochMs: number) => setTimelineEpoch(epochMs), []);
+
+  const applyTimelineState = useCallback(
+    (next: { open: boolean; playing: boolean; speed: number; epochMs: number }) => {
+      const state: TimelineState = next.open
+        ? { mode: "timeline", epochMs: next.epochMs, playing: next.playing, speed: next.speed }
+        : { mode: "live" };
+      controllerRef.current?.setTimelineState(state);
+    },
+    [],
+  );
+
+  function openTimeline() {
+    const epochMs = Date.now();
+    setTimelineOpen(true);
+    setTimelinePlaying(false);
+    setTimelineEpoch(epochMs);
+    applyTimelineState({ open: true, playing: false, speed: timelineSpeed, epochMs });
+  }
+
+  function closeTimeline() {
+    setTimelineOpen(false);
+    setTimelinePlaying(false);
+    applyTimelineState({ open: false, playing: false, speed: timelineSpeed, epochMs: Date.now() });
+  }
+
+  function toggleTimelinePlaying() {
+    const playing = !timelinePlaying;
+    setTimelinePlaying(playing);
+    applyTimelineState({ open: true, playing, speed: timelineSpeed, epochMs: timelineEpoch });
+  }
+
+  function changeTimelineSpeed(speed: number) {
+    setTimelineSpeed(speed);
+    applyTimelineState({ open: true, playing: timelinePlaying, speed, epochMs: timelineEpoch });
+  }
+
+  function scrubTimeline(epochMs: number) {
+    setTimelineEpoch(epochMs);
+    applyTimelineState({ open: true, playing: timelinePlaying, speed: timelineSpeed, epochMs });
+  }
+
+  function jumpTimelineToNow() {
+    const epochMs = Date.now();
+    setTimelineEpoch(epochMs);
+    applyTimelineState({ open: true, playing: timelinePlaying, speed: timelineSpeed, epochMs });
+  }
+
   const selectBody = useCallback(
     (bodyKey: BodyKey) => {
       setSelectedBody(bodyKey);
@@ -250,6 +341,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
         setAboutOpen(false);
         setContactOpen(false);
         setProjectMenuOpen(false);
+        if (timelineOpen) closeTimeline();
+      } else if (key === "t") {
+        if (timelineOpen) closeTimeline();
+        else openTimeline();
       }
     };
     window.addEventListener("keydown", keydown);
@@ -272,7 +367,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
 
   return (
     <div
-      className={`portfolio-shell ${selectedProject ? "project-selected" : ""} ${contactOpen ? "contact-open" : ""} ${projectMenuOpen ? "project-menu-open" : ""}`}
+      className={`portfolio-shell ${selectedProject ? "project-selected" : ""} ${contactOpen ? "contact-open" : ""} ${projectMenuOpen ? "project-menu-open" : ""} ${timelineOpen ? "timeline-open" : ""}`}
     >
       <BabylonCanvas
         locale={locale}
@@ -281,6 +376,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
         onSelectBody={selectBody}
         onReady={handleReady}
         onError={handleError}
+        onTimelineTick={handleTimelineTick}
       />
       <div className="vignette" />
 
@@ -318,13 +414,11 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           </button>
         </div>
         <div className="spacer" />
-        <Link
-          className="locale-link"
+        <LocaleSwitchLink
+          locale={locale}
           href={`/${locale === "vi" ? "en" : "vi"}`}
-          hrefLang={locale === "vi" ? "en" : "vi"}
-        >
-          {locale === "vi" ? "EN" : "VI"}
-        </Link>
+          className="locale-link"
+        />
         <button
           className="icon-btn"
           onClick={resetCamera}
@@ -608,18 +702,31 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
             >
               <Icon name="asteroids" />
             </button>
+            <button
+              className={`chip ${timelineOpen ? "active" : ""}`}
+              onClick={() => (timelineOpen ? closeTimeline() : openTimeline())}
+              aria-label={copy.timelineTitle}
+              aria-pressed={timelineOpen}
+              title={`${copy.timelineTitle} (T)`}
+            >
+              <Icon name="clock" />
+            </button>
           </div>
         </section>
       ) : null}
 
       <div className="scene-telemetry">
         <span className="scene-caption">
-          {payload.ephemeris.status === "live" ? copy.live : copy.approximate}
+          {timelineOpen
+            ? copy.timelineKepler
+            : payload.ephemeris.status === "live"
+              ? copy.live
+              : copy.approximate}
         </span>
         <button
           className={`rotation-speed ${rotationMode === "presentation" ? "presentation" : ""}`}
           onClick={toggleRotationMode}
-          disabled={sceneState !== "ready"}
+          disabled={sceneState !== "ready" || timelineOpen}
           aria-pressed={rotationMode === "presentation"}
           aria-label={
             rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
@@ -632,6 +739,67 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           </span>
         </button>
       </div>
+
+      {timelineOpen ? (
+        <section className="timeline-panel glass" aria-label={copy.timelineTitle}>
+          <div className="timeline-head">
+            <span className="timeline-title">
+              <Icon name="clock" /> {copy.timelineTitle}
+            </span>
+            <div className="timeline-head-actions">
+              <button
+                className="timeline-play"
+                onClick={toggleTimelinePlaying}
+                aria-pressed={timelinePlaying}
+                aria-label={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
+                title={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
+              >
+                <Icon name={timelinePlaying ? "pause" : "play"} />
+              </button>
+              <button className="panel-close" onClick={closeTimeline} aria-label={copy.close}>
+                <Icon name="close" />
+              </button>
+            </div>
+          </div>
+          <p className="timeline-hint">{copy.timelineHint}</p>
+          <div className="timeline-date" aria-live="off">
+            <strong>{timelineDateLabel}</strong>
+            <span>UTC</span>
+          </div>
+          <input
+            className="timeline-scrub"
+            type="range"
+            min={timelineMin}
+            max={timelineMax}
+            step={3_600_000}
+            value={Math.min(Math.max(timelineEpoch, timelineMin), timelineMax)}
+            onChange={(event) => scrubTimeline(Number(event.target.value))}
+            aria-label={copy.timelineScrub}
+          />
+          <div className="timeline-meta">
+            <span className="timeline-bound">{new Date(timelineMin).getUTCFullYear()}</span>
+            <label className="timeline-speed">
+              <span className="timeline-speed-label">{copy.timelineSpeed}</span>
+              <select
+                value={timelineSpeed}
+                onChange={(event) => changeTimelineSpeed(Number(event.target.value))}
+              >
+                {TIMELINE_SPEEDS.map((speed) => (
+                  <option key={speed.value} value={speed.value}>
+                    {speed.value.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}× ·{" "}
+                    {locale === "vi" ? speed.vi : speed.en}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="timeline-now" onClick={jumpTimelineToNow}>
+              <Icon name="rewind" /> {copy.timelineNow}
+            </button>
+            <span className="timeline-bound">{new Date(timelineMax).getUTCFullYear()}</span>
+          </div>
+        </section>
+      ) : null}
+
       <button
         className="chat-toggle"
         onClick={() => setContactOpen(true)}

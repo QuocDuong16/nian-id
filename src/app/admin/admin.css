@@ -79,7 +79,8 @@
 .admin-shell {
   min-height: 100svh;
   background:
-    radial-gradient(circle at 80% -10%, rgba(227, 191, 120, 0.055), transparent 32rem),
+    radial-gradient(circle at 82% -12%, rgba(227, 191, 120, 0.06), transparent 34rem),
+    radial-gradient(circle at -10% 30%, rgba(84, 108, 158, 0.07), transparent 30rem),
     var(--admin-bg);
 }
 
@@ -121,7 +122,9 @@
   height: 24px;
   border: 1px solid #9ea3ab;
   border-radius: 50%;
-  box-shadow: inset -6px -3px 0 rgba(227, 191, 120, 0.42);
+  box-shadow:
+    inset -6px -3px 0 rgba(227, 191, 120, 0.42),
+    0 0 18px rgba(227, 191, 120, 0.16);
 }
 
 .admin-sidebar-close {
@@ -159,8 +162,11 @@
 
 .admin-sidebar nav a[aria-current="page"] {
   color: var(--admin-text);
-  background: rgba(227, 191, 120, 0.1);
-  border-color: rgba(227, 191, 120, 0.2);
+  background:
+    linear-gradient(90deg, rgba(227, 191, 120, 0.12), rgba(227, 191, 120, 0.03)),
+    var(--admin-surface-raised);
+  border-color: rgba(227, 191, 120, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .admin-sidebar nav a[aria-current="page"] .admin-icon {
@@ -216,6 +222,7 @@
   place-items: center;
   color: var(--admin-accent);
   background: rgba(227, 191, 120, 0.09);
+  border: 1px solid rgba(227, 191, 120, 0.24);
   border-radius: 50%;
 }
 
@@ -627,12 +634,13 @@
 
 .admin-button--primary {
   color: #16130d;
-  background: var(--admin-accent);
-  border-color: var(--admin-accent);
+  background: linear-gradient(135deg, #f2d492, #dfb469);
+  border-color: transparent;
 }
 
 .admin-button--primary:hover:not(:disabled) {
-  background: var(--admin-accent-strong);
+  background: linear-gradient(135deg, #f7dda1, #e6bd73);
+  box-shadow: 0 8px 22px rgba(227, 191, 120, 0.16);
 }
 
 .admin-button--secondary {
@@ -913,11 +921,96 @@
 }
 
 .admin-metric-card {
-  min-height: 148px;
+  position: relative;
+  min-height: 158px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 10px;
   padding: 22px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.014), transparent), var(--admin-surface);
+  border: 1px solid var(--admin-border-soft);
+  border-radius: var(--admin-radius-lg);
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.admin-metric-card:hover {
+  border-color: #47505e;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+}
+
+.admin-metric-card::after {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  content: "";
+  background: linear-gradient(90deg, var(--admin-accent), transparent 72%);
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.admin-metric-card:hover::after {
+  opacity: 1;
+}
+
+.admin-metric-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-metric-icon {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--admin-accent);
+  background: rgba(227, 191, 120, 0.09);
+  border: 1px solid rgba(227, 191, 120, 0.2);
+  border-radius: 12px;
+}
+
+.admin-metric-label {
+  overflow: hidden;
+  color: var(--admin-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-metric-card strong {
+  font-size: 42px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.admin-metric-card small {
+  color: var(--admin-quiet);
+  font-size: 12px;
+}
+
+.admin-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.admin-quick-card {
+  display: grid;
+  gap: 7px;
+  padding: 20px;
   background: var(--admin-surface);
   border: 1px solid var(--admin-border-soft);
   border-radius: var(--admin-radius-lg);
@@ -926,22 +1019,72 @@
     transform 140ms ease;
 }
 
-.admin-metric-card:hover {
-  border-color: #47505e;
+.admin-quick-card:hover {
+  border-color: rgba(227, 191, 120, 0.42);
   transform: translateY(-2px);
 }
 
-.admin-metric-card span {
-  color: var(--admin-muted);
-  font-size: 13px;
-  font-weight: 500;
+.admin-quick-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 6px;
+  color: var(--admin-accent);
+  background: rgba(227, 191, 120, 0.09);
+  border: 1px solid rgba(227, 191, 120, 0.2);
+  border-radius: 50%;
 }
 
-.admin-metric-card strong {
-  font-size: 38px;
+.admin-quick-card strong {
+  color: var(--admin-text);
+  font-size: 14px;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+}
+
+.admin-quick-card > span:last-child {
+  color: var(--admin-quiet);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.admin-flow-steps {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  counter-reset: admin-step;
+  list-style: none;
+}
+
+.admin-flow-steps li {
+  position: relative;
+  padding-left: 42px;
+  color: var(--admin-muted);
+  counter-increment: admin-step;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.admin-flow-steps li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  color: var(--admin-accent);
+  background: rgba(227, 191, 120, 0.09);
+  border: 1px solid rgba(227, 191, 120, 0.22);
+  border-radius: 50%;
+  content: counter(admin-step);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-flow-steps strong {
+  color: var(--admin-text);
 }
 
 .admin-editor-card {
@@ -1245,16 +1388,21 @@
   place-items: center;
   padding: 20px;
   background:
-    radial-gradient(circle at 50% 15%, rgba(91, 109, 143, 0.24), transparent 32rem), var(--admin-bg);
+    radial-gradient(circle at 50% 15%, rgba(91, 109, 143, 0.24), transparent 32rem),
+    radial-gradient(circle at 85% 90%, rgba(227, 191, 120, 0.05), transparent 26rem),
+    var(--admin-bg);
 }
 
 .admin-login-card {
   width: min(440px, 100%);
   padding: clamp(26px, 6vw, 38px);
-  background: var(--admin-surface);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.016), transparent), var(--admin-surface);
   border: 1px solid var(--admin-border);
   border-radius: var(--admin-radius-lg);
-  box-shadow: var(--admin-shadow);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    var(--admin-shadow);
 }
 
 .admin-login-card h1 {
@@ -1810,7 +1958,8 @@
   .admin-form-grid,
   .admin-form-grid--three,
   .admin-check-grid,
-  .admin-metrics {
+  .admin-metrics,
+  .admin-quick-grid {
     grid-template-columns: 1fr;
   }
 

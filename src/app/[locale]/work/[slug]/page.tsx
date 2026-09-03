@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/icon";
+import { CaseStudyProgress } from "@/features/portfolio/case-study-progress";
+import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
 import { isLocale } from "@/lib/locales";
 import { getPublishedProject } from "@/server/repositories/portfolio";
 
@@ -53,14 +55,17 @@ export default async function CaseStudyPage({ params }: PageProps) {
         };
 
   return (
-    <main className="case-shell" id="main-content">
+    <main
+      className="case-shell"
+      id="main-content"
+      {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}
+    >
+      <CaseStudyProgress />
       <nav className="case-nav">
         <Link href={`/${locale}`}>
           <Icon name="arrow" /> {copy.back}
         </Link>
-        <Link href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`}>
-          {locale === "vi" ? "EN" : "VI"}
-        </Link>
+        <LocaleSwitchLink locale={locale} href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`} />
       </nav>
       <article className="case-study">
         <header className="case-hero">

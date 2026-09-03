@@ -12,6 +12,7 @@ type BabylonCanvasProps = {
   onSelectBody: (bodyKey: BodyKey) => void;
   onReady: () => void;
   onError: () => void;
+  onTimelineTick?: (epochMs: number) => void;
 };
 
 export default function BabylonCanvas({
@@ -21,9 +22,15 @@ export default function BabylonCanvas({
   onSelectBody,
   onReady,
   onError,
+  onTimelineTick,
 }: BabylonCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
+  const timelineTickRef = useRef(onTimelineTick);
+
+  useEffect(() => {
+    timelineTickRef.current = onTimelineTick;
+  }, [onTimelineTick]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,6 +49,7 @@ export default function BabylonCanvas({
           samples,
           onSelectBody,
           onReady,
+          onTimelineTick: (epochMs) => timelineTickRef.current?.(epochMs),
         });
         if (cancelled) controller.dispose();
         else onController(controller);

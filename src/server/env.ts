@@ -14,6 +14,8 @@ const schema = z.object({
   AUTH_GITHUB_SECRET: z.preprocess(blankToUndefined, z.string().min(1).optional()),
   ADMIN_GITHUB_IDS: z.string().default(""),
   CONTACT_HASH_SECRET: z.string().min(32),
+  TELEGRAM_BOT_TOKEN: z.preprocess(blankToUndefined, z.string().min(10).optional()),
+  TELEGRAM_CHAT_ID: z.preprocess(blankToUndefined, z.string().min(1).optional()),
   S3_ENDPOINT: z.url(),
   S3_BROWSER_ENDPOINT: z.url(),
   S3_REGION: z.string().min(1).default("us-east-1"),
