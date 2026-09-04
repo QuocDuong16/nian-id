@@ -13,7 +13,7 @@ The public-facing bilingual portfolio is served at `/[locale]` and `/[locale]/wo
 | Route | Component | Purpose |
 |---|---|---|
 | `/[locale]` | `PortfolioPage` (`/src/app/[locale]/page.tsx`) | Portfolio home: hero, 3D scene, project list, about, contact |
-| `/[locale]/work/[slug]` | `CaseStudyPage` (`/src/app/[locale]/work/[slug]/page.tsx`) | Individual project deep-dive with Markdown sections |
+| `/[locale]/work/[slug]` | `CaseStudyPage` (`/src/app/[locale]/work/[slug]/page.tsx`) | Individual project deep-dive with Markdown sections, reading progress bar, sticky nav, per-project body-themed atmosphere |
 
 ## Data flow
 
@@ -66,11 +66,11 @@ The portfolio page renders the `PortfolioExperience` component (`/src/features/p
 
 - **Babylon Canvas** — 3D interactive Solar System (dynamic import)
 - **Audio Controller** — Procedural/music playback (Web Audio API)
-- **About Modal** — About content with stats
+- **About Modal** — About content with stats and keyboard shortcuts
 - **Contact Panel** — Honest contact form (see [Contact](/openwiki/domains/contact.md))
-- **Locale Switch** — `LocaleSwitchLink` (`/src/features/portfolio/locale-switch-link.tsx`) persists the visitor's choice via cookie + localStorage so the server-side detection never overrides it
-- **Case Study Progress** — `CaseStudyProgress` (`/src/features/portfolio/case-study-progress.tsx`) renders a thin scroll progress bar on case study pages
-- **Time Machine** — Timeline scrubber in the portfolio UI controls the universe scene's simulated time (play/pause, speed 1 min/s–1 week/s); falls back to Keplerian positions outside the ephemeris sample window
+- **Locale Switch** — `LocaleSwitchLink` (`/src/features/portfolio/locale-switch-link.tsx`) toggles VI/EN and persists the choice in a cookie + localStorage so auto-detection never overrides it
+
+Key keyboard shortcuts: `L` (labels), `O` (orbits), `A` (asteroids), `T` (timeline/time machine), `Escape` (close panels).
 
 ## SEO
 

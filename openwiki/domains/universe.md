@@ -84,7 +84,7 @@ Key subsystems:
 | Orbit toggle | Show/hide orbit guide lines |
 | Label toggle | Show/hide body name labels |
 | Rotation mode | Realtime (1x) ↔ Presentation (300x) |
-| Time machine | Simulated timeline with play/pause and configurable speed (1 min/s to 1 week/s); falls back to Keplerian orbital elements outside the ephemeris sample window |
+| Timeline / Time machine | Scrub simulated time across the current year (shortcut: `T`); uses Kepler fallback when outside the ephemeris window; speeds from 1 min/sec to 1 week/sec |
 
 ## Audio (`/src/features/universe/audio/audio-controller.ts`)
 

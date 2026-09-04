@@ -10,7 +10,9 @@ The contact form at `/[locale]` is designed to be honest with users ("not a chat
 
 1. **Client**: `/src/features/contact/contact-panel.tsx` — Dialog with form fields
 2. **Service**: `/src/server/services/contact-token.ts` — HMAC token creation and verification, client hashing
-3. **API**: `/src/app/api/contact/route.ts` — POST handler with validation, rate limiting, and spam scoring
+3. **API**: `/src/app/api/contact/route.ts` — POST handler with validation, rate limiting, spam scoring, and a fire-and-forget Telegram notification
+
+When both `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set, the contact API calls `sendContactNotification()` from `/src/server/services/notify-telegram.ts` via Next.js `after()` so the Telegram ping never adds latency to the submission response. The notification includes the sender's name, email, locale, timestamp, project slug (if any), and a spam-suspect warning when applicable.
 
 ## Request flow
 
