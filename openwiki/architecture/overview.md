@@ -47,8 +47,9 @@ sequenceDiagram
 
 ## Locale routing
 
-- `/src/proxy.ts` — Middleware that redirects `/` → `/vi` and sets the `x-portfolio-locale` header; it also sets `x-portfolio-admin: 1` on `/admin` paths so the root layout can skip the analytics recorder there.
-- Locales: `vi` (default) and `en`. Defined in `/src/lib/locales.ts`.
+- `/src/proxy.ts` — Middleware that handles first-visit locale detection and sets the `x-portfolio-locale` header; it also sets `x-portfolio-admin: 1` on `/admin` paths so the root layout can skip the analytics recorder there.
+- `/src/lib/detect-locale.ts` — On the first visit, the middleware and root page (`/src/app/page.tsx`) parse the browser's `Accept-Language` header to choose `vi` or `en` (international visitors default to `en`). The `LocaleSwitchLink` client component persists the visitor's manual choice in a `nian-locale` cookie (1-year expiry) plus a `localStorage` mirror, so subsequent visits skip auto-detection.
+- Locales: `vi` and `en`. Defined in `/src/lib/locales.ts`.
 - Pages use `force-dynamic` so content always reflects the live database.
 - Case study pages at `/[locale]/work/[slug]` serve bilingual content with locale toggle.
 
@@ -102,7 +103,9 @@ The app emits structured JSON logs — one JSON object per line on stdout.
 | Path | Purpose |
 |---|---|
 | `/src/app/layout.tsx` | Root layout with Umami tracker/recorder injection, font, theme |
-| `/src/proxy.ts` | Locale middleware; sets `x-portfolio-admin` on `/admin` |
+| `/src/proxy.ts` | Locale middleware; Accept-Language detection + cookie override; sets `x-portfolio-admin` on `/admin` |
+| `/src/lib/detect-locale.ts` | `localeFromAcceptLanguage()`, `rememberManualLocale()` — detection and persistence |
+| `/src/app/page.tsx` | Root `/` page; reads cookie/Accept-Language and redirects to `/{locale}` |
 | `/src/instrumentation.ts` | Loads request observability (Node runtime only) |
 | `/src/server/request-observability.ts` | `emit` hook: access logs, `x-request-id`, committed-status capture, RED metric recording |
 | `/src/server/metrics/registry.ts` | Prom-client RED registry, shared via `globalThis` |
@@ -115,4 +118,5 @@ The app emits structured JSON logs — one JSON object per line on stdout.
 | `/src/server/repositories/portfolio.ts` | Localized portfolio read queries |
 | `/src/server/services/storage.ts` | S3 presigned URLs, bucket setup, inspection |
 | `/src/server/services/contact-token.ts` | HMAC contact form token generation & verification |
+| `/src/server/services/notify-telegram.ts` | Fire-and-forget Telegram notification for contact submissions |
 | `/next.config.ts` | Security headers, standalone output |

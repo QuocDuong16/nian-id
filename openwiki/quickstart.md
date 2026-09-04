@@ -80,6 +80,7 @@ All env vars are validated at boot by `/src/server/env.ts` via a Zod schema. Key
 | Database | `DATABASE_URL` |
 | Storage | `S3_ENDPOINT`, `S3_BROWSER_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_PUBLIC_BASE_URL` |
 | Contact | `CONTACT_HASH_SECRET` |
+| Telegram (optional) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` — when both are set, new contact submissions send a fire-and-forget Telegram ping |
 | Ephemeris | `JPL_HORIZONS_URL`, `EPHEMERIS_MAX_STALE_HOURS` |
 | Analytics | `UMAMI_SCRIPT_URL`, `UMAMI_RECORDER_URL`, `UMAMI_WEBSITE_ID` |
 | Logging | `LOG_LEVEL` (debug\|info\|warn\|error) |
@@ -98,3 +99,4 @@ See [Testing](/openwiki/testing.md).
 - **Scheduled ephemeris cron** — production needs daily `ephemeris:sync`; configured as a Compose ops profile
 - **Restore drill** — backup script exists but restore procedure is manual and untested in CI
 - **RustFS production validation** — RustFS remains beta; upgrade path to stable S3-compatible backend needs testing
+le S3-compatible backend needs testing

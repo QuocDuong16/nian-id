@@ -42,7 +42,7 @@ Unique constraint violations are mapped to user-friendly messages via `constrain
 
 | Route | Resource | Key source |
 |---|---|---|
-| `/admin` | Dashboard with counts | `page.tsx` |
+| `/admin` | Dashboard with metric cards, quick actions grid, publishing flow reminder | `page.tsx` |
 | `/admin/profile` | Profile + About editor | `profile/page.tsx` |
 | `/admin/projects` | Project list with filters | `projects/page.tsx` |
 | `/admin/projects/new` | Create project | `projects/new/page.tsx` |
