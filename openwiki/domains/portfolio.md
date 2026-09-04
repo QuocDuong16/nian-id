@@ -68,6 +68,9 @@ The portfolio page renders the `PortfolioExperience` component (`/src/features/p
 - **Audio Controller** — Procedural/music playback (Web Audio API)
 - **About Modal** — About content with stats
 - **Contact Panel** — Honest contact form (see [Contact](/openwiki/domains/contact.md))
+- **Locale Switch** — `LocaleSwitchLink` (`/src/features/portfolio/locale-switch-link.tsx`) persists the visitor's choice via cookie + localStorage so the server-side detection never overrides it
+- **Case Study Progress** — `CaseStudyProgress` (`/src/features/portfolio/case-study-progress.tsx`) renders a thin scroll progress bar on case study pages
+- **Time Machine** — Timeline scrubber in the portfolio UI controls the universe scene's simulated time (play/pause, speed 1 min/s–1 week/s); falls back to Keplerian positions outside the ephemeris sample window
 
 ## SEO
 

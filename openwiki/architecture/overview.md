@@ -47,9 +47,9 @@ sequenceDiagram
 
 ## Locale routing
 
-- `/src/proxy.ts` — Middleware that redirects `/` → `/vi` and sets the `x-portfolio-locale` header; it also sets `x-portfolio-admin: 1` on `/admin` paths so the root layout can skip the analytics recorder there.
+- `/src/proxy.ts` — Middleware that handles locale resolution and sets the `x-portfolio-locale` header. On `/`, it first checks a `nian-locale` cookie (set by the locale switch when a visitor picks manually); if absent, it parses the `Accept-Language` header via `localeFromAcceptLanguage()` from `/src/lib/detect-locale.ts` — no header defaults to `vi`; unrecognized languages default to `en`. On all non-root paths it normalizes the locale prefix. It also sets `x-portfolio-admin: 1` on `/admin` paths so the root layout can skip the analytics recorder there.
 - Locales: `vi` (default) and `en`. Defined in `/src/lib/locales.ts`.
-- Pages use `force-dynamic` so content always reflects the live database.
+- Pages use `force-dynamic` so content always reflect the live database.
 - Case study pages at `/[locale]/work/[slug]` serve bilingual content with locale toggle.
 
 ## Authentication
@@ -103,6 +103,7 @@ The app emits structured JSON logs — one JSON object per line on stdout.
 |---|---|
 | `/src/app/layout.tsx` | Root layout with Umami tracker/recorder injection, font, theme |
 | `/src/proxy.ts` | Locale middleware; sets `x-portfolio-admin` on `/admin` |
+| `/src/lib/detect-locale.ts` | Accept-Language parsing, manual locale cookie/localStorage persistence |
 | `/src/instrumentation.ts` | Loads request observability (Node runtime only) |
 | `/src/server/request-observability.ts` | `emit` hook: access logs, `x-request-id`, committed-status capture, RED metric recording |
 | `/src/server/metrics/registry.ts` | Prom-client RED registry, shared via `globalThis` |

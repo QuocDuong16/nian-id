@@ -32,6 +32,8 @@ All unit tests use Bun's built-in test runner and are colocated with their sourc
 | `/src/server/metrics/registry.test.ts` | Prometheus RED registry creation, instrumentation recording via a real `http.Server`, and `GET /metrics` scrape output |
 | `/src/server/metrics/routes.test.ts` | `routeTemplateFor` template matching, `normalizeMethod`, `isTrackedPath`, route-template parity with `src/app` |
 | `/src/server/request-observability.test.ts` | Committed-status capture on first `writeHead`/`flushHeaders`, invalid `writeHead` commits no telemetry, single-install guard, access-log + RED-metric agreement |
+| `/src/lib/detect-locale.test.ts` | `localeFromAcceptLanguage` — Accept-Language header parsing, fallback behavior |
+| `/src/server/services/notify-telegram.test.ts` | `buildContactNotificationText`, `sendContactNotification` — Telegram message formatting and notification behavior |
 
 ## E2E tests
 

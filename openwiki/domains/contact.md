@@ -14,27 +14,29 @@ The contact form at `/[locale]` is designed to be honest with users ("not a chat
 
 ## Request flow
 
-<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
-```text
+```mermaid
 sequenceDiagram
     participant B as Browser
     participant N as Next.js SSR
     participant A as Contact API
     participant DB as PostgreSQL
+    participant TG as Telegram
 
     B->>N: GET /vi (page load)
-    N->>N: createContactToken() - HMAC timestamp
+    N->>N: createContactToken() HMAC timestamp
     N-->>B: Render form with embedded token
 
     B->>B: Fill form (dwell time accumulated)
     B->>A: POST /api/contact
     A->>A: Same-origin check
     A->>A: Zod validation
-    A->>A: Token verification (HMAC, age < 2h, dwell > 3s)
+    A->>A: Token verification (HMAC, age too old or dwell too short rejects)
     A->>A: Honeypot check (website field)
     A->>DB: consumeRateLimit(15min/5, 24h/20)
     A->>DB: Insert contact_message with spam_score
     A-->>B: { ok: true }
+    Note over A,TG: after() fires Telegram notification (fire-and-forget)
+    A->>TG: sendContactNotification()
 ```
 
 ## Anti-spam layers
@@ -71,6 +73,12 @@ Messages are viewable in the admin CMS at `/admin/messages`. Statuses:
 | `spam` | Auto-flagged or manually marked |
 
 Admins can change message status via the `MessageStatusForm` component using the `setMessageStatus` Server Action.
+
+## Telegram notifications
+
+When `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are configured, a fire-and-forget Telegram ping is sent after every successful contact submission via Next.js `after()`. The notification is HTML-formatted with name, email, locale, timestamp, project slug (if any), and spam-score warning. A failure never blocks the submission — errors are logged at `warn` level.
+
+Source: `/src/server/services/notify-telegram.ts` (called from `/src/app/api/contact/route.ts`).
 
 ## Admin actions for contact
 
