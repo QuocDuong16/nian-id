@@ -1,4 +1,5 @@
 import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import Image from "next/image";
 import { mediaAssets } from "@/db/schema";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
 import { CopyButton } from "@/features/admin/copy-button";
@@ -82,7 +83,14 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
             <article className="admin-media-card" key={asset.id}>
               <div className="admin-media-preview">
                 {asset.mimeType.startsWith("image/") && asset.publicUrl ? (
-                  <img src={asset.publicUrl} alt={asset.originalName} loading="lazy" />
+                  <Image
+                    src={asset.publicUrl}
+                    alt={asset.originalName}
+                    width={asset.width ?? 640}
+                    height={asset.height ?? 400}
+                    sizes="(max-width: 720px) 100vw, 320px"
+                    unoptimized
+                  />
                 ) : asset.mimeType.startsWith("audio/") && asset.publicUrl ? (
                   <div className="admin-audio-card">
                     <span aria-hidden="true">AUDIO</span>

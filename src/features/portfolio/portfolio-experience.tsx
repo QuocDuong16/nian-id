@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import type { BodyKey } from "@/db/schema";
 import type { PortfolioExperiencePayload } from "@/features/portfolio/types";
@@ -307,7 +307,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     return () => window.clearInterval(timer);
   }, [currentTrack, musicPlaying, payload.tracks.length]);
 
-  useEffect(() => {
+  const restartSelectedTrack = useEffectEvent(() => {
     if (!musicPlaying || !currentTrack) return;
     void audioRef.current?.play(currentTrack, musicElapsed).catch(() => {
       setMusicPlaying(false);
@@ -315,7 +315,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
         locale === "vi" ? "Trình duyệt đang chặn âm thanh." : "The browser blocked audio playback.",
       );
     });
-    // Restart audio only when the selected track changes.
+  });
+
+  useEffect(() => {
+    restartSelectedTrack();
   }, [trackIndex]);
 
   useEffect(() => {

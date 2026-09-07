@@ -57,7 +57,7 @@ Determines which jobs to enable from the diff between the PR merge-base (for PRs
 
 ## `web` job
 
-Environment: Node 26 + pinned `bun@1.3.14`, `bun install --frozen-lockfile`, `.env.example` copied to `.env`. Steps:
+Environment: Node 26 + pinned `bun@1.4.2`, `bun install --frozen-lockfile`, `.env.example` copied to `.env`. Steps:
 
 1. `bun run lint`
 2. Reject `eslint-disable` comments — a grep across the repo (excluding `node_modules`, `.next`, `coverage`, `playwright-report`, `test-results`, `.forgejo`, `Makefile`, YAML, and Markdown) fails the job if any suppression comment is found

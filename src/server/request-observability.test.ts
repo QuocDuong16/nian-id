@@ -101,17 +101,14 @@ async function withCapturedLogs<T>(
 }
 
 /** Asserts the client status, the Prometheus status label and the log status
- *  all agree on `committed`, with no other status recorded for the route.
- *  `expectedClient` defaults to `committed`; it only differs where the test
- *  runtime's node:http implementation defers the header write (see test B). */
+ *  all agree on `committed`, with no other status recorded for the route. */
 async function expectCommittedStatus(
   server: Server,
   committed: number,
-  expectedClient: number = committed,
   route = "/api/health",
 ): Promise<void> {
   const { result, logs } = await withCapturedLogs(() => requestOnce(server, route));
-  expect(result.status).toBe(expectedClient);
+  expect(result.status).toBe(committed);
 
   // The log line is written by the server's "finish" handler, which may fire
   // just after the client has finished reading the response.
@@ -153,13 +150,9 @@ describe("committed HTTP status accounting", () => {
     });
     try {
       // Telemetry must capture the first committed status — 201 from writeHead
-      // — on every runtime. The client assertion is runtime-dependent: Node
-      // commits 201 to the wire at writeHead, while Bun's node:http defers the
-      // header write until end() and re-reads statusCode, so the client there
-      // receives 500 even though writeHead(201) was the first commit. The
-      // Node-runtime describe below re-proves wire status = telemetry status
-      // under the production runtime (Node 26).
-      await expectCommittedStatus(server, 201, process.versions.bun ? 500 : 201);
+      // — and the client must observe the same wire status. Bun 1.4.2 now
+      // matches Node here, so the old runtime-specific 500 expectation is stale.
+      await expectCommittedStatus(server, 201);
       const values = series(await registry.metrics());
       expect(values.get('http_requests_total{method="GET",route="/api/health",status="500"}')).toBe(
         undefined,
@@ -236,10 +229,8 @@ describe("committed HTTP status accounting", () => {
 });
 
 /**
- * The commit scenarios above run under Bun, whose node:http defers the header
- * write until the first flush/end (test B documents the one place the wire
- * status therefore differs from Node). Production runs nian-id on Node 26, so
- * this describe bundles the module for the Node runtime with Bun and re-runs
+ * The commit scenarios above run under Bun. Production runs nian-id on Node 26,
+ * so this describe bundles the module for the Node runtime with Bun and re-runs
  * the same scenarios in a Node subprocess, proving the contract invariant —
  * the client's wire status equals the committed status in logs and Prometheus
  * — on the runtime that actually serves traffic.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { Button } from "./action-form";
 import { AdminIcon } from "./icons";
 
@@ -46,25 +46,27 @@ function ListFilterControls({
   const [query, setQuery] = useState(initialQuery);
   const [pending, startTransition] = useTransition();
 
-  function replace(updates: Record<string, string>) {
-    const params = new URLSearchParams(searchParams.toString());
-    for (const [key, value] of Object.entries(updates)) {
-      if (!value || value === "all") params.delete(key);
-      else params.set(key, value);
-    }
-    params.delete("page");
-    const search = params.toString();
-    startTransition(() =>
-      router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false }),
-    );
-  }
+  const replace = useCallback(
+    (updates: Record<string, string>) => {
+      const params = new URLSearchParams(searchParams.toString());
+      for (const [key, value] of Object.entries(updates)) {
+        if (!value || value === "all") params.delete(key);
+        else params.set(key, value);
+      }
+      params.delete("page");
+      const search = params.toString();
+      startTransition(() =>
+        router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false }),
+      );
+    },
+    [pathname, router, searchParams],
+  );
 
   useEffect(() => {
     if (query === queryParam) return;
     const timeout = window.setTimeout(() => replace({ q: query }), 300);
     return () => window.clearTimeout(timeout);
-    // replace intentionally uses the latest rendered URL state.
-  }, [query, queryParam]);
+  }, [query, queryParam, replace]);
 
   const hasFilters = queryParam || filters.some((filter) => searchParams.has(filter.name));
 

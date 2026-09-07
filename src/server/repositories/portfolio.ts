@@ -64,6 +64,8 @@ async function projectSectionsFor(projectIds: string[], locale: Locale) {
       bodyMarkdown: projectSectionTranslations.bodyMarkdown,
       caption: projectSectionTranslations.caption,
       mediaUrl: mediaAssets.publicUrl,
+      mediaWidth: mediaAssets.width,
+      mediaHeight: mediaAssets.height,
     })
     .from(projectSections)
     .innerJoin(

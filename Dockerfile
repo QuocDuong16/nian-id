@@ -1,9 +1,9 @@
-FROM oven/bun:1.4.0-alpine AS dependencies
+FROM oven/bun:1.4.2-alpine AS dependencies
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile
 
-FROM node:26-alpine AS development
+FROM node:26.8.1-alpine AS development
 WORKDIR /app
 ENV NODE_ENV=development
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -11,7 +11,7 @@ COPY . .
 EXPOSE 3000
 CMD ["node", "node_modules/next/dist/bin/next", "dev", "--hostname", "0.0.0.0"]
 
-FROM node:26-alpine AS builder
+FROM node:26.8.1-alpine AS builder
 WORKDIR /app
 ENV NODE_ENV=production
 ENV APP_URL=http://localhost:3000
@@ -29,7 +29,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN node node_modules/next/dist/bin/next build
 
-FROM oven/bun:1.4.0-alpine AS operations
+FROM oven/bun:1.4.2-alpine AS operations
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup -S app && adduser -S app -G app
@@ -41,7 +41,7 @@ COPY --chown=app:app src ./src
 COPY --chown=app:app scripts/sync-ephemeris.ts ./scripts/sync-ephemeris.ts
 USER app
 
-FROM node:26-alpine AS production
+FROM node:26.8.1-alpine AS production
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

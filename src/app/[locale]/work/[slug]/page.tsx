@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
@@ -103,7 +104,14 @@ export default async function CaseStudyPage({ params }: PageProps) {
           <section className={`case-section section-${section.kind}`} key={section.id}>
             {section.heading ? <h2>{section.heading}</h2> : null}
             {section.mediaUrl ? (
-              <img src={section.mediaUrl} alt={section.caption} loading="lazy" />
+              <Image
+                src={section.mediaUrl}
+                alt={section.caption}
+                width={section.mediaWidth ?? 1600}
+                height={section.mediaHeight ?? 900}
+                sizes="(max-width: 900px) 100vw, 900px"
+                unoptimized
+              />
             ) : null}
             {section.bodyMarkdown ? (
               <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>

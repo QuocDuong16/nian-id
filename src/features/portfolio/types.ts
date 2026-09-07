@@ -51,6 +51,8 @@ export type PublicProject = {
     bodyMarkdown: string;
     caption: string;
     mediaUrl: string | null;
+    mediaWidth: number | null;
+    mediaHeight: number | null;
   }>;
 };
 
