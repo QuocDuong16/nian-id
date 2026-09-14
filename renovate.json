@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "timezone": "Asia/Ho_Chi_Minh",
-  "enabledManagers": ["npm", "bun", "dockerfile", "docker-compose", "github-actions"],
+  "enabledManagers": ["npm", "bun", "mise", "dockerfile", "docker-compose", "github-actions"],
   "labels": ["dependencies"],
   "dependencyDashboard": true,
   "dependencyDashboardOSVVulnerabilitySummary": "unresolved",
