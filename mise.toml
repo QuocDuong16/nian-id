@@ -3,4 +3,4 @@ lockfile = true
 
 [tools]
 bun = "1.4.2"
-node = "26.8.2"
+node = "26.9.0"
