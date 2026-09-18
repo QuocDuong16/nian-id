@@ -82,10 +82,10 @@ docker compose -f infra/compose.prod.yml up -d --build app caddy
 | Stage | Base | Purpose |
 |---|---|---|
 | `dependencies` | oven/bun:1.4.2-alpine | `bun install --frozen-lockfile` |
-| `development` | node:26.8.1-alpine | Dev server with hot reload; node_modules copied from `dependencies` |
-| `builder` | node:26.8.1-alpine | `node node_modules/next/dist/bin/next build` (standalone) |
+| `development` | node:26.9.0-alpine | Dev server with hot reload; node_modules copied from `dependencies` |
+| `builder` | node:26.9.0-alpine | `node node_modules/next/dist/bin/next build` (standalone) |
 | `operations` | oven/bun:1.4.2-alpine | Minimal runtime for migrate/ephemeris scripts |
-| `production` | node:26.8.1-alpine | Standalone Next.js output (`node server.js`) |
+| `production` | node:26.9.0-alpine | Standalone Next.js output (`node server.js`) |
 
 Since the Bun → Node migration, the app runtime (`development`, `builder`, `production`) runs on Node 26; Bun is only used for `bun install` in `dependencies` and for the `operations`-stage maintenance scripts (migrate, seed, ephemeris sync).
 
