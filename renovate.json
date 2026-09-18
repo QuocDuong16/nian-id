@@ -17,6 +17,12 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "Keep Node.js pinned manually across mise and Dockerfile stages.",
+      "matchManagers": ["mise", "dockerfile"],
+      "matchPackageNames": ["node"],
+      "enabled": false
+    },
+    {
       "description": "Wait seven days before npm minor updates.",
       "matchManagers": ["npm", "bun"],
       "matchUpdateTypes": ["minor"],
