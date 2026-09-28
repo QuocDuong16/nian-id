@@ -100,7 +100,7 @@ jobs:
             fi
 
             case "$file" in
-              docs/*|openwiki/*|LICENSE|LICENSE.*|CODE_OF_CONDUCT*|CONTRIBUTING*)
+              docs/*|LICENSE|LICENSE.*|CODE_OF_CONDUCT*|CONTRIBUTING*)
                 ;;
               src/*|public/*|e2e/*|playwright.config.ts|next.config.ts|tsconfig.json|Dockerfile|drizzle.config.ts|bun.lock)
                 web=true

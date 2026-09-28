@@ -1,9 +1,41 @@
-<!-- OPENWIKI:START -->
+## Codebase navigation with Serena
 
-## OpenWiki
+Serena MCP is the primary tool for understanding and navigating this repository.
 
-This repository uses OpenWiki for recurring code documentation. Start with `openwiki/quickstart.md`, then follow its links to architecture, workflows, domain concepts, operations, integrations, testing guidance, and source maps.
+Before manually exploring source code:
 
-The scheduled OpenWiki GitHub Actions workflow refreshes the repository wiki. Do not hand-edit generated OpenWiki pages unless explicitly asked; prefer updating source code/docs and letting OpenWiki regenerate.
+1. Use Serena memories to recover stable project context when relevant.
+2. Use Serena semantic tools to locate symbols, references, implementations, and file-level symbol overviews.
+3. Use Serena to narrow the task to the smallest relevant set of symbols/files.
+4. Read the actual source for the symbols being changed or where implementation details must be verified.
+5. Treat source code as authoritative; Serena memories and indexes are navigation/context aids.
 
-<!-- OPENWIKI:END -->
+Prefer Serena for:
+- symbol lookup
+- references and callers
+- implementations
+- symbol/file overviews
+- architecture exploration
+- locating relevant tests
+- semantic code navigation
+
+Do not:
+- scan the repository tree manually before trying Serena
+- use grep/find/ripgrep for code-symbol discovery when Serena can answer it
+- reread broad areas of the codebase that are already covered by Serena memories
+
+
+Fallback to normal file/search tools only when:
+- Serena cannot resolve the target
+- the target is non-code content not represented by the language server
+- exact text search is specifically required
+- Serena results appear stale or incomplete
+
+When modifying code, always verify the relevant implementation in source before editing.
+
+## Serena memories
+
+- Read `mem:core` first when broader project context is needed.
+- Follow referenced memories progressively; do not load all memories by default.
+- Update memories only for stable, non-obvious project knowledge that would otherwise require expensive rediscovery.
+- Do not store transient task details, exact dependency versions, or line-level implementation facts in memories.

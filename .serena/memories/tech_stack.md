@@ -1,0 +1,11 @@
+# Tech stack
+
+- Package manager/runtime: Bun; lockfile-based install uses `bun install --frozen-lockfile`.
+- Frontend/server: TypeScript 6, Next.js 16, React 19; strict TypeScript.
+- 3D: Babylon.js `@babylonjs/core ^9.28.0`.
+- Persistence: PostgreSQL 18, Drizzle ORM `^0.45.3`, postgres.js; schema/migrations under `src/db`.
+- Object storage: RustFS S3-compatible service (documented `1.0.0-beta.2`); app uses AWS S3 client and presigned uploads.
+- Auth: NextAuth v5 with GitHub OAuth.
+- Tests: Bun unit tests; Playwright E2E (Chromium and Pixel 7 profile).
+- Ops: Docker Compose, Caddy 2, Prometheus client metrics, external Umami 3 analytics.
+- Read `mem:core` for component boundaries and `mem:task_completion` for quality gates.
