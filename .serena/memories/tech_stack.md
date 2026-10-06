@@ -8,4 +8,5 @@
 - Auth: NextAuth v5 with GitHub OAuth.
 - Tests: Bun unit tests; Playwright E2E (Chromium and Pixel 7 profile).
 - Ops: Docker Compose, Caddy 2, Prometheus client metrics, external Umami 3 analytics.
+- ESLint uses flat config; wrap imported Next.js presets with `@eslint/compat`'s `fixupConfigRules()` while their plugins need legacy rule API shims.
 - Read `mem:core` for component boundaries and `mem:task_completion` for quality gates.
