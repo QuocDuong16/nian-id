@@ -13,6 +13,7 @@ Before manually exploring source code:
 5. Treat source code as authoritative; Serena memories and indexes are navigation/context aids.
 
 Prefer Serena for:
+
 - symbol lookup
 - references and callers
 - implementations
@@ -22,12 +23,14 @@ Prefer Serena for:
 - semantic code navigation
 
 Do not:
+
 - scan the repository tree manually before trying Serena
 - use grep/find/ripgrep for code-symbol discovery when Serena can answer it
 - reread broad areas of the codebase that are already covered by Serena memories
 - use OpenWiki or generated wiki documentation for codebase understanding
 
 Fallback to normal file/search tools only when:
+
 - Serena cannot resolve the target
 - the target is non-code content not represented by the language server
 - exact text search is specifically required
@@ -51,6 +54,7 @@ When modifying code, always verify the relevant implementation in source before 
 After making a code or configuration change, explicitly review whether the completed work changes durable project knowledge.
 
 Update Serena memories when the change:
+
 - makes an existing memory inaccurate or incomplete
 - introduces new stable architecture or component boundaries
 - introduces or changes project-wide conventions
@@ -61,6 +65,7 @@ Update Serena memories when the change:
 - establishes other stable, non-obvious knowledge that future agents would otherwise need to rediscover
 
 Do not update memories for:
+
 - routine dependency/version bumps
 - lockfile changes
 - formatting or mechanical refactors
