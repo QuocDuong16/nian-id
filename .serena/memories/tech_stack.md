@@ -9,4 +9,5 @@
 - Tests: Bun unit tests; Playwright E2E (Chromium and Pixel 7 profile).
 - Ops: Docker Compose, Caddy 2, Prometheus client metrics, external Umami 3 analytics.
 - ESLint uses flat config; wrap imported Next.js presets with `@eslint/compat`'s `fixupConfigRules()` while their plugins need legacy rule API shims.
+- Node runtime pins are manually synchronized across `mise.toml`, Dockerfile stages, and Forgejo workflow `setup-node` inputs. Renovate disables `node` updates from the `mise`, `dockerfile`, and `github-actions` managers; setup-node action ref updates remain independent.
 - Read `mem:core` for component boundaries and `mem:task_completion` for quality gates.
