@@ -1,5 +1,9 @@
 .PHONY: check quality-check docker-up docker-down
 
+outdated:
+	@echo "Checking for outdated dependencies..."
+	bun outdated
+
 format:
 	@echo "Running format..."
 	bun run format
