@@ -19,7 +19,7 @@
     {
       "description": "Keep Node.js pinned manually across mise, Dockerfile, and Forgejo workflows.",
       "matchManagers": ["mise", "dockerfile", "github-actions"],
-      "matchPackageNames": ["node"],
+      "matchPackageNames": ["node", "actions/node-versions"],
       "enabled": false
     },
     {
