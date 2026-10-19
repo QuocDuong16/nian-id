@@ -1,4 +1,4 @@
-FROM caddy:2.11.4-alpine
+FROM caddy:2.11.7-alpine
 
 # The Caddyfile is baked into the image so deployments never depend on
 # bind-mounting a host file. File bind mounts break with remote Docker
