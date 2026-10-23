@@ -29,7 +29,7 @@ COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 RUN node node_modules/next/dist/bin/next build
 
-FROM oven/bun:4-alpine AS operations
+FROM oven/bun:1.4.4-alpine AS operations
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup -S app && adduser -S app -G app
