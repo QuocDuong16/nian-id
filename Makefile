@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help clean outdated format check quality-check docker-up docker-down
+.PHONY: help clean outdated format check quality-check audit docker-up docker-down
 
 ##@ Getting started
 help: ## Show the documented Make targets
@@ -57,6 +57,10 @@ docker-up: ## Build and start local Docker services
 
 docker-down: ## Stop local Docker services
 	cd infra && make docker-down
+
+##@ Security audit
+audit: ## Scan dependencies for known vulnerabilities
+	bun audit --prod
 
 ##@ Cleanup
 clean: ## Remove local build and test outputs
