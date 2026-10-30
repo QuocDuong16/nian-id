@@ -12,6 +12,10 @@ const client =
   postgres(env().DATABASE_URL, {
     max: env().NODE_ENV === "production" ? 10 : 4,
     prepare: false,
+    // postgres v4 defaults to server-decided parameter types (`infer: false`),
+    // which changes UTC/local-time semantics for Date params. Keep v3 behavior
+    // until drizzle-orm 0.45 is confirmed compatible with v4's default.
+    infer: true,
   });
 
 if (env().NODE_ENV !== "production") globalDatabase.postgresClient = client;
