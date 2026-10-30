@@ -48,11 +48,13 @@ Expected: `typescript 6.0.3`, `next 16.4.3`, `postgres 3.4.9` (baseline for befo
 ### Task 1: TypeScript 6 → 7 side-by-side upgrade
 
 **Files:**
+
 - Modify: `package.json` (devDependencies, exactly two lines)
 - Create: `docs/superpowers/plans/2026-10-30-upgrade-typescript7-postgres4.md` (this file)
 - Test: `bunx tsc --version`, `bunx tsc6 --version`, `bun run typecheck`, `bun run lint`
 
 **Interfaces:**
+
 - Consumes: existing scripts `typecheck` (`tsc --noEmit`) and `lint` (`eslint .`); `eslint-config-next/typescript` peer on `typescript`.
 - Produces: `node_modules/.bin/tsc` hard-resolves to TypeScript 7.0.2 (native); `import("typescript")` resolves to the `@typescript/typescript6` 6.0.x API package. Later tasks rely on both facts.
 
@@ -106,11 +108,13 @@ git commit -m "chore(deps): adopt TypeScript 7.0 native compiler side-by-side wi
 ### Task 2: postgres 3.4.9 → 4.0.0 (+ `infer: true`)
 
 **Files:**
+
 - Modify: `package.json` (`dependencies.postgres`)
 - Modify: `src/server/db/client.ts:10-15` (options object)
 - Test: `bun run typecheck`, `bun run test`
 
 **Interfaces:**
+
 - Consumes: `drizzle-orm/postgres-js` `drizzle(client)` contract (`client` typed as `Sql` from `postgres`); peer range `postgres: ">=3"` must accept 4.x.
 - Produces: the same exports `db` / `postgresClient` from `src/server/db/client.ts`; callers untouched. Options on the client: `max`, `prepare: false`, `infer: true`.
 
@@ -183,6 +187,7 @@ git commit -m "chore(deps): upgrade postgres to v4 with v3-compatible parameter 
 **Files:** none modified.
 
 **Interfaces:**
+
 - Consumes: running Postgres from `.env` (`make docker-up` under `infra/`); drizzle migrator transacting over the v4 driver.
 
 - [ ] **Step 1: Ensure Postgres is up**
@@ -203,6 +208,7 @@ Expected: JSON output showing a valid `timestamptz`/`date` value with no TZ-offs
 ### Task 4: Whole-project gates + fallback config if needed
 
 **Files:**
+
 - Modify (only if Task 4 Step 3 fails): `next.config.ts` (add `experimental.useTypeScriptCli`)
 
 - [ ] **Step 1: Full `make check` (the repo's own quality gate)**
