@@ -21,8 +21,8 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1160.0",
-    "@aws-sdk/s3-request-presigner": "^3.1160.0",
+    "@aws-sdk/client-s3": "^3.1161.0",
+    "@aws-sdk/s3-request-presigner": "^3.1161.0",
     "@babylonjs/core": "^9.33.1",
     "drizzle-orm": "^0.45.4",
     "file-type": "^22.3.0",
@@ -44,7 +44,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^10.13.0",
+    "eslint": "^10.14.0",
     "eslint-config-next": "^16.4.3",
     "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.9.10",
