@@ -17,7 +17,10 @@ export default async function LoginPage({
   return (
     <main className="admin-login" id="main-content">
       <section className="admin-login-card">
-        <p className="admin-eyebrow">NIAN / CONTROL ROOM</p>
+        <Link className="admin-brand" href="/vi" aria-label="Nian portfolio">
+          <span className="admin-brand-mark" aria-hidden="true" />
+          <span>NIAN / CMS</span>
+        </Link>
         <h1>Portfolio CMS</h1>
         <p>Đăng nhập bằng tài khoản GitHub đã được thêm vào allowlist numeric ID.</p>
         {error ? <p className="admin-alert">GitHub account này không có quyền truy cập.</p> : null}

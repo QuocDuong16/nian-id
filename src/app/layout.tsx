@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
@@ -11,6 +11,13 @@ const beVietnamPro = Be_Vietnam_Pro({
   weight: ["400", "500", "600", "700"],
   display: "swap",
   variable: "--font-sans",
+});
+
+const lora = Lora({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+  variable: "--font-display",
 });
 
 export const metadata: Metadata = {
@@ -27,7 +34,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#040507",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -40,7 +47,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const umamiWebsiteId = env().UMAMI_WEBSITE_ID;
 
   return (
-    <html className={beVietnamPro.variable} lang={locale} data-scroll-behavior="smooth">
+    <html
+      className={`${beVietnamPro.variable} ${lora.variable}`}
+      lang={locale}
+      data-scroll-behavior="smooth"
+    >
       <body>
         <a className="skip-link" href="#main-content">
           {locale === "vi" ? "Bỏ qua đến nội dung" : "Skip to content"}

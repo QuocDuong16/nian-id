@@ -53,7 +53,7 @@ export default async function MessagesPage({
 
   return (
     <>
-      <PageHeader eyebrow="Inbox" title="Contact messages" />
+      <PageHeader title="Contact messages" />
       <ListFilters
         searchPlaceholder="Search sender, email or message…"
         filters={[

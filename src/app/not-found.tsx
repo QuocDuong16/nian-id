@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <main className="simple-state">
-      <p className="eyebrow">404 · LOST IN SPACE</p>
+    <main className="simple-state" id="main-content">
+      <p>404</p>
       <h1>Không tìm thấy quỹ đạo này.</h1>
-      <Link className="primary-btn" href="/vi">
+      <Link className="btn-primary" href="/vi">
         Trở về Hệ Mặt Trời
       </Link>
     </main>

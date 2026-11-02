@@ -51,7 +51,7 @@ export default async function TracksPage({
 
   return (
     <>
-      <PageHeader eyebrow="Content" title="Music" />
+      <PageHeader title="Music" />
       <p className="admin-page-lead">
         Procedural tracks preserve the Web Audio experience; media tracks use a verified audio
         asset.

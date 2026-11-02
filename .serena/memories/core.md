@@ -2,17 +2,22 @@
 
 - Nian ID is a bilingual (vi/en) Next.js portfolio with a Babylon.js solar-system experience, GitHub-authorized admin CMS, PostgreSQL content, S3-compatible media storage, and a public contact form.
 - Product truth (audiences, positioning, durable capabilities/constraints, evidence status) lives in `PRODUCT.md`; seeded project/about copy is demo content, not verified product claims.
-- Visual authority lives in `DESIGN.md` with the rendered sidecar at `.impeccable/design.json` (The Orbital Atelier; Warm Brass on Ink; glass over depth; tactile controls). Re-run `$impeccable document` after meaningful visual drift.
+- Visual authority lives in `DESIGN.md`: **Night Atlas** — true black ground, full-width masthead/title band, project ledger beside a live plate, flat dossier/console/sheets, Lora display + Be Vietnam Pro UI, and a true-black admin workbench. The previous glass/brass “Orbital Atelier” system is retired. `.impeccable/design.json` may predate the redesign; regenerate with `$impeccable document` when visual drift is being reviewed.
 - Main source map:
   - Locale routing: `src/proxy.ts`, `src/lib/detect-locale.ts`, `src/lib/locales.ts`; root route `src/app/page.tsx`.
   - Public pages: `src/app/[locale]/page.tsx` (`PortfolioPage`), `src/app/[locale]/work/[slug]/page.tsx` (`CaseStudyPage`), orchestrated by `src/features/portfolio/portfolio-experience.tsx`.
-  - 3D / ephemeris: `src/features/universe/scene/create-universe.ts`, `ephemeris/interpolate.ts`, `scene/orbital.ts`, `scene/bodies.ts`; ephemeris ingest `scripts/sync-ephemeris.ts`.
-  - Data: canonical Drizzle schema `src/db/schema/index.ts`; localized public reads `src/server/repositories/portfolio.ts`; DTOs in `src/features/portfolio/types.ts`.
+  - Public sheets: `src/features/portfolio/about-modal.tsx`, `src/features/contact/contact-panel.tsx`, shared focus trap in `src/features/portfolio/use-dialog.ts`; case-study contact entry `case-study-contact.tsx`.
+  - 3D / ephemeris: `src/features/universe/scene/create-universe.ts`, `ephemeris/interpolate.ts`, `scene/orbital.ts`, `scene/bodies.ts`; canvas lifecycle in `src/features/universe/ui/babylon-canvas.tsx`; ephemeris ingest `scripts/sync-ephemeris.ts`.
+  - Data: canonical Drizzle schema `src/db/schema/index.ts`; localized public reads `src/server/repositories/portfolio.ts` (including `getPublishedProjectIndex` for prev/next); DTOs in `src/features/portfolio/types.ts`.
   - Admin: `src/auth.ts`, `src/app/admin/(protected)/actions.ts`, `src/features/admin/action-state.ts`; media upload route `src/app/api/admin/media/uploads/route.ts`, S3 service `src/server/services/storage.ts`, client state machine `src/features/admin/media-uploader.tsx`.
   - Contact: `src/app/api/contact/route.ts`, `src/server/services/contact-token.ts`, optional notification `src/server/services/notify-telegram.ts`.
   - Runtime operations: `src/server/env.ts`, `src/instrumentation.ts`, `src/server/request-observability.ts`, `src/server/metrics/{registry,routes}.ts`, `src/server/log.ts`.
 - `/` redirects to the manual locale cookie when set, otherwise Accept-Language; public routing sets `x-portfolio-locale` (fallback vi). `src/proxy.ts` marks admin requests for analytics-recorder exclusion; this header is not authorization.
-- Every admin action/API must enforce `requireAdmin()` from `src/auth.ts`; authorization is based on numeric GitHub IDs in `ADMIN_GITHUB_IDS`.
+- Public home invariants: a ledger row or planet selects the mapped project’s dossier; an unmapped body shows a notice and no dossier. On mobile the dossier is a full-screen dialog; Escape closes and restores focus. The title band, ledger, and 44px primary action remain available if WebGL fails.
+- Scene labels are centered, collision-culled, clipped at the plate edge, and priority-ordered by the mapped project bodies passed through `priorityBodies`. The camera radius is derived from the plate aspect ratio, not the viewport; `BabylonCanvas` preflights WebGL and has a 12s initialization watchdog.
+- The contact UI must never report success before a 2xx; it preserves typed input on error, disables duplicate submission while sending, and uses the signed `formToken` from the page.
+- Case studies resolve only published projects; previous/next comes from the published project index; the contact sheet is prefilled with the project.
+- Every admin action/API must enforce `requireAdmin()` from `src/auth.ts`; authorization is based on numeric GitHub IDs in `ADMIN_GITHUB_IDS`. The Night Atlas admin change is presentation-only. The local `.env` has empty `ADMIN_GITHUB_IDS` and OAuth credentials, so local admin visual QA needs a process-only allowlist and a signed session (auth code unchanged).
 - Keep Babylon/browser-only work client-side: the 3D scene is dynamically loaded in `useEffect`, never during SSR. Public pages are dynamic.
 - Localized content reads go through repository queries joining translation tables and returning typed DTOs.
 - Media metadata/status is in PostgreSQL; bytes live in S3-compatible storage. Upload flow reserves/presigns, uploads, server-verifies, then marks the asset ready.

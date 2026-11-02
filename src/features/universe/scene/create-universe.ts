@@ -87,6 +87,7 @@ type UniverseOptions = {
   labelsRoot: HTMLDivElement;
   locale: "vi" | "en";
   samples: PublicEphemerisSample[];
+  priorityBodies?: BodyKey[];
   onSelectBody: (bodyKey: BodyKey) => void;
   onReady: () => void;
   onTimelineTick?: (epochMs: number) => void;
@@ -308,6 +309,13 @@ function vector3(tuple: Vector3Tuple) {
 export async function createUniverse(options: UniverseOptions): Promise<UniverseController> {
   const quality: UniverseQuality =
     window.innerWidth < 720 || navigator.hardwareConcurrency <= 4 ? "low" : "high";
+  const systemRadius = () => {
+    const aspect = options.canvas.clientWidth / Math.max(1, options.canvas.clientHeight);
+    if (aspect > 2.4) return 320;
+    if (aspect > 1.8) return 270;
+    return 230;
+  };
+  const priorityBodies = new Set(options.priorityBodies ?? []);
   const engine = new Engine(options.canvas, true, {
     antialias: true,
     stencil: true,
@@ -329,7 +337,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     "camera",
     -Math.PI / 2.5,
     Math.PI / 3.1,
-    195,
+    systemRadius(),
     Vector3.Zero(),
     scene,
   );
@@ -813,8 +821,16 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   }
 
   function updateLabels() {
-    const viewport = camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight());
-    for (const [bodyKey, element] of labelElements) {
+    const renderWidth = engine.getRenderWidth();
+    const renderHeight = engine.getRenderHeight();
+    const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
+    const cssScaleX = options.canvas.clientWidth / Math.max(1, renderWidth);
+    const cssScaleY = options.canvas.clientHeight / Math.max(1, renderHeight);
+    const placed: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+    const entries = [...labelElements.entries()].sort(
+      ([a], [b]) => Number(priorityBodies.has(b)) - Number(priorityBodies.has(a)),
+    );
+    for (const [bodyKey, element] of entries) {
       const mesh = meshes.get(bodyKey);
       if (!labelsVisible || !mesh?.isEnabled()) {
         element.style.opacity = "0";
@@ -830,12 +846,30 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         projected.z > 0 &&
         projected.z < 1 &&
         projected.x > 0 &&
-        projected.x < engine.getRenderWidth() &&
+        projected.x < renderWidth &&
         projected.y > 0 &&
-        projected.y < engine.getRenderHeight();
-      element.style.left = `${projected.x}px`;
-      element.style.top = `${projected.y - (bodyKey === "sun" ? 22 : 12)}px`;
-      element.style.opacity = inView ? "1" : "0";
+        projected.y < renderHeight;
+      const width = Math.max(36, element.offsetWidth);
+      const height = Math.max(16, element.offsetHeight);
+      const left = projected.x * cssScaleX - width / 2;
+      const top = projected.y * cssScaleY - height - (bodyKey === "sun" ? 22 : 10);
+      const collides = placed.some(
+        (rect) =>
+          left < rect.right + 4 &&
+          left + width + 4 > rect.left &&
+          top < rect.bottom + 4 &&
+          top + height + 4 > rect.top,
+      );
+      const outOfBounds =
+        left < 0 ||
+        top < 0 ||
+        left + width > options.canvas.clientWidth ||
+        top + height > options.canvas.clientHeight;
+      element.style.left = `${left}px`;
+      element.style.top = `${top}px`;
+      element.style.opacity = inView && !collides && !outOfBounds ? "1" : "0";
+      if (inView && !collides && !outOfBounds)
+        placed.push({ left, top, right: left + width, bottom: top + height });
     }
   }
 
@@ -845,7 +879,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     if (!mesh) return;
     targetCameraTarget = mesh.getAbsolutePosition().clone();
     targetCameraRadius =
-      bodyKey === "sun" ? 38 : bodyKey === "moon" ? 10 : Math.max(10, mesh.scaling.x * 4.5);
+      bodyKey === "sun" ? 70 : bodyKey === "moon" ? 12 : Math.max(10, mesh.scaling.x * 4.5);
     targetAlpha = camera.alpha;
     targetBeta = Scalar.Clamp(camera.beta, 0.45, 1.35);
     setSelectedShadowBody(bodyKey);
@@ -853,7 +887,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
 
   function resetCamera() {
     targetCameraTarget = Vector3.Zero();
-    targetCameraRadius = mode === "solar" ? 195 : 310;
+    targetCameraRadius = mode === "solar" ? systemRadius() : 310;
     targetAlpha = mode === "solar" ? -Math.PI / 2.5 : -Math.PI / 2.35;
     targetBeta = mode === "solar" ? Math.PI / 3.1 : 0.62;
     setSelectedShadowBody(null);

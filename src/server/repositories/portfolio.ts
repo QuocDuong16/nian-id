@@ -283,3 +283,19 @@ export const getPublishedProject = cache(async (locale: Locale, slug: string) =>
   const projectRows = await publishedProjects(locale, true);
   return projectRows.find((project) => project.slug === slug) ?? null;
 });
+
+export const getPublishedProjectIndex = cache(async (locale: Locale) => {
+  return db
+    .select({
+      id: projects.id,
+      slug: projects.slug,
+      title: projectTranslations.title,
+    })
+    .from(projects)
+    .innerJoin(
+      projectTranslations,
+      and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, locale)),
+    )
+    .where(eq(projects.status, "published"))
+    .orderBy(asc(projects.sortOrder));
+});

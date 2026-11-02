@@ -28,7 +28,7 @@ export default async function ProfileAdminPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Content" title="Profile & About" />
+      <PageHeader title="Profile & About" />
       {!profile || !about ? (
         <section className="admin-card">
           <EmptyState

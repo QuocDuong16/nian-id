@@ -8,6 +8,7 @@ import type { BodyKey } from "@/db/schema";
 import type { PortfolioExperiencePayload } from "@/features/portfolio/types";
 import { AudioController } from "@/features/universe/audio/audio-controller";
 import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
+import { useDialog } from "@/features/portfolio/use-dialog";
 import type {
   RotationMode,
   TimelineState,
@@ -42,17 +43,30 @@ const TIMELINE_SPEEDS = [
   { value: 604_800, vi: "1 tuần/giây", en: "1 week/second" },
 ] as const;
 
+function useNarrowViewport() {
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 899px)");
+    const update = () => setNarrow(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return narrow;
+}
+
 export function PortfolioExperience({ payload, contactToken }: PortfolioExperienceProps) {
   const { locale } = payload;
   const controllerRef = useRef<UniverseController | null>(null);
   const audioRef = useRef<AudioController | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const rotationModeRef = useRef<RotationMode>("realtime");
+  const narrow = useNarrowViewport();
   const [sceneState, setSceneState] = useState<"loading" | "ready" | "error">("loading");
   const [selectedBody, setSelectedBody] = useState<BodyKey | null>(null);
   const [mode, setModeState] = useState<UniverseMode>("solar");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [projectMenuOpen, setProjectMenuOpen] = useState(false);
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showAsteroids, setShowAsteroids] = useState(true);
@@ -75,6 +89,17 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           .map((project) => [project.bodyKey, project]),
       ),
     [payload.projects],
+  );
+  const mappedProjects = useMemo(
+    () => payload.projects.filter((project) => project.bodyKey),
+    [payload.projects],
+  );
+  const priorityBodies = useMemo(
+    () =>
+      mappedProjects
+        .map((project) => project.bodyKey)
+        .filter((key): key is BodyKey => key !== null),
+    [mappedProjects],
   );
   const selectedProject = selectedBody ? projectByBody.get(selectedBody) : undefined;
   const currentTrack = payload.tracks[trackIndex];
@@ -100,10 +125,12 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           contact: "Liên hệ",
           orbit: "Quỹ đạo",
           galaxy: "Thiên hà",
-          selected: "Quỹ đạo tiêu biểu",
+          projectsTitle: "Dự án tiêu biểu",
+          projectsCount: (count: number) => `${count} dự án`,
+          emptyProjects: "Chưa có dự án nào được gắn với một hành tinh.",
           explore: "Khám phá dự án",
           conversation: "Bắt đầu trò chuyện",
-          drag: "Kéo vũ trụ · Chọn một hành tinh",
+          sceneHint: "Kéo để xoay · Chọn một hành tinh",
           projectOrbit: "Quỹ đạo dự án",
           caseStudy: "Xem case study",
           ask: "Trao đổi về dự án",
@@ -112,25 +139,28 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           focus: "Trọng tâm",
           status: "Trạng thái",
           impact: "Điều tạo khác biệt",
-          live: "Vị trí trực tiếp · JPL Horizons · tỉ lệ trình bày · tự quay theo chu kỳ thực",
-          approximate: "Chế độ gần đúng · đang chờ ephemeris mới · tự quay theo chu kỳ thực",
-          load: "Đang đưa những ý tưởng vào đúng quỹ đạo…",
+          live: "Vị trí trực tiếp · JPL Horizons · tỉ lệ trình bày",
+          approximate: "Chế độ gần đúng · đang chờ ephemeris mới",
+          timelineKepler: "Ngoài cửa sổ ephemeris · vị trí Kepler gần đúng",
+          load: "Đang dựng quỹ đạo…",
           sceneError:
-            "Thiết bị này chưa thể khởi tạo WebGL. Nội dung dự án vẫn hoạt động bình thường.",
-          reset: "Đặt lại góc nhìn",
+            "Thiết bị này chưa thể khởi tạo WebGL. Toàn bộ nội dung dự án vẫn hoạt động bình thường.",
+          sceneErrorHint: "Dùng danh sách dự án bên cạnh.",
+          reset: "Đặt lại",
           fullscreen: "Toàn màn hình",
+          fullscreenError: "Trình duyệt không cho phép toàn màn hình lúc này.",
           close: "Đóng",
           aboutScene: "Điều khiển không gian",
-          homeView: "Góc nhìn chính",
           labels: "Nhãn",
-          dust: "Vành đai tiểu hành tinh",
+          dust: "Vành đai",
+          orbitLines: "Đường quỹ đạo",
           rotationRealtime: "Tự quay · 1×",
           rotationPresentation: "Trình diễn · 300×",
           rotationBasis: "Tự quay theo chu kỳ thực, không phải hướng bề mặt IAU/SPICE chính xác",
           enablePresentation: "Bật tốc độ tự quay trình diễn 300×",
           enableRealtime: "Trở về tốc độ tự quay thời gian thực",
-          liveScene: "Live scene",
           quietFrequencies: "Tần số yên tĩnh của Nian",
+          noTrack: "Chưa có bản nhạc nào được phát hành.",
           timelineTitle: "Máy thời gian",
           timelineHint: "Quan sát quỹ đạo theo thời gian mô phỏng",
           timelinePlay: "Chạy thời gian mô phỏng",
@@ -138,7 +168,17 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           timelineSpeed: "Tốc độ",
           timelineNow: "Về hiện tại",
           timelineScrub: "Vệt thời gian mô phỏng",
-          timelineKepler: "Ngoài cửa sổ ephemeris · vị trí Kepler gần đúng",
+          unmapped: "Hành tinh này chưa được gắn với một dự án.",
+          play: "Phát nhạc",
+          pause: "Tạm dừng nhạc",
+          previousTrack: "Bài trước",
+          nextTrack: "Bài tiếp",
+          volume: "Âm lượng",
+          trackProgress: "Tiến trình bài nhạc",
+          viewMode: "Góc nhìn",
+          layers: "Lớp hiển thị",
+          tools: "Công cụ cảnh",
+          social: "Liên kết bên ngoài",
         }
       : {
           work: "Work",
@@ -146,10 +186,12 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           contact: "Contact",
           orbit: "Orbit",
           galaxy: "Galaxy",
-          selected: "Selected orbits",
+          projectsTitle: "Selected work",
+          projectsCount: (count: number) => `${count} projects`,
+          emptyProjects: "No project is mapped to a body yet.",
           explore: "Explore selected work",
           conversation: "Start a conversation",
-          drag: "Drag the universe · Pick a planet",
+          sceneHint: "Drag to rotate · Pick a planet",
           projectOrbit: "Project orbit",
           caseStudy: "View case study",
           ask: "Ask about it",
@@ -158,24 +200,28 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           focus: "Focus",
           status: "Status",
           impact: "What moved the needle",
-          live: "Live positions · JPL Horizons · visual scale · rotation based on real period",
-          approximate: "Approximate mode · awaiting ephemeris · rotation based on real period",
-          load: "Putting a few ideas into the right orbit…",
-          sceneError: "This device could not start WebGL. Project content remains fully available.",
+          live: "Live positions · JPL Horizons · visual scale",
+          approximate: "Approximate mode · awaiting fresh ephemeris",
+          timelineKepler: "Outside the ephemeris window · approximate Kepler positions",
+          load: "Building the orbit…",
+          sceneError:
+            "This device could not start WebGL. All project content remains fully available.",
+          sceneErrorHint: "Use the project list beside the scene.",
           reset: "Reset view",
           fullscreen: "Fullscreen",
+          fullscreenError: "The browser did not allow fullscreen just now.",
           close: "Close",
           aboutScene: "Scene controls",
-          homeView: "Home view",
           labels: "Labels",
           dust: "Asteroid belt",
+          orbitLines: "Orbit lines",
           rotationRealtime: "Rotation · 1×",
           rotationPresentation: "Presentation · 300×",
           rotationBasis: "Rotation based on real period, not exact IAU/SPICE surface orientation",
           enablePresentation: "Enable 300× presentation rotation",
           enableRealtime: "Return to real-time rotation",
-          liveScene: "Live scene",
           quietFrequencies: "Nian's quiet frequencies",
+          noTrack: "No track has been published yet.",
           timelineTitle: "Time machine",
           timelineHint: "Watch the orbits evolve in simulated time",
           timelinePlay: "Run simulated time",
@@ -183,13 +229,31 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           timelineSpeed: "Speed",
           timelineNow: "Back to now",
           timelineScrub: "Simulated time scrubber",
-          timelineKepler: "Outside the ephemeris window · approximate Kepler positions",
+          unmapped: "This body is not mapped to a project yet.",
+          play: "Play audio",
+          pause: "Pause audio",
+          previousTrack: "Previous track",
+          nextTrack: "Next track",
+          volume: "Volume",
+          trackProgress: "Track progress",
+          viewMode: "View mode",
+          layers: "Visible layers",
+          tools: "Scene tools",
+          social: "External links",
         };
 
   const showToast = useCallback((message: string) => {
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     setToast(message);
-    window.setTimeout(() => setToast(""), 2200);
+    toastTimerRef.current = window.setTimeout(() => setToast(""), 2600);
   }, []);
+
+  useEffect(
+    () => () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    },
+    [],
+  );
 
   const handleController = useCallback((controller: UniverseController | null) => {
     controllerRef.current = controller;
@@ -248,21 +312,13 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   const selectBody = useCallback(
     (bodyKey: BodyKey) => {
       setSelectedBody(bodyKey);
-      setProjectMenuOpen(false);
-      if (!projectByBody.has(bodyKey)) {
-        showToast(
-          locale === "vi"
-            ? "Hành tinh này chưa được gắn với một dự án."
-            : "This body is not mapped to a project yet.",
-        );
-      }
+      if (!projectByBody.has(bodyKey)) showToast(copy.unmapped);
     },
-    [locale, projectByBody, showToast],
+    [copy.unmapped, projectByBody, showToast],
   );
 
   function focusProject(bodyKey: BodyKey) {
     setSelectedBody(bodyKey);
-    setProjectMenuOpen(false);
     controllerRef.current?.focusBody(bodyKey);
   }
 
@@ -286,6 +342,22 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     setRotationModeState(next);
     controllerRef.current?.setRotationMode(next);
     showToast(next === "presentation" ? copy.rotationPresentation : copy.rotationRealtime);
+  }
+
+  function toggleFullscreen() {
+    void (document.fullscreenElement
+      ? document.exitFullscreen()
+      : document.documentElement.requestFullscreen()
+    ).catch(() => showToast(copy.fullscreenError));
+  }
+
+  function exploreWork() {
+    const first = mappedProjects[0];
+    if (!first?.bodyKey) {
+      showToast(copy.emptyProjects);
+      return;
+    }
+    focusProject(first.bodyKey);
   }
 
   useEffect(() => {
@@ -323,7 +395,8 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if ((event.target as HTMLElement).matches("input, textarea, [contenteditable='true']"))
+      if (aboutOpen || contactOpen) return;
+      if ((event.target as HTMLElement).matches("input, textarea, select, [contenteditable='true']"))
         return;
       const key = event.key.toLowerCase();
       if (key === "h") resetCamera();
@@ -341,10 +414,8 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           return !value;
         });
       } else if (event.key === "Escape") {
-        setAboutOpen(false);
-        setContactOpen(false);
-        setProjectMenuOpen(false);
         if (timelineOpen) closeTimeline();
+        else if (selectedBody) resetCamera();
       } else if (key === "t") {
         if (timelineOpen) closeTimeline();
         else openTimeline();
@@ -368,449 +439,438 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     setMusicElapsed(0);
   }
 
+  const dossierRef = useDialog(Boolean(selectedProject) && narrow, resetCamera);
+
   return (
     <div
-      className={`portfolio-shell ${selectedProject ? "project-selected" : ""} ${contactOpen ? "contact-open" : ""} ${projectMenuOpen ? "project-menu-open" : ""} ${timelineOpen ? "timeline-open" : ""}`}
+      className={`atlas${selectedProject ? " has-selection" : ""}${narrow && selectedProject ? " dossier-open" : ""}`}
+      data-scene-state={sceneState}
     >
-      <BabylonCanvas
-        locale={locale}
-        samples={payload.ephemeris.samples}
-        onController={handleController}
-        onSelectBody={selectBody}
-        onReady={handleReady}
-        onError={handleError}
-        onTimelineTick={handleTimelineTick}
-      />
-      <div className="vignette" />
-
-      <header className="topbar glass">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true" />
-          <div>
-            <strong>Nian / Portfolio</strong>
+      <header className="atlas-head">
+        <Link className="wordmark" href={`/${locale}`} aria-label="Nian">
+          <span className="wordmark-mark" aria-hidden="true" />
+          <span className="wordmark-copy">
+            <strong>Nian</strong>
             <span>{payload.profile.professionalTitle}</span>
-          </div>
-        </div>
-        <nav
-          className="main-nav"
-          aria-label={locale === "vi" ? "Điều hướng chính" : "Main navigation"}
-        >
-          <button
-            className="nav-btn active"
-            onClick={() => (window.innerWidth <= 720 ? setProjectMenuOpen(true) : resetCamera())}
-          >
-            {copy.work}
-          </button>
-          <button className="nav-btn" onClick={() => setAboutOpen(true)}>
-            {copy.about}
-          </button>
-          <button className="nav-btn" onClick={() => setContactOpen(true)}>
-            {copy.contact}
-          </button>
+          </span>
+        </Link>
+        <nav className="atlas-nav" aria-label={locale === "vi" ? "Điều hướng chính" : "Main navigation"}>
+          <a href="#projects">{copy.work}</a>
+          <button onClick={() => setAboutOpen(true)}>{copy.about}</button>
+          <button onClick={() => setContactOpen(true)}>{copy.contact}</button>
         </nav>
-        <div className="mode-switch" aria-label={locale === "vi" ? "Chế độ quan sát" : "View mode"}>
-          <button className={mode === "solar" ? "active" : ""} onClick={() => setMode("solar")}>
-            <Icon name="orbit" /> {copy.orbit}
-          </button>
-          <button className={mode === "galaxy" ? "active" : ""} onClick={() => setMode("galaxy")}>
-            <Icon name="galaxy" /> {copy.galaxy}
-          </button>
+        <div className="head-tools">
+          <span className="availability">
+            <i className="status-dot" aria-hidden="true" /> {payload.profile.availabilityLabel}
+          </span>
+          <LocaleSwitchLink
+            locale={locale}
+            href={`/${locale === "vi" ? "en" : "vi"}`}
+            className="locale-link"
+          />
         </div>
-        <div className="spacer" />
-        <LocaleSwitchLink
-          locale={locale}
-          href={`/${locale === "vi" ? "en" : "vi"}`}
-          className="locale-link"
-        />
-        <button
-          className="icon-btn"
-          onClick={resetCamera}
-          title={copy.reset}
-          aria-label={copy.reset}
-        >
-          <Icon name="home" />
-        </button>
-        <button
-          className="icon-btn"
-          onClick={() => setAboutOpen(true)}
-          title={copy.about}
-          aria-label={copy.about}
-        >
-          <Icon name="user" />
-        </button>
-        <button
-          className="icon-btn"
-          onClick={() =>
-            void (document.fullscreenElement
-              ? document.exitFullscreen()
-              : document.documentElement.requestFullscreen())
-          }
-          title={copy.fullscreen}
-          aria-label={copy.fullscreen}
-        >
-          <Icon name="max" />
-        </button>
       </header>
 
-      <aside className="sidebar glass" aria-label={copy.selected}>
-        <button
-          className="panel-close close-projects"
-          onClick={() => setProjectMenuOpen(false)}
-          aria-label={copy.close}
-        >
-          <Icon name="close" />
-        </button>
-        <div className="sidebar-head">
-          <div className="avatar-row">
-            <div className="avatar">NN</div>
-            <div className="identity">
-              <strong>{payload.profile.displayName}</strong>
-              <span>
-                {payload.profile.location} · {payload.profile.timezone}
-              </span>
-            </div>
-          </div>
-          <div className="availability">
-            <span className="status-dot" /> {payload.profile.availabilityLabel}
-          </div>
-        </div>
-        <div className="section-title">
-          <span>{copy.selected}</span>
-          <span>
-            {String(payload.projects.filter((project) => project.bodyKey).length).padStart(2, "0")}
-          </span>
-        </div>
-        <div className="object-list">
-          {payload.projects
-            .filter((project) => project.bodyKey)
-            .map((project) => (
-              <button
-                key={project.id}
-                className={`object-btn ${selectedProject?.id === project.id ? "active" : ""}`}
-                onClick={() => focusProject(project.bodyKey!)}
-              >
-                <span className={`object-dot body-${project.bodyKey}`} />
-                <span className="object-copy">
-                  <strong>{project.title}</strong>
-                  <span>{project.shortSummary}</span>
-                </span>
-                <small>{project.index}</small>
-              </button>
-            ))}
-        </div>
-        <div className="sidebar-foot">
-          {payload.socialLinks.map((social) => (
-            <a
-              key={social.id}
-              className="social-link"
-              href={social.url}
-              target={social.url.startsWith("http") ? "_blank" : undefined}
-              rel="noreferrer"
-            >
-              {social.label} <Icon name="arrow" />
-            </a>
-          ))}
-        </div>
-      </aside>
-
-      <main className="hero">
-        <p className="eyebrow">{payload.profile.heroEyebrow}</p>
-        <h1>
-          {payload.profile.heroTitle} <em>{payload.profile.heroAccent}</em>
+      <section className="hero" aria-labelledby="hero-title">
+        <h1 id="hero-title">
+          {payload.profile.heroTitle}{" "}
+          <span>{payload.profile.heroAccent}</span>
         </h1>
         <p className="intro">{payload.profile.heroIntro}</p>
         <div className="hero-actions">
           <button
-            className="primary-btn"
-            onClick={() =>
-              window.innerWidth <= 720
-                ? setProjectMenuOpen(true)
-                : focusProject(payload.projects[0]?.bodyKey ?? "sun")
-            }
+            className="btn-primary"
+            onClick={exploreWork}
+            disabled={mappedProjects.length === 0}
           >
             {copy.explore} <Icon name="arrow" />
           </button>
-          <button className="ghost-btn" onClick={() => setContactOpen(true)}>
-            <Icon name="message" /> {copy.conversation}
+          <button className="btn-text" onClick={() => setContactOpen(true)}>
+            {copy.conversation}
           </button>
         </div>
-        <div className="hero-note">
-          <span className="mouse" aria-hidden="true" /> {copy.drag}
-        </div>
-      </main>
+        <p className="hero-hint">{copy.sceneHint}</p>
+      </section>
 
-      {selectedProject ? (
-        <section className="info-panel glass" aria-live="polite">
-          <div className="project-top">
-            <span className="project-index">
-              ORBIT {selectedProject.index} / {String(payload.projects.length).padStart(2, "0")}
-            </span>
-            <button className="panel-close" onClick={resetCamera} aria-label={copy.close}>
-              <Icon name="close" />
-            </button>
-          </div>
-          <div className="info-kicker">{selectedProject.category}</div>
-          <h2>{selectedProject.title}</h2>
-          <p className="info-description">{selectedProject.description}</p>
-          <div className="project-tags">
-            {selectedProject.tags.map((tag) => (
-              <span key={tag}>{tag}</span>
-            ))}
-          </div>
-          <div className="project-highlight">
-            <span>{copy.impact}</span>
-            <p>{selectedProject.highlight}</p>
-          </div>
-          <div className="stats">
-            <div className="stat">
-              <span>{copy.role}</span>
-              <b>{selectedProject.role}</b>
+      <div className="atlas-body">
+        <div className="atlas-margin">
+          <section className="ledger" id="projects" aria-labelledby="projects-title">
+            <div className="ledger-head">
+              <h2 id="projects-title">{copy.projectsTitle}</h2>
+              <span>{copy.projectsCount(mappedProjects.length)}</span>
             </div>
-            <div className="stat">
-              <span>{copy.year}</span>
-              <b>{selectedProject.year}</b>
+            <div className="ledger-list">
+              {mappedProjects.length ? (
+                mappedProjects.map((project) => {
+                  const key = project.bodyKey;
+                  if (!key) return null;
+                  const active = selectedProject?.id === project.id;
+                  return (
+                    <button
+                      key={project.id}
+                      className="ledger-row"
+                      aria-pressed={active}
+                      onClick={() => focusProject(key)}
+                    >
+                      <span className={`body-dot body-${key}`} aria-hidden="true" />
+                      <span className="ledger-copy">
+                        <strong>{project.title}</strong>
+                        <span>
+                          {project.role} · {project.year}
+                        </span>
+                      </span>
+                      <Icon name="arrow" />
+                    </button>
+                  );
+                })
+              ) : (
+                <p className="ledger-empty">{copy.emptyProjects}</p>
+              )}
             </div>
-            <div className="stat">
-              <span>{copy.focus}</span>
-              <b>{selectedProject.focus}</b>
-            </div>
-            <div className="stat">
-              <span>{copy.status}</span>
-              <b>{selectedProject.statusLabel}</b>
-            </div>
-          </div>
-          <div className="distance-row">
-            <span>{copy.projectOrbit}</span>
-            <b>{selectedProject.orbitLabel}</b>
-          </div>
-          <div className="project-actions">
-            <Link className="project-link primary" href={`/${locale}/work/${selectedProject.slug}`}>
-              {copy.caseStudy} <Icon name="arrow" />
-            </Link>
-            <button className="project-link" onClick={() => setContactOpen(true)}>
-              {copy.ask} <Icon name="message" />
-            </button>
-          </div>
-        </section>
-      ) : null}
+          </section>
 
-      {currentTrack ? (
-        <section className="controls glass" aria-label={copy.quietFrequencies}>
-          <div className="now-playing">
-            <div
-              className="album-art"
-              style={{ filter: `hue-rotate(${currentTrack.hue}deg)` }}
-              aria-hidden="true"
-            />
-            <div className="track-copy">
-              <div className="track-label">{copy.quietFrequencies}</div>
-              <div className="track-title">{currentTrack.title}</div>
-              <div className="track-artist">{currentTrack.artist}</div>
-              <div className="music-progress">
-                <span>{formatTime(musicElapsed)}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={currentTrack.durationSeconds}
-                  value={Math.min(musicElapsed, currentTrack.durationSeconds)}
-                  onChange={(event) => {
-                    const next = Number(event.target.value);
-                    setMusicElapsed(next);
-                    audioRef.current?.seek(next);
-                  }}
-                  aria-label={locale === "vi" ? "Tiến trình bài nhạc" : "Track progress"}
-                />
-                <span>{formatTime(currentTrack.durationSeconds)}</span>
-              </div>
-            </div>
-          </div>
-          <div className="music-transport">
-            <button
-              className="music-btn"
-              onClick={() => changeTrack(-1)}
-              aria-label={locale === "vi" ? "Bài trước" : "Previous track"}
-            >
-              <Icon name="prev" />
-            </button>
-            <button
-              className="music-btn play"
-              onClick={() => void toggleMusic()}
-              aria-label={musicPlaying ? "Pause" : "Play"}
-              aria-pressed={musicPlaying}
-            >
-              <Icon name={musicPlaying ? "pause" : "play"} />
-            </button>
-            <button
-              className="music-btn"
-              onClick={() => changeTrack(1)}
-              aria-label={locale === "vi" ? "Bài tiếp" : "Next track"}
-            >
-              <Icon name="next" />
-            </button>
-            <div className={`music-bars ${musicPlaying ? "playing" : ""}`} aria-hidden="true">
-              {Array.from({ length: 7 }, (_, index) => (
-                <i key={index} />
+          <footer className="atlas-foot">
+            <p className="foot-availability">
+              <i className="status-dot" aria-hidden="true" /> {payload.profile.availabilityLabel}
+            </p>
+            <div className="social-row" aria-label={copy.social}>
+              {payload.socialLinks.map((social) => (
+                <a
+                  key={social.id}
+                  className="social-link"
+                  href={social.url}
+                  target={social.url.startsWith("http") ? "_blank" : undefined}
+                  rel="noreferrer"
+                >
+                  {social.label} <Icon name="arrow" />
+                </a>
               ))}
             </div>
-            <label className="volume-control">
-              <Icon name="volume" />
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={volume}
-                onChange={(event) => {
-                  const next = Number(event.target.value);
-                  setVolume(next);
-                  audioRef.current?.setVolume(next / 100);
-                }}
-                aria-label={locale === "vi" ? "Âm lượng" : "Volume"}
+            <div className="foot-meta">
+              <span>
+                {payload.profile.location} · {payload.profile.timezone}
+              </span>
+              <a href={`mailto:${payload.profile.email}`}>{payload.profile.email}</a>
+            </div>
+          </footer>
+        </div>
+
+        <div className="plate">
+          <div className="plate-scene">
+            <BabylonCanvas
+              locale={locale}
+              samples={payload.ephemeris.samples}
+              priorityBodies={priorityBodies}
+              onController={handleController}
+              onSelectBody={selectBody}
+              onReady={handleReady}
+              onError={handleError}
+              onTimelineTick={handleTimelineTick}
+            />
+            <p className="plate-status">
+              <i
+                className={`status-dot${payload.ephemeris.status === "live" ? "" : " is-quiet"}`}
+                aria-hidden="true"
               />
-            </label>
-          </div>
-          <div className="scene-tools">
-            <button
-              className={`chip ${showOrbits ? "active" : ""}`}
-              onClick={() => {
-                const next = !showOrbits;
-                setShowOrbits(next);
-                controllerRef.current?.setOrbits(next);
-              }}
-              aria-label={copy.orbit}
-              title={copy.orbit}
-            >
-              <Icon name="orbit" />
-            </button>
-            <button
-              className={`chip ${showLabels ? "active" : ""}`}
-              onClick={() => {
-                const next = !showLabels;
-                setShowLabels(next);
-                controllerRef.current?.setLabels(next);
-              }}
-              aria-label={copy.labels}
-              title={copy.labels}
-            >
-              <Icon name="label" />
-            </button>
-            <button
-              className={`chip ${showAsteroids ? "active" : ""}`}
-              onClick={() => {
-                const next = !showAsteroids;
-                setShowAsteroids(next);
-                controllerRef.current?.setAsteroids(next);
-              }}
-              aria-label={copy.dust}
-              title={copy.dust}
-            >
-              <Icon name="asteroids" />
-            </button>
-            <button
-              className={`chip ${timelineOpen ? "active" : ""}`}
-              onClick={() => (timelineOpen ? closeTimeline() : openTimeline())}
-              aria-label={copy.timelineTitle}
-              aria-pressed={timelineOpen}
-              title={`${copy.timelineTitle} (T)`}
-            >
-              <Icon name="clock" />
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      <div className="scene-telemetry">
-        <span className="scene-caption">
-          {timelineOpen
-            ? copy.timelineKepler
-            : payload.ephemeris.status === "live"
-              ? copy.live
-              : copy.approximate}
-        </span>
-        <button
-          className={`rotation-speed ${rotationMode === "presentation" ? "presentation" : ""}`}
-          onClick={toggleRotationMode}
-          disabled={sceneState !== "ready" || timelineOpen}
-          aria-pressed={rotationMode === "presentation"}
-          aria-label={
-            rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
-          }
-          title={copy.rotationBasis}
-        >
-          <i aria-hidden="true" />
-          <span aria-live="polite">
-            {rotationMode === "presentation" ? copy.rotationPresentation : copy.rotationRealtime}
-          </span>
-        </button>
-      </div>
-
-      {timelineOpen ? (
-        <section className="timeline-panel glass" aria-label={copy.timelineTitle}>
-          <div className="timeline-head">
-            <span className="timeline-title">
-              <Icon name="clock" /> {copy.timelineTitle}
-            </span>
-            <div className="timeline-head-actions">
-              <button
-                className="timeline-play"
-                onClick={toggleTimelinePlaying}
-                aria-pressed={timelinePlaying}
-                aria-label={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
-                title={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
-              >
-                <Icon name={timelinePlaying ? "pause" : "play"} />
+              {timelineOpen
+                ? copy.timelineKepler
+                : payload.ephemeris.status === "live"
+                  ? copy.live
+                  : copy.approximate}
+            </p>
+            <div className="view-switch" role="group" aria-label={copy.viewMode}>
+              <button aria-pressed={mode === "solar"} onClick={() => setMode("solar")}>
+                {copy.orbit}
               </button>
-              <button className="panel-close" onClick={closeTimeline} aria-label={copy.close}>
+              <button aria-pressed={mode === "galaxy"} onClick={() => setMode("galaxy")}>
+                {copy.galaxy}
+              </button>
+            </div>
+            {sceneState !== "ready" ? (
+              <div
+                className={`scene-note${sceneState === "error" ? " is-error" : ""}`}
+                role={sceneState === "error" ? "alert" : "status"}
+              >
+                {sceneState === "error" ? (
+                  <div className="scene-note-card">
+                    <p>{copy.sceneError}</p>
+                    <p className="scene-note-hint">{copy.sceneErrorHint}</p>
+                  </div>
+                ) : (
+                  <p>{copy.load}</p>
+                )}
+              </div>
+            ) : null}
+            {timelineOpen ? (
+              <section className="timeline-panel" aria-label={copy.timelineTitle}>
+                <div className="timeline-head">
+                  <span className="timeline-title">
+                    <Icon name="clock" /> {copy.timelineTitle}
+                  </span>
+                  <div className="timeline-head-actions">
+                    <button
+                      className="icon-btn"
+                      onClick={toggleTimelinePlaying}
+                      aria-pressed={timelinePlaying}
+                      aria-label={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
+                      title={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
+                    >
+                      <Icon name={timelinePlaying ? "pause" : "play"} />
+                    </button>
+                    <button className="icon-btn" onClick={closeTimeline} aria-label={copy.close}>
+                      <Icon name="close" />
+                    </button>
+                  </div>
+                </div>
+                <p className="timeline-hint">{copy.timelineHint}</p>
+                <div className="timeline-date" aria-live="off">
+                  <strong>{timelineDateLabel}</strong>
+                  <span>UTC</span>
+                </div>
+                <input
+                  className="timeline-scrub"
+                  type="range"
+                  min={timelineMin}
+                  max={timelineMax}
+                  step={3_600_000}
+                  value={Math.min(Math.max(timelineEpoch, timelineMin), timelineMax)}
+                  onChange={(event) => scrubTimeline(Number(event.target.value))}
+                  aria-label={copy.timelineScrub}
+                />
+                <div className="timeline-meta">
+                  <span className="timeline-bound">{new Date(timelineMin).getUTCFullYear()}</span>
+                  <label className="timeline-speed">
+                    <span>{copy.timelineSpeed}</span>
+                    <select
+                      value={timelineSpeed}
+                      onChange={(event) => changeTimelineSpeed(Number(event.target.value))}
+                    >
+                      {TIMELINE_SPEEDS.map((speed) => (
+                        <option key={speed.value} value={speed.value}>
+                          {speed.value.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}× ·{" "}
+                          {locale === "vi" ? speed.vi : speed.en}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button className="btn-text" onClick={jumpTimelineToNow}>
+                    <Icon name="rewind" /> {copy.timelineNow}
+                  </button>
+                  <span className="timeline-bound">{new Date(timelineMax).getUTCFullYear()}</span>
+                </div>
+              </section>
+            ) : null}
+            <div className={`toast${toast ? " is-visible" : ""}`} role="status">
+              {toast || "\u00a0"}
+            </div>
+          </div>
+
+          <section className="console" aria-label={copy.quietFrequencies}>
+            <div className="console-track">
+              {currentTrack ? (
+                <>
+                  <div className="transport">
+                    <button
+                      className="transport-btn"
+                      onClick={() => changeTrack(-1)}
+                      aria-label={copy.previousTrack}
+                    >
+                      <Icon name="prev" />
+                    </button>
+                    <button
+                      className="transport-btn is-primary"
+                      onClick={() => void toggleMusic()}
+                      aria-pressed={musicPlaying}
+                      aria-label={musicPlaying ? copy.pause : copy.play}
+                    >
+                      <Icon name={musicPlaying ? "pause" : "play"} />
+                    </button>
+                    <button
+                      className="transport-btn"
+                      onClick={() => changeTrack(1)}
+                      aria-label={copy.nextTrack}
+                    >
+                      <Icon name="next" />
+                    </button>
+                  </div>
+                  <div className="track-copy">
+                    <strong>{currentTrack.title}</strong>
+                    <span>{currentTrack.artist}</span>
+                    <div className="track-line">
+                      <span>{formatTime(musicElapsed)}</span>
+                      <input
+                        type="range"
+                        min={0}
+                        max={currentTrack.durationSeconds}
+                        value={Math.min(musicElapsed, currentTrack.durationSeconds)}
+                        onChange={(event) => {
+                          const next = Number(event.target.value);
+                          setMusicElapsed(next);
+                          audioRef.current?.seek(next);
+                        }}
+                        aria-label={copy.trackProgress}
+                      />
+                      <span>{formatTime(currentTrack.durationSeconds)}</span>
+                    </div>
+                  </div>
+                  <label className="volume">
+                    <Icon name="volume" />
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={volume}
+                      onChange={(event) => {
+                        const next = Number(event.target.value);
+                        setVolume(next);
+                        audioRef.current?.setVolume(next / 100);
+                      }}
+                      aria-label={copy.volume}
+                    />
+                  </label>
+                </>
+              ) : (
+                <p className="console-empty">{copy.noTrack}</p>
+              )}
+            </div>
+            <div className="console-meta">
+              <button
+                className="btn-text"
+                onClick={() => (timelineOpen ? closeTimeline() : openTimeline())}
+                aria-pressed={timelineOpen}
+                title={`${copy.timelineTitle} (T)`}
+              >
+                <Icon name="clock" /> {timelineOpen ? timelineDateLabel : copy.timelineTitle}
+              </button>
+              <button
+                className="btn-text"
+                onClick={toggleRotationMode}
+                disabled={sceneState !== "ready" || timelineOpen}
+                aria-pressed={rotationMode === "presentation"}
+                aria-label={
+                  rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
+                }
+                title={copy.rotationBasis}
+              >
+                <i
+                  className={`rotation-dot${rotationMode === "presentation" ? " is-fast" : ""}`}
+                  aria-hidden="true"
+                />
+                {rotationMode === "presentation" ? copy.rotationPresentation : copy.rotationRealtime}
+              </button>
+              <div className="console-layers" role="group" aria-label={copy.layers}>
+                <button
+                  className="btn-text"
+                  onClick={() => {
+                    const next = !showOrbits;
+                    setShowOrbits(next);
+                    controllerRef.current?.setOrbits(next);
+                  }}
+                  aria-pressed={showOrbits}
+                >
+                  {copy.orbitLines}
+                </button>
+                <button
+                  className="btn-text"
+                  onClick={() => {
+                    const next = !showLabels;
+                    setShowLabels(next);
+                    controllerRef.current?.setLabels(next);
+                  }}
+                  aria-pressed={showLabels}
+                >
+                  {copy.labels}
+                </button>
+                <button
+                  className="btn-text"
+                  onClick={() => {
+                    const next = !showAsteroids;
+                    setShowAsteroids(next);
+                    controllerRef.current?.setAsteroids(next);
+                  }}
+                  aria-pressed={showAsteroids}
+                >
+                  {copy.dust}
+                </button>
+              </div>
+              <div className="console-tools" role="group" aria-label={copy.tools}>
+                <button className="btn-text" onClick={resetCamera}>
+                  {copy.reset}
+                </button>
+                <button className="btn-text" onClick={toggleFullscreen}>
+                  {copy.fullscreen}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        {selectedProject ? (
+          <section
+            className={`project-dossier${narrow ? " is-sheet" : ""}`}
+            id="project-detail"
+            aria-live="polite"
+            aria-labelledby="project-title"
+            role={narrow ? "dialog" : undefined}
+            aria-modal={narrow ? true : undefined}
+            tabIndex={narrow ? -1 : undefined}
+            ref={narrow ? dossierRef : undefined}
+          >
+            <div className="dossier-top">
+              <span
+                className={`body-mark body-${selectedProject.bodyKey ?? "sun"}`}
+                aria-hidden="true"
+              />
+              <span className="dossier-category">{selectedProject.category}</span>
+              <button
+                className="icon-btn dossier-close"
+                onClick={resetCamera}
+                aria-label={copy.close}
+              >
                 <Icon name="close" />
               </button>
             </div>
-          </div>
-          <p className="timeline-hint">{copy.timelineHint}</p>
-          <div className="timeline-date" aria-live="off">
-            <strong>{timelineDateLabel}</strong>
-            <span>UTC</span>
-          </div>
-          <input
-            className="timeline-scrub"
-            type="range"
-            min={timelineMin}
-            max={timelineMax}
-            step={3_600_000}
-            value={Math.min(Math.max(timelineEpoch, timelineMin), timelineMax)}
-            onChange={(event) => scrubTimeline(Number(event.target.value))}
-            aria-label={copy.timelineScrub}
-          />
-          <div className="timeline-meta">
-            <span className="timeline-bound">{new Date(timelineMin).getUTCFullYear()}</span>
-            <label className="timeline-speed">
-              <span className="timeline-speed-label">{copy.timelineSpeed}</span>
-              <select
-                value={timelineSpeed}
-                onChange={(event) => changeTimelineSpeed(Number(event.target.value))}
-              >
-                {TIMELINE_SPEEDS.map((speed) => (
-                  <option key={speed.value} value={speed.value}>
-                    {speed.value.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}× ·{" "}
-                    {locale === "vi" ? speed.vi : speed.en}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button className="timeline-now" onClick={jumpTimelineToNow}>
-              <Icon name="rewind" /> {copy.timelineNow}
-            </button>
-            <span className="timeline-bound">{new Date(timelineMax).getUTCFullYear()}</span>
-          </div>
-        </section>
-      ) : null}
-
-      <button
-        className="chat-toggle"
-        onClick={() => setContactOpen(true)}
-        aria-label={copy.contact}
-        aria-expanded={contactOpen}
-      >
-        <Icon name="message" />
-      </button>
+            <h2 id="project-title">{selectedProject.title}</h2>
+            <p className="dossier-description">{selectedProject.description}</p>
+            {selectedProject.tags.length ? (
+              <p className="dossier-tags">{selectedProject.tags.join(" · ")}</p>
+            ) : null}
+            <div className="dossier-actions">
+              <Link className="btn-primary" href={`/${locale}/work/${selectedProject.slug}`}>
+                {copy.caseStudy} <Icon name="arrow" />
+              </Link>
+              <button className="btn-text" onClick={() => setContactOpen(true)}>
+                {copy.ask}
+              </button>
+            </div>
+            <blockquote className="dossier-highlight">
+              <span>{copy.impact}</span>
+              <p>{selectedProject.highlight}</p>
+            </blockquote>
+            <dl className="dossier-facts">
+              <div>
+                <dt>{copy.role}</dt>
+                <dd>{selectedProject.role}</dd>
+              </div>
+              <div>
+                <dt>{copy.year}</dt>
+                <dd>{selectedProject.year}</dd>
+              </div>
+              <div>
+                <dt>{copy.focus}</dt>
+                <dd>{selectedProject.focus}</dd>
+              </div>
+              <div>
+                <dt>{copy.status}</dt>
+                <dd>{selectedProject.statusLabel}</dd>
+              </div>
+            </dl>
+            <p className="dossier-orbit">
+              {copy.projectOrbit}: {selectedProject.orbitLabel}
+            </p>
+          </section>
+        ) : null}
+      </div>
 
       {contactOpen ? (
         <ContactPanel
@@ -825,20 +885,6 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
 
       {aboutOpen ? (
         <AboutModal locale={locale} about={payload.about} onClose={() => setAboutOpen(false)} />
-      ) : null}
-
-      <div className={`toast glass ${toast ? "show" : ""}`} role="status">
-        {toast || "—"}
-      </div>
-      {sceneState !== "ready" ? (
-        <div className={`loader ${sceneState === "error" ? "error" : ""}`}>
-          {sceneState === "loading" ? (
-            <div className="orbit-loader">
-              <i />
-            </div>
-          ) : null}
-          <p>{sceneState === "error" ? copy.sceneError : copy.load}</p>
-        </div>
       ) : null}
     </div>
   );

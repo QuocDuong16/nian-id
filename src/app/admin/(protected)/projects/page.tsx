@@ -56,7 +56,6 @@ export default async function ProjectsAdminPage({
   return (
     <>
       <PageHeader
-        eyebrow="Content"
         title="Projects"
         actions={
           <AdminLinkButton href="/admin/projects/new" variant="primary" icon="plus">
