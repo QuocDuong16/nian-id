@@ -14,7 +14,7 @@ export default defineConfig({
   use: { baseURL, trace: "on-first-retry" },
   webServer: {
     command: production
-      ? `node node_modules/next/dist/bin/next start --hostname localhost -p ${port}`
+      ? `PORT=${port} HOSTNAME=localhost node scripts/start-e2e-server.mjs`
       : `node node_modules/next/dist/bin/next dev --hostname localhost -p ${port}`,
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
