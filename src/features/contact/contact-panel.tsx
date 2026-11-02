@@ -13,6 +13,24 @@ type ContactPanelProps = {
   onClose: () => void;
 };
 
+function newIdempotencyKey() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = Array.from(crypto.getRandomValues(new Uint8Array(16)));
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = bytes.map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+function submissionFingerprint(values: {
+  name: string;
+  email: string;
+  message: string;
+  projectId?: string;
+}) {
+  return [values.name, values.email, values.message, values.projectId ?? ""].join("\u0000");
+}
+
 export function ContactPanel({
   locale,
   formToken,
@@ -30,6 +48,7 @@ export function ContactPanel({
   );
   const panelRef = useDialog(true, onClose);
   const inFlightRef = useRef(false);
+  const submissionRef = useRef<{ key: string; fingerprint: string } | null>(null);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -37,21 +56,39 @@ export function ContactPanel({
     inFlightRef.current = true;
     setStatus("sending");
     const form = new FormData(event.currentTarget);
+    const name = form.get("name")?.toString() ?? "";
+    const email = form.get("email")?.toString() ?? "";
+    const message = form.get("message")?.toString() ?? "";
+    const fingerprint = submissionFingerprint({
+      name,
+      email,
+      message,
+      ...(projectId ? { projectId } : {}),
+    });
+    if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
+      submissionRef.current = { key: newIdempotencyKey(), fingerprint };
+    }
     try {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           locale,
-          name: form.get("name"),
-          email: form.get("email"),
-          message: form.get("message"),
+          name,
+          email,
+          message,
           website: form.get("website"),
           formToken,
+          idempotencyKey: submissionRef.current.key,
           ...(projectId ? { projectId } : {}),
         }),
       });
-      setStatus(response.ok ? "sent" : "error");
+      if (response.ok) {
+        submissionRef.current = null;
+        setStatus("sent");
+      } else {
+        setStatus("error");
+      }
     } catch {
       setStatus("error");
     } finally {

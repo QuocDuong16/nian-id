@@ -1,5 +1,5 @@
 import { after } from "next/server";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { contactMessages, contactRateLimits, projects } from "@/db/schema";
 import { db } from "@/server/db/client";
@@ -19,7 +19,43 @@ const requestSchema = z.object({
   projectId: z.uuid().optional(),
   website: z.string().max(200).default(""),
   formToken: z.string().min(10).max(256),
+  idempotencyKey: z.uuid().optional(),
 });
+
+type ContactInput = z.infer<typeof requestSchema>;
+
+type StoredContact = {
+  locale: string;
+  name: string;
+  email: string;
+  message: string;
+  projectId: string | null;
+};
+
+function matchesStoredPayload(stored: StoredContact, input: ContactInput) {
+  return (
+    stored.locale === input.locale &&
+    stored.name === input.name &&
+    stored.email === input.email &&
+    stored.message === input.message &&
+    stored.projectId === (input.projectId ?? null)
+  );
+}
+
+async function findByIdempotencyKey(key: string) {
+  const rows = await db
+    .select({
+      locale: contactMessages.locale,
+      name: contactMessages.name,
+      email: contactMessages.email,
+      message: contactMessages.message,
+      projectId: contactMessages.projectId,
+    })
+    .from(contactMessages)
+    .where(eq(contactMessages.idempotencyKey, key))
+    .limit(1);
+  return rows[0] ?? null;
+}
 
 function windowStart(now: Date, minutes: number) {
   const duration = minutes * 60 * 1000;
@@ -67,6 +103,15 @@ export async function POST(request: Request) {
     const issuedAt = await verifyContactToken(input.formToken);
     if (!issuedAt) return Response.json({ ok: false, error: "invalid_form" }, { status: 400 });
 
+    if (input.idempotencyKey) {
+      const existing = await findByIdempotencyKey(input.idempotencyKey);
+      if (existing) {
+        return matchesStoredPayload(existing, input)
+          ? Response.json({ ok: true, deduplicated: true }, { status: 201 })
+          : Response.json({ ok: false, error: "idempotency_conflict" }, { status: 409 });
+      }
+    }
+
     const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
     const clientHash = await hashClient(forwarded || "unknown-client");
     const now = new Date();
@@ -95,17 +140,33 @@ export async function POST(request: Request) {
       projectSlug = project[0].slug;
     }
     const receivedAt = new Date();
-    await db.insert(contactMessages).values({
-      locale: input.locale,
-      name: input.name,
-      email: input.email,
-      message: input.message,
-      ...(input.projectId ? { projectId: input.projectId } : {}),
-      status: spamScore > 0 ? "spam" : "new",
-      spamScore,
-      clientHash,
-      sourcePath: new URL(request.url).pathname,
-    });
+    const inserted = await db
+      .insert(contactMessages)
+      .values({
+        locale: input.locale,
+        name: input.name,
+        email: input.email,
+        message: input.message,
+        ...(input.projectId ? { projectId: input.projectId } : {}),
+        status: spamScore > 0 ? "spam" : "new",
+        spamScore,
+        clientHash,
+        sourcePath: new URL(request.url).pathname,
+        ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      })
+      .onConflictDoNothing({ target: contactMessages.idempotencyKey })
+      .returning({ id: contactMessages.id });
+
+    // A concurrent request with the same key won the unique index. Return the
+    // same outcome as the pre-insert check instead of persisting a duplicate.
+    if (inserted.length === 0) {
+      const existing = input.idempotencyKey
+        ? await findByIdempotencyKey(input.idempotencyKey)
+        : null;
+      return existing && matchesStoredPayload(existing, input)
+        ? Response.json({ ok: true, deduplicated: true }, { status: 201 })
+        : Response.json({ ok: false, error: "idempotency_conflict" }, { status: 409 });
+    }
 
     // Telegram ping runs after the response so submission latency never grows.
     after(() =>

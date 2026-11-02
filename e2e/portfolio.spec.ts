@@ -186,13 +186,20 @@ test("the project content remains usable without WebGL", async ({ page }) => {
   await expect(page.locator(".scene-note.is-error")).toBeVisible({ timeout: 30_000 });
 });
 
-test("real backend accepts the contact message and persists it", async ({ page }) => {
+test("real backend accepts the contact message, deduplicates a replay and rejects key reuse", async ({
+  page,
+}) => {
   test.skip(!process.env.E2E_DATABASE_URL, "E2E_DATABASE_URL is not set");
   const email = `e2e+${Date.now()}-${test.info().project.name}@example.com`;
   const message = `E2E contact message ${Date.now()} for ${test.info().project.name}.`;
-  // A unique forwarded address keeps this test in its own rate-limit bucket and
-  // lets cleanup delete only the rows this test created.
-  await page.setExtraHTTPHeaders({ "x-forwarded-for": `203.0.113.${Date.now() % 250}` });
+  const forwardedFor = `203.0.113.${Date.now() % 250}`;
+  let submitted: Record<string, unknown> | undefined;
+  page.on("request", (request) => {
+    if (!submitted && request.url().endsWith("/api/contact") && request.method() === "POST") {
+      submitted = request.postDataJSON() as Record<string, unknown>;
+    }
+  });
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": forwardedFor });
   await page.goto("/en");
   await page.waitForTimeout(3200);
   await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
@@ -201,12 +208,29 @@ test("real backend accepts the contact message and persists it", async ({ page }
   await page.getByLabel("Message").fill(message);
   await page.getByRole("button", { name: /Send message/ }).click();
   await expect(page.getByText(/Message received/)).toBeVisible();
+  expect(submitted?.idempotencyKey).toMatch(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+  );
+
+  const replay = await page.request.post("/api/contact", {
+    data: submitted,
+    headers: { "x-forwarded-for": forwardedFor },
+  });
+  expect(replay.status()).toBe(201);
+  expect(await replay.json()).toMatchObject({ ok: true, deduplicated: true });
+
+  const conflict = await page.request.post("/api/contact", {
+    data: { ...submitted, message: `${message} (edited)` },
+    headers: { "x-forwarded-for": forwardedFor },
+  });
+  expect(conflict.status()).toBe(409);
+  expect(await conflict.json()).toMatchObject({ ok: false, error: "idempotency_conflict" });
 
   const { default: postgres } = await import("postgres");
   const sql = postgres(process.env.E2E_DATABASE_URL!, { max: 1 });
   const rows = await sql<
     Array<{ status: string; locale: string; message: string; client_hash: string }>
-  >`select status, locale, message, client_hash from contact_messages where email = ${email} order by created_at desc limit 1`;
+  >`select status, locale, message, client_hash from contact_messages where email = ${email} order by created_at desc`;
   expect(rows).toHaveLength(1);
   expect(rows[0]?.status).toBe("new");
   expect(rows[0]?.locale).toBe("en");
@@ -376,6 +400,7 @@ test.describe("mobile dossier and contact", () => {
   test("uses 16px form controls to avoid iOS focus zoom", async ({ page }) => {
     await page.goto("/vi");
     await page.locator(".atlas-nav").getByRole("button", { name: "Liên hệ" }).click();
+    await expect(page.getByRole("dialog", { name: "Trò chuyện với Nian" })).toBeVisible();
     const sizes = await page
       .locator(".contact-form .field input, .contact-form .field textarea")
       .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fontSize));
