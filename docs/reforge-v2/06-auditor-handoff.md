@@ -2,17 +2,17 @@
 
 ## Repository and revision
 
-| Item | Value |
-| --- | --- |
-| Repository | `/home/niand/Workspace/nian-id` |
-| Authoritative remote | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary: `github`) |
-| Base branch | `main` |
-| Base HEAD | `887cc845807f2c2f296a6c33da520b930c561355` |
-| Feature branch | `reforge-v2/night-atlas` |
-| Code commit under review | `212d90226da89c535e587e39e6a206baf91e35ea` |
-| Handoff (docs) commit | the branch HEAD that contains this file; see `git log -1 --format=%H` |
-| Push / PR | **None.** Nothing was pushed, merged, deployed, or force-pushed. |
-| CI | **Not run for this commit.** No push was performed. Local build/lint/typecheck/unit/E2E results are below; CI remains to be verified for the exact final HEAD. |
+| Item                     | Value                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository               | `/home/niand/Workspace/nian-id`                                                                                                                                |
+| Authoritative remote     | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary: `github`)                                                                                |
+| Base branch              | `main`                                                                                                                                                         |
+| Base HEAD                | `887cc845807f2c2f296a6c33da520b930c561355`                                                                                                                     |
+| Feature branch           | `reforge-v2/night-atlas`                                                                                                                                       |
+| Code commit under review | `39b3c89e59c2c24564406e9c44f6da98b5456a5f` (post-audit fixes; parent `212d90226da89c535e587e39e6a206baf91e35ea` is the original transformation)                |
+| Handoff (docs) commit    | the branch HEAD that contains this file; see `git log -1 --format=%H`                                                                                          |
+| Push / PR                | **None.** Nothing was pushed, merged, deployed, or force-pushed.                                                                                               |
+| CI                       | **Not run for this commit.** No push was performed. Local build/lint/typecheck/unit/E2E results are below; CI remains to be verified for the exact final HEAD. |
 
 ## Scope
 
@@ -47,7 +47,7 @@ Read `04-business-invariants.md` for the full contracts. The critical ones:
 
 ## Actual diff summary
 
-`git diff 887cc84..212d902 --stat` (37 files, +4768 / −3932):
+`git diff 887cc84..39b3c89 --stat` (43 files, +5270 / −3977; the audit-fix commit `39b3c89` itself is 22 files, +952 / −693):
 
 - Two full stylesheet replacements (public and admin), the bulk of the line count.
 - Public home and case study rebuilt; about/contact sheets rewritten.
@@ -68,23 +68,28 @@ Deliberate trade-offs:
 
 Commands and results are in `05-verification.md`. Summary:
 
-| Layer | Status |
-| --- | --- |
-| TypeScript | RUN & PASSED |
-| ESLint | RUN & PASSED |
-| Unit tests | RUN & PASSED — 47/47, 725 assertions |
-| Production build | RUN & PASSED |
-| E2E (Chromium + Pixel 7) | RUN & PASSED — 22/22 against the production build |
-| Real contact persistence | RUN & PASSED — 2 submissions, DB rows verified and cleaned |
-| Contact failure preservation | RUN & PASSED (HTTP 500 interception) |
-| WebGL fallback | RUN & PASSED after fix |
-| Responsive overflow 320–1440 | RUN & PASSED |
-| Admin authenticated visual pages | RUN & PASSED (9 desktop + 2 mobile; local test allowlist) |
-| Admin server actions | CODE-REVIEWED ONLY / NOT EXERCISED |
-| Admin media upload | BLOCKED — S3/RustFS for this app not running locally |
-| Manual screen reader | NOT RUN |
-| CI | NOT RUN |
-| Independent audit | PENDING — this handoff |
+| Layer                            | Status                                                               |
+| -------------------------------- | -------------------------------------------------------------------- |
+| TypeScript                       | RUN & PASSED                                                         |
+| ESLint                           | RUN & PASSED                                                         |
+| Unit tests                       | RUN & PASSED — 47/47, 725 assertions                                 |
+| Production build                 | RUN & PASSED                                                         |
+| E2E (Chromium + Pixel 7)         | RUN & PASSED — 34/34 against the production build                    |
+| Real contact persistence         | RUN & PASSED — 2 submissions, DB rows verified and cleaned           |
+| Contact failure preservation     | RUN & PASSED (HTTP 500 interception)                                 |
+| Nested mobile dossier + contact  | RUN & PASSED — one modal, Escape closes contact only, focus restored |
+| Skip link / canvas tab order     | RUN & PASSED — first Tab is the skip link; main is focusable         |
+| 404 locale / admin `lang`        | RUN & PASSED                                                         |
+| Audio failure / double submit    | RUN & PASSED                                                         |
+| Reduced-motion scene freeze      | RUN & PASSED — identical plate screenshots 1.2s apart                |
+| WebGL fallback                   | RUN & PASSED after fix                                               |
+| Responsive overflow 320–1440     | RUN & PASSED                                                         |
+| Admin authenticated visual pages | RUN & PASSED (9 desktop + 2 mobile; local test allowlist)            |
+| Admin server actions             | CODE-REVIEWED ONLY / NOT EXERCISED                                   |
+| Admin media upload               | BLOCKED — S3/RustFS for this app not running locally                 |
+| Manual screen reader             | NOT RUN                                                              |
+| CI                               | NOT RUN                                                              |
+| Independent audit                | First pass NO-GO; fixes implemented; **re-audit pending**            |
 
 Mocked vs real: every E2E test uses the real backend except the deliberate HTTP-500 contact-error test. The real contact test writes to a disposable local PostgreSQL database and verifies the row.
 
@@ -97,10 +102,34 @@ Untracked local artifacts (not committed, to avoid large binaries):
 - Admin authenticated: `.taste-skill/final/admin-*.png`, `admin-project-editor-1440.png`, `admin-final-1440.png`.
 - Context for every capture: public pages use the seeded real database, no mocked APIs, theme = Night Atlas dark; the scene payload is “approximate” because no JPL ephemeris run exists in the seed DB. Admin captures use a local process-only allowlist ID and a signed session; they are not production auth evidence.
 
+## First audit findings — builder response
+
+The first independent audit reviewed `fd1abfd` (code `212d902`) and issued **NO-GO**. All ten findings were reproduced or
+accepted, fixed, and covered by tests or configuration changes:
+
+| ID   | Severity | Status                             | Resolution                                                                                                                                                                                                                  |
+| ---- | -------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-01 | P1       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Suspended dossier trap with `restoreFocus:false`, reference-counted scroll lock, top-only Escape. 390px E2E passes: one dialog, contact closes alone, dossier remains, focus returns to “Trao đổi”.                         |
+| F-02 | P2       | FIXED                              | `bun run format`; `format:check` and `bun run check` pass.                                                                                                                                                                  |
+| F-03 | P2       | FIXED                              | Canvas `tabIndex=-1` after `attachControl`; first Tab is the skip link.                                                                                                                                                     |
+| F-04 | P2       | FIXED-IN-CODE (CI not run)         | CI `.env` uses `APP_URL=http://localhost:3000`; the E2E step exports `E2E_DATABASE_URL` for the DIND Postgres. Local real-backend E2E with the same variables passes. A CI runner is still required to prove the green job. |
+| F-05 | P3       | FIXED                              | Nav outside a focusable `<main id="main-content" tabIndex={-1}>`; skip-link E2E passes; admin/login/404 mains focusable.                                                                                                    |
+| F-06 | P3       | FIXED                              | Admin `lang="en"`; login copy translated to English. E2E asserts the document language.                                                                                                                                     |
+| F-07 | P3       | FIXED                              | Locale-aware 404 reads `x-portfolio-locale`, links to the matching locale; `/en/...` E2E passes.                                                                                                                            |
+| F-08 | P3       | FIXED                              | Audio playback errors are caught; toast + reset state; AudioContext-throws E2E has no page error.                                                                                                                           |
+| F-09 | P3       | FIXED                              | Synchronous `inFlightRef` guard; two `requestSubmit()` calls produce one POST.                                                                                                                                              |
+| F-10 | P3       | FIXED                              | Console accessible name is “Điều khiển cảnh và nhạc” / “Scene and music controls”.                                                                                                                                          |
+| D1   | P2 risk  | FIXED                              | Ambient scene freezes under `prefers-reduced-motion`; identical plate screenshots 1.2s apart.                                                                                                                               |
+| D2   | P2 risk  | FIXED                              | Label sizes cached and remeasured after fonts load; no GPU/mobile FPS measurement yet.                                                                                                                                      |
+
+Not resolved in this environment: contact idempotency key (server-side), admin mutation/upload runtime proof, manual
+screen reader, Firefox/Safari, real GPU/mobile FPS, rate-limit 429, production content. These remain open risks in
+`07-release-readiness.md`.
+
 ## Known issues / unverified scenarios
 
-- **Independent review is pending.** The builder does not self-approve.
-- CI has not run for `212d902` or the handoff HEAD. No push was performed.
+- **Independent review is pending re-submission.** The first audit found F-01…F-10; fixes are implemented and verified by the builder, but the auditor has not re-reviewed the fix commit. The builder does not self-approve.
+- CI has not run for `39b3c89` or the handoff HEAD. No push was performed.
 - Admin server actions were not exercised in a browser. The diff audit shows no changes to `actions.ts`, `auth.ts`, the upload API, schema, or repositories, but this is not a functional admin test.
 - Media upload is not end-to-end tested locally because the app's S3/RustFS service is not running.
 - Manual screen-reader verification was not possible; keyboard/focus/name/contrast checks were programmatic.
