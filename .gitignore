@@ -11,3 +11,9 @@ backups/
 *.tsbuildinfo
 next-env.d.ts
 .zcode/
+
+# Impeccable local hook state (consent, cache, machine-specific provider manifests)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.codex/hooks.json
+.gemini/settings.json

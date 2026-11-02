@@ -1,6 +1,8 @@
 # Project core
 
 - Nian ID is a bilingual (vi/en) Next.js portfolio with a Babylon.js solar-system experience, GitHub-authorized admin CMS, PostgreSQL content, S3-compatible media storage, and a public contact form.
+- Product truth (audiences, positioning, durable capabilities/constraints, evidence status) lives in `PRODUCT.md`; seeded project/about copy is demo content, not verified product claims.
+- Visual authority lives in `DESIGN.md` with the rendered sidecar at `.impeccable/design.json` (The Orbital Atelier; Warm Brass on Ink; glass over depth; tactile controls). Re-run `$impeccable document` after meaningful visual drift.
 - Main source map:
   - Locale routing: `src/proxy.ts`, `src/lib/detect-locale.ts`, `src/lib/locales.ts`; root route `src/app/page.tsx`.
   - Public pages: `src/app/[locale]/page.tsx` (`PortfolioPage`), `src/app/[locale]/work/[slug]/page.tsx` (`CaseStudyPage`), orchestrated by `src/features/portfolio/portfolio-experience.tsx`.
