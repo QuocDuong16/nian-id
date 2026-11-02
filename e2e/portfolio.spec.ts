@@ -372,6 +372,16 @@ test.describe("mobile dossier and contact", () => {
     await page.keyboard.press("Escape");
     await expect(dossier).toHaveCount(0);
   });
+
+  test("uses 16px form controls to avoid iOS focus zoom", async ({ page }) => {
+    await page.goto("/vi");
+    await page.locator(".atlas-nav").getByRole("button", { name: "Liên hệ" }).click();
+    const sizes = await page
+      .locator(".contact-form .field input, .contact-form .field textarea")
+      .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).fontSize));
+    expect(sizes.length).toBe(3);
+    for (const size of sizes) expect(size).toBe("16px");
+  });
 });
 
 test.describe("reduced motion", () => {
