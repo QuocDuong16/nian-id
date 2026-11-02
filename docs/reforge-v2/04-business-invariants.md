@@ -45,7 +45,10 @@ fails if the invariant is broken.
    The UI must not log or expose the token.
 10. **Regression tests:** (a) browser test with the real backend submits a unique message and asserts success plus a DB
     row; (b) an intercepted 500/429 asserts the error state and that the typed message remains; (c) Escape closes the
-    sheet and returns focus to the opener; (d) double-clicking submit sends only one request.
+    sheet and returns focus to the opener; (d) two synchronous submits send only one request.
+11. **Nested sheets:** opening contact from the mobile dossier suspends the dossier’s focus trap and Escape handling;
+    only the top sheet traps focus and handles Escape; the scroll lock is reference-counted; the dossier stays open and
+    focus returns to its “Trao đổi về dự án” action when contact closes.
 
 ## 3. Case study
 
@@ -95,7 +98,7 @@ fails if the invariant is broken.
 8. **Cache:** none.
 9. **Compatibility:** no change.
 10. **Regression test:** with WebGL disabled (browser flag or forced `onError`), the page still renders the h1, ledger,
-   dossier, and a notice; no full-screen block. With seed data (no ephemeris run), the label reads approximate.
+    dossier, and a notice; no full-screen block. With seed data (no ephemeris run), the label reads approximate.
 
 ## 6. Admin presentation
 
@@ -117,8 +120,12 @@ fails if the invariant is broken.
 - Touch/hit areas: primary actions, ledger rows, console controls, sheet close, and form fields ≥44px where the control is
   the main target.
 - Keyboard: skip link, visible `:focus-visible`, dialogs trap Tab and restore focus, Escape closes, shortcuts are ignored
-  while a dialog is open.
+  while a dialog is open. The skip link targets a focusable main after the navigation; the scene canvas is removed from
+  the tab order (`tabIndex=-1`).
 - Contrast: body and metadata ≥4.5:1 on their surface; status text uses pale tint + dark/lifted text pairs.
-- Reduced motion: no entrance animation; transitions removed or shortened; content remains visible.
+- Reduced motion: no entrance animation; transitions removed or shortened; content remains visible. The 3D scene freezes
+  ambient positions, rotations, rings, clouds, and galaxy drift; camera drag and a user-started timeline remain available.
+- Language and error pages: admin documents declare `lang="en"` and use English copy; the public not-found page follows
+  the requested locale and links to that locale.
 - Live regions: contact status, scene fallback, and dossier announcement are polite.
 - Manual screen-reader verification is not available in this environment and will be recorded as such.

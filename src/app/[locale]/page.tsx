@@ -47,7 +47,7 @@ export default async function PortfolioPage({ params }: PageProps) {
   };
 
   return (
-    <main id="main-content">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -55,6 +55,6 @@ export default async function PortfolioPage({ params }: PageProps) {
         }}
       />
       <PortfolioExperience payload={payload} contactToken={contactToken} />
-    </main>
+    </>
   );
 }

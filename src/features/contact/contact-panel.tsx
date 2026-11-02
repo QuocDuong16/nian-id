@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
 import { useDialog } from "@/features/portfolio/use-dialog";
 import type { Locale } from "@/lib/locales";
@@ -29,10 +29,12 @@ export function ContactPanel({
       : "",
   );
   const panelRef = useDialog(true, onClose);
+  const inFlightRef = useRef(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (status === "sending") return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setStatus("sending");
     const form = new FormData(event.currentTarget);
     try {
@@ -52,6 +54,8 @@ export function ContactPanel({
       setStatus(response.ok ? "sent" : "error");
     } catch {
       setStatus("error");
+    } finally {
+      inFlightRef.current = false;
     }
   }
 
@@ -60,8 +64,7 @@ export function ContactPanel({
       ? {
           heading: "Trò chuyện với Nian",
           note: "Thường trả lời khi có một tách cà phê gần bên",
-          intro:
-            "Đây là một lời nhắn thật, không phải chatbot. Hãy kể mình nghe bạn đang nghĩ gì.",
+          intro: "Đây là một lời nhắn thật, không phải chatbot. Hãy kể mình nghe bạn đang nghĩ gì.",
           name: "Tên của bạn",
           email: "Email",
           message: "Lời nhắn",
@@ -83,7 +86,8 @@ export function ContactPanel({
           send: "Send message",
           sending: "Sending…",
           sent: "Message received. Thanks for stopping by — I will get back to you soon.",
-          error: "The message could not be sent just now. Your text is still here; please try again.",
+          error:
+            "The message could not be sent just now. Your text is still here; please try again.",
           close: "Close",
           cancel: "Not now",
           privacy: "Used only to reply. Raw IP addresses are not stored.",

@@ -84,11 +84,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
   const headings = project.sections.filter((section) => section.heading);
 
   return (
-    <main
-      className="case-shell"
-      id="main-content"
-      {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}
-    >
+    <div className="case-shell" {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}>
       <CaseStudyProgress />
       <nav className="case-nav" aria-label={copy.nav}>
         <Link href={`/${locale}`}>
@@ -97,133 +93,132 @@ export default async function CaseStudyPage({ params }: PageProps) {
         <LocaleSwitchLink locale={locale} href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`} />
       </nav>
 
-      <article className="case-study">
-        <header className="case-hero">
-          <h1>{project.title}</h1>
-          <p className="case-lead">{project.description}</p>
-          <p className="case-meta">
-            <span
-              className={`body-mark body-${project.bodyKey ?? "sun"}`}
-              aria-hidden="true"
-            />
-            <span>{project.category}</span>
-            {project.tags.length ? <span>· {project.tags.join(" · ")}</span> : null}
-          </p>
-        </header>
+      <main id="main-content" tabIndex={-1}>
+        <article className="case-study">
+          <header className="case-hero">
+            <h1>{project.title}</h1>
+            <p className="case-lead">{project.description}</p>
+            <p className="case-meta">
+              <span className={`body-mark body-${project.bodyKey ?? "sun"}`} aria-hidden="true" />
+              <span>{project.category}</span>
+              {project.tags.length ? <span>· {project.tags.join(" · ")}</span> : null}
+            </p>
+          </header>
 
-        <div className="case-layout">
-          <aside className="case-rail">
-            <dl className="case-facts" aria-label={copy.overview}>
-              <div>
-                <dt>{copy.role}</dt>
-                <dd>{project.role}</dd>
-              </div>
-              <div>
-                <dt>{copy.year}</dt>
-                <dd>{project.year}</dd>
-              </div>
-              <div>
-                <dt>{copy.focus}</dt>
-                <dd>{project.focus}</dd>
-              </div>
-              <div>
-                <dt>{copy.status}</dt>
-                <dd>{project.statusLabel}</dd>
-              </div>
-              <div>
-                <dt>{copy.orbit}</dt>
-                <dd>{project.orbitLabel}</dd>
-              </div>
-            </dl>
+          <div className="case-layout">
+            <aside className="case-rail">
+              <dl className="case-facts" aria-label={copy.overview}>
+                <div>
+                  <dt>{copy.role}</dt>
+                  <dd>{project.role}</dd>
+                </div>
+                <div>
+                  <dt>{copy.year}</dt>
+                  <dd>{project.year}</dd>
+                </div>
+                <div>
+                  <dt>{copy.focus}</dt>
+                  <dd>{project.focus}</dd>
+                </div>
+                <div>
+                  <dt>{copy.status}</dt>
+                  <dd>{project.statusLabel}</dd>
+                </div>
+                <div>
+                  <dt>{copy.orbit}</dt>
+                  <dd>{project.orbitLabel}</dd>
+                </div>
+              </dl>
 
-            {headings.length > 1 ? (
-              <nav className="case-index" aria-label={copy.onPage}>
-                <h2>{copy.onPage}</h2>
-                <ul>
-                  {headings.map((section) => (
-                    <li key={section.id}>
-                      <a href={`#section-${section.id}`}>{section.heading}</a>
-                    </li>
-                  ))}
-                </ul>
+              {headings.length > 1 ? (
+                <nav className="case-index" aria-label={copy.onPage}>
+                  <h2>{copy.onPage}</h2>
+                  <ul>
+                    {headings.map((section) => (
+                      <li key={section.id}>
+                        <a href={`#section-${section.id}`}>{section.heading}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ) : null}
+            </aside>
+
+            <div className="case-body">
+              <blockquote className="case-quote">{project.highlight}</blockquote>
+              {project.sections.map((section) => (
+                <section
+                  className="case-section"
+                  id={`section-${section.id}`}
+                  data-kind={section.kind}
+                  key={section.id}
+                >
+                  {section.heading ? <h2>{section.heading}</h2> : null}
+                  {section.mediaUrl ? (
+                    <figure>
+                      <Image
+                        src={section.mediaUrl}
+                        alt={section.caption}
+                        width={section.mediaWidth ?? 1600}
+                        height={section.mediaHeight ?? 900}
+                        sizes="(max-width: 900px) 100vw, 760px"
+                        unoptimized
+                      />
+                      {section.caption ? (
+                        <figcaption className="case-caption">{section.caption}</figcaption>
+                      ) : null}
+                    </figure>
+                  ) : null}
+                  {section.bodyMarkdown ? (
+                    <div className="prose">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
+                        {section.bodyMarkdown}
+                      </ReactMarkdown>
+                    </div>
+                  ) : null}
+                  {section.caption && !section.mediaUrl ? (
+                    <p className="case-caption">{section.caption}</p>
+                  ) : null}
+                </section>
+              ))}
+            </div>
+          </div>
+
+          <footer className="case-foot">
+            <div className="case-contact">
+              <div>
+                <h2>{copy.contactTitle}</h2>
+                <p>{copy.contactBody}</p>
+              </div>
+              <CaseStudyContact
+                locale={locale}
+                formToken={contactToken}
+                projectId={project.id}
+                projectTitle={project.title}
+              />
+            </div>
+            {previous || next ? (
+              <nav className="case-next" aria-label={copy.projects}>
+                {previous ? (
+                  <Link href={`/${locale}/work/${previous.slug}`}>
+                    <span>{copy.previous}</span>
+                    <strong>{previous.title}</strong>
+                  </Link>
+                ) : null}
+                {next ? (
+                  <Link
+                    className={previous ? "is-next" : undefined}
+                    href={`/${locale}/work/${next.slug}`}
+                  >
+                    <span>{copy.next}</span>
+                    <strong>{next.title}</strong>
+                  </Link>
+                ) : null}
               </nav>
             ) : null}
-          </aside>
-
-          <div className="case-body">
-            <blockquote className="case-quote">{project.highlight}</blockquote>
-            {project.sections.map((section) => (
-              <section
-                className="case-section"
-                id={`section-${section.id}`}
-                data-kind={section.kind}
-                key={section.id}
-              >
-                {section.heading ? <h2>{section.heading}</h2> : null}
-                {section.mediaUrl ? (
-                  <figure>
-                    <Image
-                      src={section.mediaUrl}
-                      alt={section.caption}
-                      width={section.mediaWidth ?? 1600}
-                      height={section.mediaHeight ?? 900}
-                      sizes="(max-width: 900px) 100vw, 760px"
-                      unoptimized
-                    />
-                    {section.caption ? (
-                      <figcaption className="case-caption">{section.caption}</figcaption>
-                    ) : null}
-                  </figure>
-                ) : null}
-                {section.bodyMarkdown ? (
-                  <div className="prose">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
-                      {section.bodyMarkdown}
-                    </ReactMarkdown>
-                  </div>
-                ) : null}
-                {section.caption && !section.mediaUrl ? (
-                  <p className="case-caption">{section.caption}</p>
-                ) : null}
-              </section>
-            ))}
-          </div>
-        </div>
-
-        <footer className="case-foot">
-          <div className="case-contact">
-            <div>
-              <h2>{copy.contactTitle}</h2>
-              <p>{copy.contactBody}</p>
-            </div>
-            <CaseStudyContact
-              locale={locale}
-              formToken={contactToken}
-              projectId={project.id}
-              projectTitle={project.title}
-            />
-          </div>
-          {previous || next ? (
-            <nav className="case-next" aria-label={copy.projects}>
-              {previous ? (
-                <Link href={`/${locale}/work/${previous.slug}`}>
-                  <span>{copy.previous}</span>
-                  <strong>{previous.title}</strong>
-                </Link>
-              ) : null}
-              {next ? (
-                <Link
-                  className={previous ? "is-next" : undefined}
-                  href={`/${locale}/work/${next.slug}`}
-                >
-                  <span>{copy.next}</span>
-                  <strong>{next.title}</strong>
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
-        </footer>
-      </article>
-    </main>
+          </footer>
+        </article>
+      </main>
+    </div>
   );
 }

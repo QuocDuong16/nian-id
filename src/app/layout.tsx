@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html
       className={`${beVietnamPro.variable} ${lora.variable}`}
-      lang={locale}
+      lang={isAdmin ? "en" : locale}
       data-scroll-behavior="smooth"
     >
       <body>

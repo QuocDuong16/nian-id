@@ -13,6 +13,7 @@ test("renders the database-backed atlas and project ledger", async ({ page }) =>
   await expect(page.locator(".ledger-row")).toHaveCount(5);
   await expect(page.locator(".ledger-row").first()).toContainText("Nian Home");
   await expect(page.getByRole("link", { name: "EN" })).toBeVisible();
+  await expect(page.locator(".console")).toHaveAttribute("aria-label", "Điều khiển cảnh và nhạc");
 });
 
 test("selects a project, shows its dossier and closes with Escape", async ({ page }) => {
@@ -129,6 +130,126 @@ test("admin redirects anonymous visitors to login", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
   await expect(page.getByRole("heading", { name: "Portfolio CMS" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+});
+
+test("keyboard order starts at the skip link and skips navigation", async ({ page }) => {
+  await page.goto("/vi");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".skip-link")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".hero-actions .btn-primary")).toBeFocused();
+});
+
+test("localizes the 404 page", async ({ page }) => {
+  const response = await page.goto("/en/definitely-not-a-route");
+  expect(response?.status()).toBe(404);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This orbit does not exist.");
+  await expect(page.getByRole("link", { name: "Back to the Solar System" })).toHaveAttribute(
+    "href",
+    "/en",
+  );
+});
+
+test("reports a blocked audio context without a page error", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const Blocked = class {
+      constructor() {
+        throw new Error("AUDIO_BLOCKED");
+      }
+    };
+    Object.defineProperty(window, "AudioContext", { value: Blocked, configurable: true });
+    Object.defineProperty(window, "webkitAudioContext", { value: Blocked, configurable: true });
+  });
+  await page.goto("/vi");
+  await page.locator(".transport-btn.is-primary").click();
+  await expect(page.locator(".toast.is-visible")).toContainText("chặn âm thanh");
+  await expect(page.locator(".transport-btn.is-primary")).toHaveAttribute("aria-pressed", "false");
+  expect(errors).toEqual([]);
+});
+
+test("a synchronous double submit sends one request", async ({ page }) => {
+  let requests = 0;
+  await page.route("**/api/contact", async (route) => {
+    requests += 1;
+    await route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: '{"ok":true}',
+    });
+  });
+  await page.goto("/en");
+  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.getByLabel("Your name").fill("Double Submit");
+  await page.getByLabel("Email").fill("double@example.com");
+  await page.getByLabel("Message").fill("Only one request should be sent.");
+  await page.evaluate(() => {
+    const form = document.querySelector<HTMLFormElement>(".contact-form");
+    form?.requestSubmit();
+    form?.requestSubmit();
+  });
+  await expect(page.getByText(/Message received/)).toBeVisible();
+  expect(requests).toBe(1);
+});
+
+test.describe("mobile dossier and contact", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("keeps one modal and restores focus after contact", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.goto("/vi");
+    await waitForScene(page);
+    await page.locator(".ledger-row").first().click();
+    const dossier = page.locator(".project-dossier");
+    await expect(dossier).toBeVisible();
+    const ask = dossier.getByRole("button", { name: "Trao đổi về dự án" });
+    await ask.click();
+    const contact = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
+    await expect(contact).toBeVisible();
+    await expect(dossier).not.toHaveAttribute("role", "dialog");
+    await page.keyboard.press("Tab");
+    const focusInside = await page.evaluate(() => {
+      const panel = document.querySelector(".contact-sheet");
+      return !!panel && panel.contains(document.activeElement);
+    });
+    expect(focusInside).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(contact).toHaveCount(0);
+    await expect(dossier).toBeVisible();
+    await expect(ask).toBeFocused();
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
+    await page.keyboard.press("Escape");
+    await expect(dossier).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("freezes the ambient scene", async ({ page }) => {
+    await page.goto("/vi");
+    await waitForScene(page);
+    await expect(page.locator(".render-canvas")).toHaveAttribute("data-reduced-motion", "true");
+    await page.waitForTimeout(2_500);
+    const first = await page.locator(".plate-scene").screenshot();
+    await page.waitForTimeout(1_200);
+    const second = await page.locator(".plate-scene").screenshot();
+    expect(first.equals(second)).toBe(true);
+  });
 });
 
 test.describe("narrow viewport", () => {

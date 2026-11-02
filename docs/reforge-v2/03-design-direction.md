@@ -47,35 +47,35 @@ Direction A remains a credible fallback if the owner wants a document-first port
 
 ### Foundations
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--bg` | `#000000` | Page ground; the scene sits on the same black |
-| `--surface` | `#0e0e0f` | Flat sheets, dossier, console, admin cards |
-| `--surface-2` | `#171719` | Raised rows, inputs, hover |
-| `--ink` | `#f4f4f2` | Primary text; also the inverted primary fill |
-| `--muted` | `#b4b4b4` | Secondary text (≥4.5:1 on black) |
-| `--faint` | `#949494` | Meta and placeholders (≥4.5:1 on black) |
-| `--line` | `#232323` | Structural rules, table rows |
-| `--control` | `#4a4a4a` | Control outlines |
-| `--positive` / bg | `#3fc07a` / `#172a1d` | Availability and success only |
-| `--negative` / bg | `#e5566f` / `#2c1a20` | Errors and destructive actions only |
-| `--warning` / bg | `#e5b85e` / `#2c2416` | Pending/draft states only |
-| `--sun` `--earth` `--mars` `--jupiter` `--saturn` | `#f6b84c` `#4e89bb` `#ad5837` `#b99571` `#c4aa6b` | Project identity data marks only |
+| Token                                             | Value                                             | Role                                          |
+| ------------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
+| `--bg`                                            | `#000000`                                         | Page ground; the scene sits on the same black |
+| `--surface`                                       | `#0e0e0f`                                         | Flat sheets, dossier, console, admin cards    |
+| `--surface-2`                                     | `#171719`                                         | Raised rows, inputs, hover                    |
+| `--ink`                                           | `#f4f4f2`                                         | Primary text; also the inverted primary fill  |
+| `--muted`                                         | `#b4b4b4`                                         | Secondary text (≥4.5:1 on black)              |
+| `--faint`                                         | `#949494`                                         | Meta and placeholders (≥4.5:1 on black)       |
+| `--line`                                          | `#232323`                                         | Structural rules, table rows                  |
+| `--control`                                       | `#4a4a4a`                                         | Control outlines                              |
+| `--positive` / bg                                 | `#3fc07a` / `#172a1d`                             | Availability and success only                 |
+| `--negative` / bg                                 | `#e5566f` / `#2c1a20`                             | Errors and destructive actions only           |
+| `--warning` / bg                                  | `#e5b85e` / `#2c2416`                             | Pending/draft states only                     |
+| `--sun` `--earth` `--mars` `--jupiter` `--saturn` | `#f6b84c` `#4e89bb` `#ad5837` `#b99571` `#c4aa6b` | Project identity data marks only              |
 
 No accent color is used as chrome. Brass is removed. Project body colors appear only as a 6–8px dot or a 3px data mark
 beside the project they identify.
 
 ### Type
 
-| Role | Face | Size / weight | Notes |
-| --- | --- | --- | --- |
-| Display / hero | Lora | `clamp(2.4rem, 4.2vw, 4rem)` / 500 | leading 1.02, tracking −0.02em, max 22ch |
-| Page title (case study) | Lora | `clamp(2.6rem, 5vw, 4.4rem)` / 500 | leading 1.0 |
-| Section title | Lora | `clamp(1.6rem, 2.4vw, 2rem)` / 500 | leading 1.15 |
-| Quote | Lora | `clamp(1.35rem, 2vw, 1.75rem)` / 400 | leading 1.35 |
-| UI / body | Be Vietnam Pro | 15–17px / 400 | leading 1.6 |
-| Metadata / labels | Be Vietnam Pro | 12–13px / 400–500 | sentence case, never uppercase-tracked |
-| Figures | Be Vietnam Pro | tabular | dates, counts, durations |
+| Role                    | Face           | Size / weight                        | Notes                                    |
+| ----------------------- | -------------- | ------------------------------------ | ---------------------------------------- |
+| Display / hero          | Lora           | `clamp(2.4rem, 4.2vw, 4rem)` / 500   | leading 1.02, tracking −0.02em, max 22ch |
+| Page title (case study) | Lora           | `clamp(2.6rem, 5vw, 4.4rem)` / 500   | leading 1.0                              |
+| Section title           | Lora           | `clamp(1.6rem, 2.4vw, 2rem)` / 500   | leading 1.15                             |
+| Quote                   | Lora           | `clamp(1.35rem, 2vw, 1.75rem)` / 400 | leading 1.35                             |
+| UI / body               | Be Vietnam Pro | 15–17px / 400                        | leading 1.6                              |
+| Metadata / labels       | Be Vietnam Pro | 12–13px / 400–500                    | sentence case, never uppercase-tracked   |
+| Figures                 | Be Vietnam Pro | tabular                              | dates, counts, durations                 |
 
 ### Shape and depth
 

@@ -79,7 +79,7 @@ export function AdminShell({
     <AdminDirtyContext.Provider value={registry}>
       <div className="admin-shell" onClickCapture={captureNavigation}>
         <AdminNavigation userLabel={userLabel} signOutAction={signOutAction} />
-        <main className="admin-main" id="main-content">
+        <main className="admin-main" id="main-content" tabIndex={-1}>
           {children}
         </main>
       </div>

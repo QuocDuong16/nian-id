@@ -2,67 +2,97 @@
 
 ## Environment
 
-| Item | Value |
-| --- | --- |
-| Base branch / HEAD | `main` / `887cc845807f2c2f296a6c33da520b930c561355` |
-| Feature branch | `reforge-v2/night-atlas` |
-| Database | PostgreSQL 18.6 container on `127.0.0.1:55432`, migrated and seeded (`nian_id`) |
-| Production build | `bun run build`; served with `next start -p 3101`, `APP_URL=http://localhost:3101` |
-| Browser | Headless Chromium 1.64 (Desktop Chrome + Pixel 7 profile) |
-| Frontend data | Real DB, real ephemeris payload (seed has no JPL run, so the scene correctly reports “approximate”) |
-| Contact backend | Real `/api/contact`; 2 real submissions persisted in PostgreSQL |
-| Admin auth | No GitHub OAuth or allowlist exists in the local `.env`. Visual audit used a local process-only test allowlist (`ADMIN_GITHUB_IDS=123456`) and a session JWT signed with the app’s `AUTH_SECRET`. Auth code was not changed. |
+| Item               | Value                                                                                                                                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Base branch / HEAD | `main` / `887cc845807f2c2f296a6c33da520b930c561355`                                                                                                                                                                          |
+| Feature branch     | `reforge-v2/night-atlas`                                                                                                                                                                                                     |
+| Database           | PostgreSQL 18.6 container on `127.0.0.1:55432`, migrated and seeded (`nian_id`)                                                                                                                                              |
+| Production build   | `bun run build`; served with `next start -p 3101`, `APP_URL=http://localhost:3101`                                                                                                                                           |
+| Browser            | Headless Chromium 1.64 (Desktop Chrome + Pixel 7 profile)                                                                                                                                                                    |
+| Frontend data      | Real DB, real ephemeris payload (seed has no JPL run, so the scene correctly reports “approximate”)                                                                                                                          |
+| Contact backend    | Real `/api/contact`; 2 real submissions persisted in PostgreSQL                                                                                                                                                              |
+| Admin auth         | No GitHub OAuth or allowlist exists in the local `.env`. Visual audit used a local process-only test allowlist (`ADMIN_GITHUB_IDS=123456`) and a session JWT signed with the app’s `AUTH_SECRET`. Auth code was not changed. |
 
 ## Verification ledger
 
 Status vocabulary: `RUN & PASSED | RUN & FAILED | SKIPPED | FLAKY | CODE-REVIEWED ONLY | NOT RUN | BLOCKED`.
 
-| Check | Command / method | Status | Evidence |
-| --- | --- | --- | --- |
-| Prettier / ESLint / TypeScript / unit tests | `bun run typecheck` | RUN & PASSED | `tsc --noEmit` exits 0 |
-| ESLint | `bun run lint` | RUN & PASSED | `eslint .` exits 0 |
-| Unit tests | `bun test src` | RUN & PASSED | 47 pass, 0 fail, 725 expect() calls across 12 files |
-| Production build | `bun run build` | RUN & PASSED | Next 16.4.3 production build; 18 static pages generated; Lora + Be Vietnam Pro loaded by `next/font/google` |
-| Browser E2E | `E2E_BASE_URL=http://localhost:3101 E2E_DATABASE_URL=… bun run test:e2e` | RUN & PASSED | 22 passed in 37.7s, Chromium + Pixel 7, against the production build |
-| Real contact persistence | E2E test `real backend accepts the contact message and persists it` | RUN & PASSED | One row per project (2 total) with `status = new`, `locale = en`, exact message; rows and rate-limit windows deleted after assertion |
-| Contact error preservation | E2E test with intercepted HTTP 500 | RUN & PASSED | Error state shown; typed message retained |
-| Contact focus management | E2E test: open sheet, Tab, Escape | RUN & PASSED | Dialog traps focus; Escape closes; focus returns to the invoker |
-| Project selection / dossier | E2E test: first ledger row | RUN & PASSED | Dossier title matches the row; case-study href is `/vi/work/nian-home`; Escape closes |
-| Locale switching | E2E test: EN link | RUN & PASSED | URL `/en`; English h1 and ledger title |
-| Case study | E2E test: `/vi/work/nian-home` | RUN & PASSED | Facts, highlight, section, neighbour link, project-prefilled contact |
-| WebGL fallback | E2E test with `getContext` returning null | RUN & PASSED (after fix) | Initial run failed because the scene stayed in loading; added WebGL preflight + 12s watchdog. Rerun passed: error alert visible, h1 and 5 ledger rows available |
-| 320px overflow / touch target | E2E narrow viewport test | RUN & PASSED | `scrollWidth === clientWidth` on home and case study; primary action ≥44px |
-| Responsive capture | Playwright at 320/360/390/430/768/1024/1280/1440 | RUN & PASSED | `.taste-skill/final/*.png`; no horizontal overflow reported at any width |
-| Admin authenticated pages | Playwright with signed local session, 9 desktop pages + 2 mobile | RUN & PASSED (visual only) | All pages render, h1 present, no overflow; screenshots in `.taste-skill/final/admin-*.png` |
-| Admin server actions | Not exercised in browser (no OAuth sign-in) | CODE-REVIEWED ONLY | Diff audit: no changes to `src/app/admin/(protected)/actions.ts`, `src/auth.ts`, `src/app/api/admin/media/uploads/route.ts`, schema, or repositories |
-| Admin media upload | S3/RustFS for this app not running locally | BLOCKED | Upload state machine untouched; not end-to-end tested in this environment |
-| Manual screen-reader pass | No screen reader available | NOT RUN | Keyboard, focus, names, landmarks, and contrast checked programmatically; manual SR remains required |
-| CI for exact HEAD | No push performed | NOT RUN | Local build/lint/typecheck/unit/E2E only; CI must be run for the final HEAD before release |
-| Independent audit | Auditor protocol not available in this session | NOT REVIEWED | Builder cannot self-approve; see `06-auditor-handoff.md` |
-| Design-system source lint | `node …/scripts/lint.mjs --app <changed files>` | RUN & PASSED | 0 FAIL; 6 WARN, all defended: 5 shadows on genuinely floating surfaces (dossier, timeline, admin sticky save bar, admin dialog) and 1 `padStart` in the mm:ss clock formatter. The earlier `case-kicker` eyebrow warning was fixed by moving project metadata below the lead. |
+| Check                                      | Command / method                                                         | Status                     | Evidence                                                                                                                                                                                                |
+| ------------------------------------------ | ------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Formatting                                 | `bun run format:check`                                                   | RUN & PASSED               | All matched files use Prettier code style                                                                                                                                                               |
+| ESLint                                     | `bun run lint`                                                           | RUN & PASSED               | `eslint .` exits 0                                                                                                                                                                                      |
+| TypeScript                                 | `bun run typecheck`                                                      | RUN & PASSED               | `tsc --noEmit` exits 0                                                                                                                                                                                  |
+| Unit tests                                 | `bun test src`                                                           | RUN & PASSED               | 47 pass, 0 fail, 725 expect() calls across 12 files                                                                                                                                                     |
+| Production build                           | `bun run build`                                                          | RUN & PASSED               | Next 16.4.3 production build; Lora + Be Vietnam Pro loaded by `next/font/google`                                                                                                                        |
+| Browser E2E                                | `E2E_BASE_URL=http://localhost:3101 E2E_DATABASE_URL=… bun run test:e2e` | RUN & PASSED               | **34 passed in 1m30s**, Chromium + Pixel 7, against the production build                                                                                                                                |
+| Real contact persistence                   | E2E test `real backend accepts the contact message and persists it`      | RUN & PASSED               | One row per project (2 total) with `status = new`, `locale = en`, exact message; rows and rate-limit windows deleted after assertion                                                                    |
+| Contact error preservation                 | E2E test with intercepted HTTP 500                                       | RUN & PASSED               | Error state shown; typed message retained                                                                                                                                                               |
+| Contact focus management                   | E2E test: open sheet, Tab, Escape                                        | RUN & PASSED               | Dialog traps focus; Escape closes; focus returns to the invoker                                                                                                                                         |
+| Nested mobile dialog (audit F-01)          | E2E at 390px: dossier → contact → Tab/Escape                             | RUN & PASSED               | Only the contact sheet is a dialog while open; Tab stays inside; Escape closes contact only; dossier remains; focus returns to “Trao đổi về dự án”; body scroll-lock restores; no page errors           |
+| Duplicate submit (audit F-09)              | E2E: two synchronous `requestSubmit()` calls                             | RUN & PASSED               | Exactly one POST request; success state                                                                                                                                                                 |
+| Skip link / canvas order (audit F-03/F-05) | E2E: Tab, Enter, Tab                                                     | RUN & PASSED               | First Tab is the skip link; Enter focuses `#main-content` after the nav; next Tab is the hero primary action                                                                                            |
+| 404 locale (audit F-07)                    | E2E: `/en/definitely-not-a-route`                                        | RUN & PASSED               | HTTP 404; `<html lang="en">`; English h1; link `/en`                                                                                                                                                    |
+| Admin language (audit F-06)                | E2E: `/admin` anonymous redirect                                         | RUN & PASSED               | `<html lang="en">`; English login copy                                                                                                                                                                  |
+| Audio failure (audit F-08)                 | E2E: AudioContext constructor throws                                     | RUN & PASSED               | Toast shown; button `aria-pressed=false`; no page error                                                                                                                                                 |
+| Reduced motion (audit D1)                  | E2E with `reducedMotion: "reduce"`                                       | RUN & PASSED               | Canvas reports `data-reduced-motion="true"`; two `.plate-scene` screenshots 1.2s apart are byte-identical                                                                                               |
+| Project selection / dossier                | E2E: first ledger row                                                    | RUN & PASSED               | Dossier title matches the row; case-study href `/vi/work/nian-home`; Escape closes                                                                                                                      |
+| Locale switching                           | E2E: EN link                                                             | RUN & PASSED               | URL `/en`; English h1 and ledger title                                                                                                                                                                  |
+| Case study                                 | E2E: `/vi/work/nian-home`                                                | RUN & PASSED               | Facts, highlight, section, neighbour link, project-prefilled contact                                                                                                                                    |
+| WebGL fallback                             | E2E with `getContext` returning null                                     | RUN & PASSED               | Preflight + 12s watchdog; error alert visible; h1 and 5 ledger rows available                                                                                                                           |
+| 320px overflow / touch target              | E2E narrow viewport test                                                 | RUN & PASSED               | `scrollWidth === clientWidth` on home and case study; primary action ≥44px                                                                                                                              |
+| Responsive capture                         | Playwright at 320/360/390/430/768/1024/1280/1440                         | RUN & PASSED               | `.taste-skill/final/*.png`; no horizontal overflow reported at any width                                                                                                                                |
+| Admin authenticated pages                  | Playwright with signed local session, 9 desktop pages + 2 mobile         | RUN & PASSED (visual only) | All pages render, h1 present, no overflow; screenshots in `.taste-skill/final/admin-*.png`                                                                                                              |
+| Admin server actions                       | Not exercised in browser (no OAuth sign-in)                              | CODE-REVIEWED ONLY         | Diff audit: no changes to `src/app/admin/(protected)/actions.ts`, `src/auth.ts`, `src/app/api/admin/media/uploads/route.ts`, schema, or repositories                                                    |
+| Admin media upload                         | S3/RustFS for this app not running locally                               | BLOCKED                    | Upload state machine untouched; not end-to-end tested in this environment                                                                                                                               |
+| CI workflow configuration (audit F-04)     | `.forgejo/workflows/quality.yml`                                         | CODE-REVIEWED ONLY         | APP_URL changed to `localhost:3000`; `E2E_DATABASE_URL` exported to the E2E step; YAML parses. CI itself was not run.                                                                                   |
+| Manual screen-reader pass                  | No screen reader available                                               | NOT RUN                    | Keyboard, focus, names, landmarks, and contrast checked programmatically; manual SR remains required                                                                                                    |
+| CI for exact HEAD                          | No push performed                                                        | NOT RUN                    | Local build/lint/typecheck/unit/E2E only; CI must be run for the final HEAD before release                                                                                                              |
+| Independent audit                          | First audit received; fixes implemented                                  | RE-AUDIT PENDING           | Audit issued NO-GO on `fd1abfd`; F-01…F-10 and D1/D2 resolved by the builder; the auditor must re-review the fix commit                                                                                 |
+| Design-system source lint                  | `node …/scripts/lint.mjs --app <changed files>`                          | RUN & PASSED               | 0 FAIL; 6 WARN, all defended: 5 shadows on genuinely floating surfaces (dossier, timeline, admin sticky save bar, admin dialog; one is `box-shadow:none`) and 1 `padStart` in the mm:ss clock formatter |
+
+## Independent audit findings — resolution
+
+Status values: `FIXED-IN-CODE`, `VERIFIED-BY-BUILDER`, `BLOCKED`, `FOLLOW-UP`.
+
+| ID       | Severity | Status                             | Fix / evidence                                                                                                                                                                                                                                                                                                                                                                                     |
+| -------- | -------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F-01     | P1       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `useDialog` now supports suspending a lower sheet (`restoreFocus: false`), reference-counted scroll lock, and skips re-focusing a panel when focus is already inside it. The dossier trap is disabled while contact is open; only contact handles Escape; the dossier remains and focus returns to “Trao đổi về dự án”. Regression: 390px E2E nested-dialog test (passes on Chromium and Pixel 7). |
+| F-02     | P2       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `bun run format` then `format:check`; all matched files pass. `bun run check` passes.                                                                                                                                                                                                                                                                                                              |
+| F-03     | P2       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `options.canvas.tabIndex = -1` after `attachControl`; first Tab is the skip link.                                                                                                                                                                                                                                                                                                                  |
+| F-04     | P2       | FIXED-IN-CODE (CI config)          | `APP_URL` in the integration env is now `http://localhost:3000`; the E2E step exports `E2E_DATABASE_URL` pointing at the DIND Postgres. Local real-backend E2E with `E2E_DATABASE_URL` and a localhost origin passes (2 submissions). **CI itself remains unverified**; a runner is required.                                                                                                      |
+| F-05     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Home: header/nav outside a focusable `<main id="main-content" tabIndex={-1}>`; case study: nav outside the main; admin/404/login mains focusable. Regression: skip-link E2E passes.                                                                                                                                                                                                                |
+| F-06     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Admin document language is `en` (`isAdmin ? "en" : locale`); login copy translated to English. Regression: admin redirect E2E asserts `lang="en"`.                                                                                                                                                                                                                                                 |
+| F-07     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `not-found.tsx` reads `x-portfolio-locale`, renders VI/EN copy, links to `/${locale}`, and the main is focusable. Regression: `/en/definitely-not-a-route` E2E.                                                                                                                                                                                                                                    |
+| F-08     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `toggleMusic` and `restartSelectedTrack` catch playback failures, reset state, and show the `audioBlocked` toast. Regression: AudioContext-throws E2E with no page error.                                                                                                                                                                                                                          |
+| F-09     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | `inFlightRef` guards the contact submit synchronously; reset in `finally`. Regression: two synchronous `requestSubmit()` calls produce one POST.                                                                                                                                                                                                                                                   |
+| F-10     | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Console section name is now “Điều khiển cảnh và nhạc” / “Scene and music controls”, matching its timeline/layers/reset/fullscreen/audio controls.                                                                                                                                                                                                                                                  |
+| D1       | P2 risk  | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Scene freezes ambient positions, rotations, clouds, rings, and galaxy rotation when `prefers-reduced-motion: reduce`; user camera/timeline still work. Regression: byte-identical `.plate-scene` screenshots 1.2s apart.                                                                                                                                                                           |
+| D2       | P2 risk  | FIXED-IN-CODE                      | Label widths/heights are cached per body and re-measured after `document.fonts.ready`, removing per-frame layout reads. No GPU/mobile FPS measurement was made; that remains an evidence gap.                                                                                                                                                                                                      |
+| D3/D4/D5 | risks    | FOLLOW-UP / BLOCKED                | Contact idempotency key (server-side) is not implemented; admin mutation/upload/rate-limit 429 remains unverified; manual SR and Firefox/Safari checks remain to be run; production content still requires owner review.                                                                                                                                                                           |
 
 ## Failures observed and resolved
 
 1. **Hydration stalled on `http://127.0.0.1:3100`.** Next dev rejects the HMR WebSocket for that origin and the client never hydrated. The baseline and all final runs use `http://localhost:3100/3101`; Playwright config is now env-configurable and defaults to `localhost`.
-2. **WebGL failure stayed in “loading”.** The scene never rejected, so no fallback message appeared. Added a `getContext` preflight and a 12-second initialization watchdog in `babylon-canvas.tsx`; the fallback test now passes and project content remains available.
-3. **Scene framing and labels.** The new plate is much smaller than the old full-viewport stage. The camera now derives its radius from the plate aspect, labels are centered, collision-culled, priority-ordered by mapped project bodies, and clipped at the plate edge.
-4. **Admin icons invisible; primary link text white-on-white.** The rewritten admin stylesheet set no SVG stroke and a generic `a { color: inherit }` overrode primary button text. Both fixed and re-verified in the production build (icon stroke `rgb(244,244,242)`, primary link `#000` on `#f4f4f2`, desktop close control `display:none`).
-5. **Mobile console height.** Wrapped flex groups made the console 155–234px tall. Consolidated the track rows and made the secondary control strip a single horizontally scrollable row; mobile console is now ~97px, leaving ~224px of scene.
+2. **WebGL failure stayed in “loading”.** Added a `getContext` preflight and a 12-second initialization watchdog; the fallback test passes and project content remains available.
+3. **Scene framing and labels.** Camera radius derives from the plate aspect; labels are centered, collision-culled, priority-ordered by mapped project bodies, and clipped at the plate edge.
+4. **Admin icons invisible; primary link text white-on-white.** Added SVG stroke to `.admin-icon`; excluded `.admin-button` links from the generic inherit rule; verified in the production build.
+5. **Mobile console height.** Consolidated the track rows and made the secondary control strip a single scrollable row; mobile console is now ~97px.
+6. **First independent audit (NO-GO).** The P1 nested-dialog defect and the CI/accessibility findings are resolved as listed above. The audit’s P2/P3 risk gaps that require external environments (CI runner, OAuth/S3, screen reader, cross-browser, GPU) remain open.
 
 ## Contrast evidence
 
 Computed WCAG relative luminance ratios on the final tokens:
 
-| Pair | Ratio |
-| --- | --- |
-| `--ink #f4f4f2` on `--bg #000` | 19.07 |
-| `--muted #b4b4b4` on `#000` | 10.13 |
-| `--faint #949494` on `#000` | 6.92 |
-| `--faint` on `--surface #0e0e0f` | 6.36 |
-| `--faint` on `--surface-2 #171719` | 5.90 |
-| `--positive #3fc07a` on `--positive-bg #172a1d` | 6.52 |
-| `--warning #e5b85e` on `--warning-bg #2c2416` | 8.28 |
-| `--negative #e5566f` on `--negative-bg #2c1a20` | 4.62 |
+| Pair                                            | Ratio |
+| ----------------------------------------------- | ----- |
+| `--ink #f4f4f2` on `--bg #000`                  | 19.07 |
+| `--muted #b4b4b4` on `#000`                     | 10.13 |
+| `--faint #949494` on `#000`                     | 6.92  |
+| `--faint` on `--surface #0e0e0f`                | 6.36  |
+| `--faint` on `--surface-2 #171719`              | 5.90  |
+| `--positive #3fc07a` on `--positive-bg #172a1d` | 6.52  |
+| `--warning #e5b85e` on `--warning-bg #2c2416`   | 8.28  |
+| `--negative #e5566f` on `--negative-bg #2c1a20` | 4.62  |
 
 All text pairs meet 4.5:1. Status pills carry both color and text labels; project identity does not rely on color alone (name + role + year).
 
@@ -71,5 +101,5 @@ All text pairs meet 4.5:1. Status pills carry both color and text labels; projec
 - Baseline (pre-change): `.taste-skill/before/*.png`
 - Final public surfaces: `.taste-skill/final/*.png` (home 320–1440, dossier, about, contact, case study, admin login)
 - Admin authenticated: `.taste-skill/final/admin-*.png`, `admin-project-editor-1440.png`, `admin-final-1440.png`
-- No API mocking was used except the explicit HTTP-500 error test; the real-backend contact test used the real endpoint and database.
+- No API mocking was used except the explicit HTTP-500 error test and the double-submit request counter; the real-backend contact test used the real endpoint and database.
 - Screenshots are untracked local artifacts (not committed) to keep the repository free of large binaries; they are available on the same machine for the auditor.

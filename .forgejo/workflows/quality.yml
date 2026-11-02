@@ -226,7 +226,7 @@ jobs:
           project_name="nianid-ci-${FORGEJO_RUN_ID}"
 
           # The Playwright web server runs the Next.js dev server on the runner.
-          sed -i 's|^APP_URL=.*|APP_URL=http://127.0.0.1:3000|' .env
+          sed -i 's|^APP_URL=.*|APP_URL=http://localhost:3000|' .env
           sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id|" .env
           sed -i "s|^S3_ENDPOINT=.*|S3_ENDPOINT=http://${dind_host}:29000|" .env
           sed -i "s|^S3_BROWSER_ENDPOINT=.*|S3_BROWSER_ENDPOINT=http://${dind_host}:29000|" .env
@@ -294,7 +294,12 @@ jobs:
         run: bunx playwright install --with-deps chromium
 
       - name: Run browser journeys
-        run: CI=true bun run test:e2e
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          dind_host="${DOCKER_HOST#tcp://}"
+          dind_host="${dind_host%%:*}"
+          E2E_DATABASE_URL="postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id" CI=true bun run test:e2e
 
       - name: Upload browser report
         if: always()

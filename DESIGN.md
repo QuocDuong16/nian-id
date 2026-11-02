@@ -183,20 +183,20 @@ slate, or a gradient as a ground.
 **The Status Only Rule.** Jade means availability or success, coral means error or destruction, amber means pending or
 draft. Never use them as decoration.
 
-| Token | Value | Role |
-| --- | --- | --- |
-| `--bg` | `#000000` | Page ground and the scene field |
-| `--surface` | `#0e0e0f` | Dossier, console, sheets, admin cards |
-| `--surface-2` | `#171719` | Inputs, raised rows, hover |
-| `--ink` | `#f4f4f2` | Primary text and the inverted primary fill |
-| `--muted` | `#b4b4b4` | Secondary text and body copy on dark |
-| `--faint` | `#949494` | Metadata, placeholders, captions |
-| `--line` | `#232323` | Structural rules and row dividers |
-| `--control` | `#4a4a4a` | Control outlines |
-| `--positive` / `--positive-bg` | `#3fc07a` / `#172a1d` | Availability, success |
-| `--negative` / `--negative-bg` | `#e5566f` / `#2c1a20` | Errors, destructive actions |
-| `--warning` / `--warning-bg` | `#e5b85e` / `#2c2416` | Pending, draft |
-| `--sun` `--earth` `--mars` `--jupiter` `--saturn` | `#f6b84c` `#4e89bb` `#ad5837` `#b99571` `#c4aa6b` | Project identity data marks |
+| Token                                             | Value                                             | Role                                       |
+| ------------------------------------------------- | ------------------------------------------------- | ------------------------------------------ |
+| `--bg`                                            | `#000000`                                         | Page ground and the scene field            |
+| `--surface`                                       | `#0e0e0f`                                         | Dossier, console, sheets, admin cards      |
+| `--surface-2`                                     | `#171719`                                         | Inputs, raised rows, hover                 |
+| `--ink`                                           | `#f4f4f2`                                         | Primary text and the inverted primary fill |
+| `--muted`                                         | `#b4b4b4`                                         | Secondary text and body copy on dark       |
+| `--faint`                                         | `#949494`                                         | Metadata, placeholders, captions           |
+| `--line`                                          | `#232323`                                         | Structural rules and row dividers          |
+| `--control`                                       | `#4a4a4a`                                         | Control outlines                           |
+| `--positive` / `--positive-bg`                    | `#3fc07a` / `#172a1d`                             | Availability, success                      |
+| `--negative` / `--negative-bg`                    | `#e5566f` / `#2c1a20`                             | Errors, destructive actions                |
+| `--warning` / `--warning-bg`                      | `#e5b85e` / `#2c2416`                             | Pending, draft                             |
+| `--sun` `--earth` `--mars` `--jupiter` `--saturn` | `#f6b84c` `#4e89bb` `#ad5837` `#b99571` `#c4aa6b` | Project identity data marks                |
 
 All text tiers meet 4.5:1 on their surface. `--faint` is the lightest text allowed on black.
 
@@ -281,6 +281,7 @@ Do not stack glass panels; there is no glass.
 - **Text action:** no fill, muted label, 44px hit area; underline on hover. Used for secondary paths and console tools.
 - **Icon button:** 44px round, muted icon, surface-2 on hover. Used for close and transport.
 - **Focus:** 2px ink outline, 2px offset. Keyboard focus is never removed.
+- **Reduced motion:** CSS transitions collapse; the 3D scene freezes ambient orbital positions, rotations, rings, clouds, and galaxy drift while camera drag and a user-started timeline remain available.
 
 ### Project ledger
 
@@ -305,6 +306,7 @@ Do not stack glass panels; there is no glass.
 - Contact: 440px right drawer on desktop, full-screen on mobile. About: 880px centered sheet, full-screen on mobile.
 - Solid surface, no glass. Focus is trapped; Escape closes; focus returns to the opener; body scroll is locked.
 - Contact states: sending (disabled + `aria-busy`), sent (server-confirmed only), error (input preserved, `role="alert"`).
+- **Nested sheets:** when contact opens from the mobile dossier, the dossier suspends its trap and keeps its content; only the top sheet handles Escape and focus trapping, the scroll lock is reference-counted, and focus returns to the dossier’s contact action when contact closes.
 
 ### Case study
 

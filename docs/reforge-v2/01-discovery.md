@@ -2,15 +2,15 @@
 
 ## Repository facts
 
-| Item | Value |
-| --- | --- |
-| Repository | `/home/niand/Workspace/nian-id` |
-| Authoritative remote | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary mirror: `github`) |
-| Base branch | `main` |
-| Base HEAD | `887cc845807f2c2f296a6c33da520b930c561355` |
-| Feature branch | `reforge-v2/night-atlas` |
-| Stack | Next.js 16.4.3 (App Router), React 19.3, TypeScript 7 native, Bun 1.4.4, PostgreSQL 18 + Drizzle 0.45, NextAuth v5 + GitHub OAuth, S3-compatible RustFS, Babylon.js 9.33 |
-| Test runners | `bun test src` (unit), Playwright 1.64 (Chromium + Pixel 7) |
+| Item                                  | Value                                                                                                                                                                                                                                                     |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository                            | `/home/niand/Workspace/nian-id`                                                                                                                                                                                                                           |
+| Authoritative remote                  | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary mirror: `github`)                                                                                                                                                                    |
+| Base branch                           | `main`                                                                                                                                                                                                                                                    |
+| Base HEAD                             | `887cc845807f2c2f296a6c33da520b930c561355`                                                                                                                                                                                                                |
+| Feature branch                        | `reforge-v2/night-atlas`                                                                                                                                                                                                                                  |
+| Stack                                 | Next.js 16.4.3 (App Router), React 19.3, TypeScript 7 native, Bun 1.4.4, PostgreSQL 18 + Drizzle 0.45, NextAuth v5 + GitHub OAuth, S3-compatible RustFS, Babylon.js 9.33                                                                                  |
+| Test runners                          | `bun test src` (unit), Playwright 1.64 (Chromium + Pixel 7)                                                                                                                                                                                               |
 | Local environment used for this audit | Dedicated Postgres 18.6 container on `127.0.0.1:55432` (the project's compose `5432` port is occupied by an unrelated app), migrated and seeded; Next dev server on `127.0.0.1:3100`; real database, no API mocking; WebGL available in headless Chromium |
 
 ## Product truth
@@ -23,35 +23,35 @@ verified claims (`PRODUCT.md`).
 
 ## Users and roles
 
-| Actor | Goal | Entry point | Data read/write | Business invariants |
-| --- | --- | --- | --- | --- |
-| Prospective client / collaborator | Judge capability and taste; start a conversation | Shared link → `/` or `/{locale}` | Read profile, projects, about, ephemeris; write contact message | Contact must never report success unless persisted; project content must remain readable when WebGL fails |
-| Recruiter / hiring manager | Understand role, skills, availability | `/` / `/{locale}` | Read profile, projects | Availability and identity must be legible without learning the interface |
-| Design / developer peer | Explore interaction and case studies | `/` / `/{locale}` → `/{locale}/work/{slug}` | Read all public content | Case-study Markdown must never render raw HTML; approximate ephemeris and presentation scale must be labelled |
-| Admin (GitHub allowlist) | Publish bilingual content, media, tracks | `/admin/login` → `/admin` | Write projects, sections, capabilities, profile, socials, tracks, media; mutate message status | Every action/API re-checks `requireAdmin()`; upload protocol is reserve → upload → verify → ready; deletions are confirmed |
+| Actor                             | Goal                                             | Entry point                                 | Data read/write                                                                                | Business invariants                                                                                                        |
+| --------------------------------- | ------------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Prospective client / collaborator | Judge capability and taste; start a conversation | Shared link → `/` or `/{locale}`            | Read profile, projects, about, ephemeris; write contact message                                | Contact must never report success unless persisted; project content must remain readable when WebGL fails                  |
+| Recruiter / hiring manager        | Understand role, skills, availability            | `/` / `/{locale}`                           | Read profile, projects                                                                         | Availability and identity must be legible without learning the interface                                                   |
+| Design / developer peer           | Explore interaction and case studies             | `/` / `/{locale}` → `/{locale}/work/{slug}` | Read all public content                                                                        | Case-study Markdown must never render raw HTML; approximate ephemeris and presentation scale must be labelled              |
+| Admin (GitHub allowlist)          | Publish bilingual content, media, tracks         | `/admin/login` → `/admin`                   | Write projects, sections, capabilities, profile, socials, tracks, media; mutate message status | Every action/API re-checks `requireAdmin()`; upload protocol is reserve → upload → verify → ready; deletions are confirmed |
 
 There is no tenancy or family boundary in this repository.
 
 ## Route inventory
 
-| Route | Surface | Rendering | Current behaviour |
-| --- | --- | --- | --- |
-| `/` | Locale resolver | server redirect | Manual locale cookie → `Accept-Language` → `vi` fallback (`src/proxy.ts`) |
-| `/{locale}` | Public home | dynamic, client orchestrator | Fixed full-viewport Babylon scene; glass topbar, left project sidebar, hero, right info panel, bottom music console, timeline sheet, about modal, contact sheet |
-| `/{locale}/work/{slug}` | Case study | dynamic, server-rendered | Dark reading column, fact grid, highlight quote, Markdown sections, reading progress |
-| `/admin/login` | Admin auth | server | GitHub OAuth; allowlist failure and unconfigured OAuth states |
-| `/admin` | Dashboard | server, protected | Counts of projects/drafts/new messages/ready media; quick actions; publishing flow |
-| `/admin/projects` | Project list | server, protected | Search + status filter, list rows, preview/edit, empty states |
-| `/admin/projects/new` | Create project | server, protected | In-page nav + core/locale/SEO sections + sticky save |
-| `/admin/projects/[id]` | Edit project | server, protected | Same sections + capabilities + case-study sections + danger zone |
-| `/admin/media` | Media library | server, protected | Presigned uploader, filters, grid, copy URL, delete |
-| `/admin/messages` | Contact inbox | server, protected | Filter, search, pagination, reply by mail, status mutation |
-| `/admin/profile`, `/profile` translations | Profile editor | server, protected | Bilingual profile + about content |
-| `/admin/socials`, `/admin/tracks`, `/admin/capabilities` | Content editors | server, protected | CRUD for social links, procedural/media tracks, capability taxonomy |
-| `/api/contact` | Contact write | route handler | Origin check, Zod validation, signed dwell token, short+daily rate limits, spam score, DB insert, deferred Telegram |
-| `/api/admin/media/uploads` | Upload protocol | route handler | Admin check, presign/verify/ready state machine |
-| `/api/health`, `/metrics` | Ops | route handler | Health and Prometheus metrics (private network in production) |
-| `/sitemap.xml`, `/robots.txt`, `/opengraph-image` | SEO | generated | Locale alternates and social image |
+| Route                                                    | Surface         | Rendering                    | Current behaviour                                                                                                                                               |
+| -------------------------------------------------------- | --------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`                                                      | Locale resolver | server redirect              | Manual locale cookie → `Accept-Language` → `vi` fallback (`src/proxy.ts`)                                                                                       |
+| `/{locale}`                                              | Public home     | dynamic, client orchestrator | Fixed full-viewport Babylon scene; glass topbar, left project sidebar, hero, right info panel, bottom music console, timeline sheet, about modal, contact sheet |
+| `/{locale}/work/{slug}`                                  | Case study      | dynamic, server-rendered     | Dark reading column, fact grid, highlight quote, Markdown sections, reading progress                                                                            |
+| `/admin/login`                                           | Admin auth      | server                       | GitHub OAuth; allowlist failure and unconfigured OAuth states                                                                                                   |
+| `/admin`                                                 | Dashboard       | server, protected            | Counts of projects/drafts/new messages/ready media; quick actions; publishing flow                                                                              |
+| `/admin/projects`                                        | Project list    | server, protected            | Search + status filter, list rows, preview/edit, empty states                                                                                                   |
+| `/admin/projects/new`                                    | Create project  | server, protected            | In-page nav + core/locale/SEO sections + sticky save                                                                                                            |
+| `/admin/projects/[id]`                                   | Edit project    | server, protected            | Same sections + capabilities + case-study sections + danger zone                                                                                                |
+| `/admin/media`                                           | Media library   | server, protected            | Presigned uploader, filters, grid, copy URL, delete                                                                                                             |
+| `/admin/messages`                                        | Contact inbox   | server, protected            | Filter, search, pagination, reply by mail, status mutation                                                                                                      |
+| `/admin/profile`, `/profile` translations                | Profile editor  | server, protected            | Bilingual profile + about content                                                                                                                               |
+| `/admin/socials`, `/admin/tracks`, `/admin/capabilities` | Content editors | server, protected            | CRUD for social links, procedural/media tracks, capability taxonomy                                                                                             |
+| `/api/contact`                                           | Contact write   | route handler                | Origin check, Zod validation, signed dwell token, short+daily rate limits, spam score, DB insert, deferred Telegram                                             |
+| `/api/admin/media/uploads`                               | Upload protocol | route handler                | Admin check, presign/verify/ready state machine                                                                                                                 |
+| `/api/health`, `/metrics`                                | Ops             | route handler                | Health and Prometheus metrics (private network in production)                                                                                                   |
+| `/sitemap.xml`, `/robots.txt`, `/opengraph-image`        | SEO             | generated                    | Locale alternates and social image                                                                                                                              |
 
 ## Workflow inventory
 

@@ -316,6 +316,15 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     return 230;
   };
   const priorityBodies = new Set(options.priorityBodies ?? []);
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let reduceMotion = motionQuery.matches;
+  const ambientEpochMs = Date.now();
+  const onMotionPreference = (event: MediaQueryListEvent) => {
+    reduceMotion = event.matches;
+    options.canvas.dataset.reducedMotion = String(reduceMotion);
+  };
+  options.canvas.dataset.reducedMotion = String(reduceMotion);
+  motionQuery.addEventListener("change", onMotionPreference);
   const engine = new Engine(options.canvas, true, {
     antialias: true,
     stencil: true,
@@ -342,6 +351,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     scene,
   );
   camera.attachControl(options.canvas, true);
+  options.canvas.tabIndex = -1;
   camera.lowerRadiusLimit = 3;
   camera.upperRadiusLimit = 650;
   camera.wheelDeltaPercentage = 0.02;
@@ -390,6 +400,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   let earthCloudSpinNode: TransformNode | null = null;
   const movingRingTextures: Array<{ texture: DynamicTexture; speed: number }> = [];
   const labelElements = new Map<BodyKey, HTMLDivElement>();
+  const labelSizes = new Map<BodyKey, { width: number; height: number }>();
   const orbitLines: Mesh[] = [];
   let asteroidMesh: Nullable<Mesh> = null;
   let mode: UniverseMode = "solar";
@@ -849,8 +860,15 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         projected.x < renderWidth &&
         projected.y > 0 &&
         projected.y < renderHeight;
-      const width = Math.max(36, element.offsetWidth);
-      const height = Math.max(16, element.offsetHeight);
+      let labelSize = labelSizes.get(bodyKey);
+      if (!labelSize) {
+        labelSize = {
+          width: Math.max(36, element.offsetWidth),
+          height: Math.max(16, element.offsetHeight),
+        };
+        labelSizes.set(bodyKey, labelSize);
+      }
+      const { width, height } = labelSize;
       const left = projected.x * cssScaleX - width / 2;
       const top = projected.y * cssScaleY - height - (bodyKey === "sun" ? 22 : 10);
       const collides = placed.some(
@@ -920,11 +938,12 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     focusBody(bodyKey);
   });
 
-  updatePositions(Date.now());
+  updatePositions(reduceMotion ? ambientEpochMs : Date.now());
+  if (document.fonts) void document.fonts.ready.then(() => labelSizes.clear());
   let lastFrame = performance.now();
   const render = () => {
     const nowFrame = performance.now();
-    const nowUtcMs = Date.now();
+    const nowUtcMs = reduceMotion ? ambientEpochMs : Date.now();
     const deltaSeconds = Math.min(0.05, (nowFrame - lastFrame) / 1000);
     lastFrame = nowFrame;
     let epochMs = nowUtcMs;
@@ -1006,6 +1025,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     dispose() {
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", visibility);
+      motionQuery.removeEventListener("change", onMotionPreference);
       engine.stopRenderLoop(render);
       options.labelsRoot.replaceChildren();
       scene.dispose();

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+
+const useSafeLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -11,17 +13,43 @@ const FOCUSABLE_SELECTOR = [
   "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+let scrollLockCount = 0;
+let scrollLockOverflow = "";
+
+function lockScroll() {
+  if (scrollLockCount === 0) {
+    scrollLockOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  scrollLockCount += 1;
+}
+
+function unlockScroll() {
+  scrollLockCount = Math.max(0, scrollLockCount - 1);
+  if (scrollLockCount === 0) document.body.style.overflow = scrollLockOverflow;
+}
+
 /**
  * Modal behaviour shared by the public sheets: focus moves into the panel,
  * Tab stays inside, Escape closes, the page behind cannot scroll, and focus
  * returns to whatever opened the sheet.
+ *
+ * `restoreFocus` can be set to false when a sheet is being suspended by
+ * another sheet (the mobile dossier opening the contact sheet); the sheet on
+ * top owns focus restoration in that case.
  */
-export function useDialog(open: boolean, onClose: () => void) {
+export function useDialog(
+  open: boolean,
+  onClose: () => void,
+  options: { restoreFocus?: boolean } = {},
+) {
   const panelRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const restoreFocusRef = useRef(options.restoreFocus ?? true);
 
-  useEffect(() => {
+  useSafeLayoutEffect(() => {
     onCloseRef.current = onClose;
+    restoreFocusRef.current = options.restoreFocus ?? true;
   });
 
   useEffect(() => {
@@ -29,7 +57,8 @@ export function useDialog(open: boolean, onClose: () => void) {
     const panel = panelRef.current;
     if (!panel) return;
 
-    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousFocus =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusable = () =>
       Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
         (element) => element.offsetParent !== null || element === document.activeElement,
@@ -52,7 +81,10 @@ export function useDialog(open: boolean, onClose: () => void) {
       const first = items[0];
       const last = items[items.length - 1];
       if (!first || !last) return;
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === panel)) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === panel)
+      ) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -65,17 +97,17 @@ export function useDialog(open: boolean, onClose: () => void) {
       if (event.target instanceof Node && !panel.contains(event.target)) panel.focus();
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll();
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("focusin", onFocusIn);
-    panel.focus();
+    const active = document.activeElement;
+    if (!(active instanceof Node) || !panel.contains(active)) panel.focus();
 
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("focusin", onFocusIn);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus();
+      unlockScroll();
+      if (restoreFocusRef.current) previousFocus?.focus();
     };
   }, [open]);
 

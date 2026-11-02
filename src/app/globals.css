@@ -282,9 +282,19 @@ img {
   position: fixed;
   inset: 0;
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
   background: var(--bg);
+}
+
+.atlas > main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+#main-content:focus {
+  outline: none;
 }
 
 .atlas-head {
@@ -1620,7 +1630,6 @@ kbd {
   line-height: 1.6;
 }
 
-
 .case-layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 760px);
@@ -1848,6 +1857,10 @@ kbd {
 @media (max-width: 899px) {
   .atlas {
     overflow: hidden;
+  }
+
+  .atlas > main {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .atlas-head {
