@@ -2,17 +2,17 @@
 
 ## Repository and revision
 
-| Item                     | Value                                                                                                                                                                                                                                  |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository               | `/home/niand/Workspace/nian-id`                                                                                                                                                                                                        |
-| Authoritative remote     | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary: `github`)                                                                                                                                                        |
-| Base branch              | `main`                                                                                                                                                                                                                                 |
-| Base HEAD                | `887cc845807f2c2f296a6c33da520b930c561355`                                                                                                                                                                                             |
-| Feature branch           | `reforge-v2/night-atlas`                                                                                                                                                                                                               |
-| Code commit under review | `a70308f0ca8e2be3869949ea9b82e8c0a9005487` plus `da2613518ebb40ede7b29148a7ead2e08878ab78` (second-audit fixes; parent `39b3c89e59c2c24564406e9c44f6da98b5456a5f`; original transformation `212d90226da89c535e587e39e6a206baf91e35ea`) |
-| Handoff (docs) commit    | the branch HEAD that contains this file; see `git log -1 --format=%H`                                                                                                                                                                  |
-| Push / PR                | **None.** Nothing was pushed, merged, deployed, or force-pushed.                                                                                                                                                                       |
-| CI                       | **Not run for this commit.** No push was performed. Local build/lint/typecheck/unit/E2E results are below; CI remains to be verified for the exact final HEAD.                                                                         |
+| Item                     | Value                                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository               | `/home/niand/Workspace/nian-id`                                                                                                                                                                                                                                                                                                                                |
+| Authoritative remote     | `origin` — `ssh://git@git.niand.io.vn/coyote/nian-id.git` (secondary: `github`)                                                                                                                                                                                                                                                                                |
+| Base branch              | `main`                                                                                                                                                                                                                                                                                                                                                         |
+| Base HEAD                | `887cc845807f2c2f296a6c33da520b930c561355`                                                                                                                                                                                                                                                                                                                     |
+| Feature branch           | `reforge-v2/night-atlas`                                                                                                                                                                                                                                                                                                                                       |
+| Code commit under review | `a70308f0ca8e2be3869949ea9b82e8c0a9005487`, `da2613518ebb40ede7b29148a7ead2e08878ab78`, `dd5b01b89fbba657e55748164a59390708106e84`, and `f43c6005882ff7eb95c1e1e18d83576d39588c1b` (second-audit, idempotency and standalone-E2E fixes; parent `39b3c89e59c2c24564406e9c44f6da98b5456a5f`; original transformation `212d90226da89c535e587e39e6a206baf91e35ea`) |
+| Handoff (docs) commit    | the branch HEAD that contains this file; see `git log -1 --format=%H`                                                                                                                                                                                                                                                                                          |
+| Push / PR                | **None.** Nothing was pushed, merged, deployed, or force-pushed.                                                                                                                                                                                                                                                                                               |
+| CI                       | **Not run for this commit.** No push was performed. Local build/lint/typecheck/unit/E2E results are below; CI remains to be verified for the exact final HEAD.                                                                                                                                                                                                 |
 
 ## Scope
 
@@ -23,16 +23,17 @@ Changed routes / workflows:
 - About and contact sheets: new accessibility behaviour and true-black sheet design.
 - 404: reframed to the new system.
 - `/admin` and every protected admin screen: presentation/IA only (shell, dashboard, lists, forms, login).
-- `/api/contact`, `/api/admin/media/uploads`, auth, schema, migrations, observability: **untouched**.
+- `/api/contact`: now accepts an optional idempotency key, stores it on the message with a unique index, deduplicates same-payload replays and rejects key reuse with a changed payload. The public contact client sends a key per distinct payload. `/api/admin/media/uploads`, auth, and observability are untouched; the only schema change is the additive nullable `contact_messages.idempotency_key` plus its unique index.
 
 Changed modules (high level):
 
 - Presentation: `src/app/globals.css`, `src/app/admin/admin.css`, `src/app/layout.tsx`, `src/app/not-found.tsx`, `src/app/[locale]/work/[slug]/page.tsx`.
 - Public components: `src/features/portfolio/portfolio-experience.tsx`, `about-modal.tsx`, `document-chrome.tsx`, `use-dialog.ts`, `case-study-contact.tsx`, `src/features/contact/contact-panel.tsx`.
+- Contact data: `src/app/api/contact/route.ts`, `src/db/schema/index.ts`, `src/db/migrations/0001_familiar_killraven.sql`.
 - Scene: `src/features/universe/scene/create-universe.ts`, `src/features/universe/ui/babylon-canvas.tsx`.
 - Data read (additive): `src/server/repositories/portfolio.ts` (`getPublishedProjectIndex`).
 - Admin presentation: `src/features/admin/ui.tsx`, admin pages' header props, `src/app/admin/login/page.tsx`, admin CSS.
-- Tests/config: `e2e/portfolio.spec.ts`, `playwright.config.ts`.
+- Tests/config: `e2e/portfolio.spec.ts`, `playwright.config.ts`, `scripts/start-e2e-server.mjs`.
 - Knowledge: `DESIGN.md`, `PRODUCT.md`, `docs/reforge-v2/*`, Serena memories.
 
 ## Business invariants
@@ -40,7 +41,7 @@ Changed modules (high level):
 Read `04-business-invariants.md` for the full contracts. The critical ones:
 
 1. Selected project and dossier always refer to the same `bodyKey`/project; an unmapped body shows no dossier and a notice.
-2. Contact success is shown only after a 2xx; typed input survives failure; duplicate submit is disabled; the signed `formToken` is preserved; the project prefill is not reused across projects.
+2. Contact success is shown only after a 2xx; typed input survives failure; duplicate submit is disabled; the signed `formToken` is preserved; the project prefill is not reused across projects. A captured same-payload replay with the same idempotency key returns 201 without a second row; a changed payload with the same key returns 409.
 3. Only published case studies resolve; Markdown uses `skipHtml`; previous/next comes from the published index; the contact sheet is prefilled with the project.
 4. Locale, scene status (live vs approximate, presentation scale), and UTC timeline semantics are preserved.
 5. The admin remains authorization-gated by `requireAdmin()`; all server actions and API contracts are unchanged.
@@ -68,33 +69,35 @@ Deliberate trade-offs:
 
 Commands and results are in `05-verification.md`. Summary:
 
-| Layer                                 | Status                                                                              |
-| ------------------------------------- | ----------------------------------------------------------------------------------- |
-| TypeScript                            | RUN & PASSED                                                                        |
-| ESLint                                | RUN & PASSED                                                                        |
-| Unit tests                            | RUN & PASSED — 47/47, 725 assertions                                                |
-| Production build                      | RUN & PASSED                                                                        |
-| E2E (Chromium + Pixel 7)              | RUN & PASSED — 48/48 against the production build                                   |
-| Real contact persistence              | RUN & PASSED — 2 submissions, DB rows verified; cleanup scoped to own `client_hash` |
-| Contact failure preservation          | RUN & PASSED (HTTP 500 and 429 interception)                                        |
-| Nested mobile dossier + contact       | RUN & PASSED — one modal, Escape closes contact only, original ledger row restored  |
-| Locale chrome                         | RUN & PASSED — home VI↔EN and case study, `html[lang]` + skip link, reload          |
-| Skip link / canvas tab order          | RUN & PASSED — first Tab is the skip link; main is focusable                        |
-| 404 locale / admin `lang` / admin 404 | RUN & PASSED                                                                        |
-| Audio failure / double submit         | RUN & PASSED                                                                        |
-| Mobile shortcut guard                 | RUN & PASSED — `g`/`t`/`h` ignored while the dossier modal is open                  |
-| 44px control geometry                 | RUN & PASSED — eight control groups at 390 and 1440                                 |
-| Axe WCAG A/AA                         | RUN & PASSED — zero violations on seven rendered states                             |
-| Mobile form controls                  | RUN & PASSED — computed 16px at 390 (WebKit not run)                                |
-| Reduced-motion scene freeze           | RUN & PASSED — identical plate screenshots 1.2s apart                               |
-| WebGL fallback                        | RUN & PASSED after fix                                                              |
-| Responsive overflow 320–1440          | RUN & PASSED on home and case study                                                 |
-| Admin authenticated visual pages      | RUN & PASSED (9 desktop + 2 mobile; local test allowlist)                           |
-| Admin server actions                  | CODE-REVIEWED ONLY / NOT EXERCISED                                                  |
-| Admin media upload                    | BLOCKED — S3/RustFS for this app not running locally                                |
-| Manual screen reader                  | NOT RUN                                                                             |
-| CI                                    | NOT RUN — workflow now builds and runs production E2E                               |
-| Independent audit                     | First and second reviews NO-GO; fixes implemented; **re-audit pending**             |
+| Layer                                 | Status                                                                                                |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| TypeScript                            | RUN & PASSED                                                                                          |
+| ESLint                                | RUN & PASSED                                                                                          |
+| Unit tests                            | RUN & PASSED — 47/47, 725 assertions                                                                  |
+| Production build                      | RUN & PASSED                                                                                          |
+| E2E (Chromium + Pixel 7)              | RUN & PASSED — 48/48 against the standalone production artifact                                       |
+| Real contact persistence              | RUN & PASSED — UI row verified; same-key replay 201 deduplicated; changed-payload replay 409; one row |
+| Contact idempotency                   | RUN & PASSED — nullable unique key, same-payload replay 201, changed-payload 409, one row             |
+| Contact migration                     | RUN & PASSED — `0001_familiar_killraven.sql` applied locally                                          |
+| Contact failure preservation          | RUN & PASSED (HTTP 500 and 429 interception)                                                          |
+| Nested mobile dossier + contact       | RUN & PASSED — one modal, Escape closes contact only, original ledger row restored                    |
+| Locale chrome                         | RUN & PASSED — home VI↔EN and case study, `html[lang]` + skip link, reload                            |
+| Skip link / canvas tab order          | RUN & PASSED — first Tab is the skip link; main is focusable                                          |
+| 404 locale / admin `lang` / admin 404 | RUN & PASSED                                                                                          |
+| Audio failure / double submit         | RUN & PASSED                                                                                          |
+| Mobile shortcut guard                 | RUN & PASSED — `g`/`t`/`h` ignored while the dossier modal is open                                    |
+| 44px control geometry                 | RUN & PASSED — eight control groups at 390 and 1440                                                   |
+| Axe WCAG A/AA                         | RUN & PASSED — zero violations on seven rendered states                                               |
+| Mobile form controls                  | RUN & PASSED — computed 16px at 390 (WebKit not run)                                                  |
+| Reduced-motion scene freeze           | RUN & PASSED — identical plate screenshots 1.2s apart                                                 |
+| WebGL fallback                        | RUN & PASSED after fix                                                                                |
+| Responsive overflow 320–1440          | RUN & PASSED on home and case study                                                                   |
+| Admin authenticated visual pages      | RUN & PASSED (9 desktop + 2 mobile; local test allowlist)                                             |
+| Admin server actions                  | CODE-REVIEWED ONLY / NOT EXERCISED                                                                    |
+| Admin media upload                    | BLOCKED — S3/RustFS for this app not running locally                                                  |
+| Manual screen reader                  | NOT RUN                                                                                               |
+| CI                                    | NOT RUN — workflow now builds and runs production E2E                                                 |
+| Independent audit                     | First and second reviews NO-GO; fixes implemented; **re-audit pending**                               |
 
 Mocked vs real: every E2E test uses the real backend except the deliberate HTTP-500/429 contact-error tests and the
 double-submit request counter. The real contact test writes to a disposable local PostgreSQL database and verifies the row.
@@ -129,9 +132,9 @@ accepted, fixed, and covered by tests or configuration changes:
 | D1   | P2 risk  | FIXED                              | Ambient scene freezes under `prefers-reduced-motion`; identical plate screenshots 1.2s apart.                                                                                                                                                                                                           |
 | D2   | P2 risk  | FIXED                              | Label sizes cached and remeasured after fonts load; no GPU/mobile FPS measurement yet.                                                                                                                                                                                                                  |
 
-Not resolved in this environment: server-side contact idempotency decision, admin mutation/upload runtime proof, manual
-screen reader, Firefox/WebKit, real GPU/mobile FPS, live ephemeris, production content. The 429 UI path is now covered by
-E2E; the real 429 limit was exercised manually by the reviewer. These remain open risks in `07-release-readiness.md`.
+Not resolved in this environment: admin mutation/upload runtime proof, manual screen reader, Firefox/WebKit, real
+GPU/mobile FPS, live ephemeris, production content. The 429 UI path is now covered by E2E; the real 429 limit was
+exercised manually by the reviewer. These remain open risks in `07-release-readiness.md`.
 
 ## Second review findings — builder response
 
@@ -147,7 +150,7 @@ findings are fixed and regression-tested; the full evidence is in `08-second-aud
 | R-05 | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Admin skip link and admin 404 in English                                                  |
 | R-06 | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Axe WCAG A/AA zero violations on seven states                                             |
 | R-07 | P3       | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Missing suite assertions added; admin authenticated pages remain manual                   |
-| H-01 | risk     | OPEN — owner decision              | Contact idempotency key not implemented                                                   |
+| H-01 | risk     | FIXED-IN-CODE, VERIFIED-BY-BUILDER | Contact idempotency key, unique index, replay dedupe and 409 conflict; real E2E           |
 | H-02 | risk     | FIXED                              | E2E rate-limit cleanup scoped to the test’s own `client_hash`                             |
 | H-03 | risk     | FIXED-IN-CODE, PARTIAL EVIDENCE    | Contact/admin fields 16px on mobile; WebKit not run                                       |
 | H-04 | risk     | FIXED-IN-CODE, CI NOT RUN          | CI runs `bun run build` and production E2E                                                |
@@ -155,15 +158,15 @@ findings are fixed and regression-tested; the full evidence is in `08-second-aud
 ## Known issues / unverified scenarios
 
 - **Independent review is pending re-submission.** Both reviews issued NO-GO; R-01…R-07 and the first-audit findings are implemented and verified by the builder, but the auditor has not re-reviewed the new fix commits. The builder does not self-approve.
-- CI has not run for `a70308f`/`da26135` or the handoff HEAD. No push was performed. The workflow now builds and starts the production E2E server.
-- Admin server actions were not exercised in a browser. The diff audit shows no changes to `actions.ts`, `auth.ts`, the upload API, schema, or repositories, but this is not a functional admin test.
+- CI has not run for `a70308f`/`da26135`/`dd5b01b` or the handoff HEAD. No push was performed. The workflow now builds and starts the production E2E server.
+- Admin server actions were not exercised in a browser. The diff audit shows no changes to admin `actions.ts`, `auth.ts`, the upload API, or admin repositories, but this is not a functional admin test. The only schema change is the additive contact idempotency column/index.
 - Media upload is not end-to-end tested locally because the app's S3/RustFS service is not running.
 - Manual screen-reader verification was not possible; keyboard/focus/name/contrast checks are programmatic and axe WCAG A/AA passes.
 - The local database is seeded demo content. Production content is not migrated. The seeded `heroTitle`/`heroAccent`, project summaries, highlights, stats, and quote remain demo copy.
 - No real project imagery exists; case-study media only renders CMS-provided assets. The design does not depend on imagery.
 - The ephemeris payload is approximate in the seed; the live JPL path was not exercised with a real sync.
 - The 429 UI path is covered by browser E2E with an intercepted response; the server rate-limit logic is untouched. The reviewer exercised the real 429 limit manually.
-- Contact idempotency (lost 2xx followed by a retry) remains an owner decision; no schema or API change was made in this batch.
+- Contact idempotency is implemented in `dd5b01b`: the key is nullable for backward compatibility, a unique index enforces one row per key, and the E2E replay test proves 201 dedupe and 409 conflict. The migration `0001_familiar_killraven.sql` must be applied before the code is deployed.
 - WebKit/iOS auto-zoom was mitigated with 16px mobile fields and asserted in Chromium; WebKit itself was not available.
 - `.impeccable/design.json` may be stale relative to the new `DESIGN.md`; it was not regenerated.
 - The admin mobile drawer was not opened in the screenshot pass; its existing focus-trap code was not modified, but it was not re-verified visually.
@@ -181,8 +184,9 @@ findings are fixed and regression-tested; the full evidence is in `08-second-aud
 9. Does the locale switch update `html[lang]` and the skip link on home and case study without a reload, and does a reload preserve the state?
 10. With the mobile dossier open, are `g/t/h/s/r/o/l` ignored, and does closing the dossier after opening/closing contact restore the original ledger row?
 11. Does axe still report zero WCAG A/AA violations on home, dossier, contact, about, case study, 404 and admin login after the accessibility markup changes?
-12. Does the CI integration job actually run the production build and start Playwright with `E2E_PRODUCTION=1`, rather than falling back to `next dev`?
+12. Does the CI integration job build, stage and run the standalone artifact with `E2E_PRODUCTION=1`, rather than falling back to `next dev` or an unsupported `next start`?
+13. Does a captured contact request replayed with the same idempotency key return 201 without a second row or notification, and does the same key with a changed payload return 409? Confirm the migration is additive and existing `NULL` keys remain valid.
 
 ## How to review
 
-Start from source and contracts, not the builder’s conclusions. Run `bun run check`, `bun run build`, and the E2E suite against the production server with `E2E_BASE_URL` and `E2E_DATABASE_URL`. Compare `DESIGN.md` and `04-business-invariants.md` with the implementation. Report findings with ID, severity, evidence, root cause, fix commit, regression test, and status.
+Start from source and contracts, not the builder’s conclusions. Run `bun run db:migrate`, `bun run check`, `bun run build`, and the E2E suite against the production server with `E2E_BASE_URL` and `E2E_DATABASE_URL`. Compare `DESIGN.md` and `04-business-invariants.md` with the implementation. Report findings with ID, severity, evidence, root cause, fix commit, regression test, and status.

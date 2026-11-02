@@ -43,6 +43,7 @@ Confirmed public capabilities:
 - A project dossier that opens from the ledger or a planet, with direct case-study and prefilled-contact actions; on mobile it is a full-screen sheet.
 - Case-study previous/next navigation within the published project order and a project-specific contact entry point.
 - Accessible about/contact sheets with focus trapping, Escape close, restored focus, and explicit sending/sent/error states.
+- Idempotent contact submissions: a retry of the same payload with the same key never creates a second message, while reusing a key with edited content is rejected.
 - Procedural ambient audio player with track switching and volume control; the tracks are generated in the browser, not streamed files.
 - Timeline scrubber that moves the scene through simulated dates within the current year.
 - WebGL preflight and initialization watchdog: when the scene cannot start, an explicit fallback notice appears and all project content remains available.

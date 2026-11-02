@@ -38,14 +38,22 @@ fails if the invariant is broken.
    the user's input remains; the message is not silently cleared.
 5. **Filters:** none.
 6. **Time:** rate limits use the server clock and 15-minute/24-hour windows; the UI does not compute them.
-7. **Transactionality/idempotency:** the endpoint is not idempotent. The UI disables duplicate submission while in flight;
-   a retry after an error is an explicit user action.
+7. **Transactionality/idempotency:** the client generates a UUID idempotency key for each distinct submission payload,
+   keeps it across retries after a failure, and starts a new key if the user edits the fields or after success. The server
+   stores the key on the message (nullable, unique) and:
+   - returns `201` for the same key with the same normalized payload without inserting a second row, consuming another
+     rate-limit slot, or sending another notification;
+   - returns `409 idempotency_conflict` for the same key with a different payload;
+   - keeps the existing behaviour for requests without a key, so the API stays backward compatible.
+     The UI still disables duplicate submission while in flight; a retry after an error is an explicit user action.
 8. **Cache:** no cache. The token is single-page-load scoped.
 9. **Compatibility/security:** same-origin check, signed token, honeypot, hashed client, spam score, no raw IP storage.
    The UI must not log or expose the token.
 10. **Regression tests:** (a) browser test with the real backend submits a unique message and asserts success plus a DB
-    row; (b) an intercepted 500/429 asserts the error state and that the typed message remains; (c) Escape closes the
-    sheet and returns focus to the opener; (d) two synchronous submits send only one request.
+    row; (b) a captured request body replayed with the same idempotency key returns 201 and leaves exactly one row;
+    (c) replaying the key with a different message returns 409 and leaves one row; (d) an intercepted 500/429 asserts the
+    error state and that the typed message remains; (e) Escape closes the sheet and returns focus to the opener; (f) two
+    synchronous submits send only one request.
 11. **Nested sheets:** opening contact from the mobile dossier suspends the dossier’s focus trap and Escape handling;
     only the top sheet traps focus and handles Escape; the scroll lock is reference-counted; the dossier stays open and
     focus returns to its “Trao đổi về dự án” action when contact closes.
