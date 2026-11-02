@@ -117,15 +117,17 @@ fails if the invariant is broken.
 ## 7. Responsive and accessibility (cross-cutting)
 
 - 320/360/390/430/768/1024/1280/1440 widths: no horizontal overflow, no clipped identity, no hidden critical action.
-- Touch/hit areas: primary actions, ledger rows, console controls, sheet close, and form fields ≥44px where the control is
-  the main target.
-- Keyboard: skip link, visible `:focus-visible`, dialogs trap Tab and restore focus, Escape closes, shortcuts are ignored
-  while a dialog is open. The skip link targets a focusable main after the navigation; the scene canvas is removed from
-  the tab order (`tabIndex=-1`).
+- Touch/hit areas: primary actions, ledger rows, console controls, view switch, transport, sheet close, locale/social
+  links, and form fields ≥44×44 where the control is the main target. Native range inputs are excluded from the 44px
+  bounding-box assertion but keep their full-width track and labelled name.
+- Keyboard: skip link, visible `:focus-visible`, dialogs trap Tab and restore the original opener, Escape closes,
+  shortcuts are ignored while a dialog is open (including the mobile dossier). The skip link targets a focusable main after
+  the navigation; the scene canvas is removed from the tab order (`tabIndex=-1`).
 - Contrast: body and metadata ≥4.5:1 on their surface; status text uses pale tint + dark/lifted text pairs.
 - Reduced motion: no entrance animation; transitions removed or shortened; content remains visible. The 3D scene freezes
   ambient positions, rotations, rings, clouds, and galaxy drift; camera drag and a user-started timeline remain available.
-- Language and error pages: admin documents declare `lang="en"` and use English copy; the public not-found page follows
-  the requested locale and links to that locale.
+- Language and error pages: admin documents declare `lang="en"` and use English copy and skip link; public documents track
+  the active locale through client navigation (document `lang` and skip link), and the public/admin not-found pages follow
+  the requested locale or admin context.
 - Live regions: contact status, scene fallback, and dossier announcement are polite.
 - Manual screen-reader verification is not available in this environment and will be recorded as such.

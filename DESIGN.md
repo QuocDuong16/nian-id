@@ -306,7 +306,7 @@ Do not stack glass panels; there is no glass.
 - Contact: 440px right drawer on desktop, full-screen on mobile. About: 880px centered sheet, full-screen on mobile.
 - Solid surface, no glass. Focus is trapped; Escape closes; focus returns to the opener; body scroll is locked.
 - Contact states: sending (disabled + `aria-busy`), sent (server-confirmed only), error (input preserved, `role="alert"`).
-- **Nested sheets:** when contact opens from the mobile dossier, the dossier suspends its trap and keeps its content; only the top sheet handles Escape and focus trapping, the scroll lock is reference-counted, and focus returns to the dossier’s contact action when contact closes.
+- **Nested sheets:** when contact opens from the mobile dossier, the dossier suspends its trap and keeps its content; only the top sheet handles Escape and focus trapping, the scroll lock is reference-counted, focus returns to the dossier’s contact action when contact closes, and the dossier restores the ledger row that opened it when it closes. The original opener is retained for the whole session, not re-captured on resume.
 
 ### Case study
 

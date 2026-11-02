@@ -90,8 +90,8 @@ Undecided or pending:
 
 ## Accessibility & Inclusion
 
-- Observed public-UI provisions: skip link, visible focus styling, aria labels and live regions, keyboard shortcuts (`H`, `G`, `S`, `L`, `T`), `prefers-reduced-motion` and `prefers-contrast` overrides.
-- Public sheets trap focus, close on Escape, restore focus to the opener, and expose accessible names for every control; primary touch targets are at least 44px.
+- Observed public-UI provisions: skip link, visible focus styling, aria labels and live regions, keyboard shortcuts (`H`, `G`, `S`, `L`, `T`), `prefers-reduced-motion` and `prefers-contrast` overrides. Shortcuts are ignored while a sheet or the mobile dossier modal is open.
+- Public sheets trap focus, close on Escape, and restore the original opener even after a nested sheet is opened and closed; every control has an accessible name; audited controls measure at least 44×44px. Document `lang` and the skip link follow client-side locale changes, and admin chrome is English.
 - WebGL failure must degrade to fully available project content with an explicit message, not a blank or blocked page.
 - Vietnamese diacritics must render correctly; the font stack includes a Vietnamese subset.
 - Project identity cannot rely on planet color alone; labels and text must carry the same meaning.
