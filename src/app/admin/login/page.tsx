@@ -17,7 +17,7 @@ export default async function LoginPage({
   return (
     <main className="admin-login" id="main-content" tabIndex={-1}>
       <section className="admin-login-card">
-        <Link className="admin-brand" href="/" aria-label="Nian portfolio">
+        <Link className="admin-brand" href="/">
           <span className="admin-brand-mark" aria-hidden="true" />
           <span>NIAN / CMS</span>
         </Link>

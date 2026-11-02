@@ -55,7 +55,7 @@ export function AboutModal({
         tabIndex={-1}
         ref={panelRef}
       >
-        <header className="sheet-head">
+        <div className="sheet-head">
           <div>
             <h2 id="about-heading">{about.heading}</h2>
             <p className="sheet-sub">{about.eyebrow}</p>
@@ -63,7 +63,7 @@ export function AboutModal({
           <button className="icon-btn sheet-close" onClick={onClose} aria-label={copy.close}>
             <Icon name="close" />
           </button>
-        </header>
+        </div>
         <div className="about-layout">
           <div className="about-main">
             <p className="about-lead">{about.lead}</p>

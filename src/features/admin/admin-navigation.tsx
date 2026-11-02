@@ -64,7 +64,7 @@ export function AdminNavigation({
   return (
     <>
       <header className="admin-mobile-bar">
-        <Link className="admin-brand" href="/admin" aria-label="Nian CMS overview">
+        <Link className="admin-brand" href="/admin">
           <span className="admin-brand-mark" aria-hidden="true" />
           <span>{adminPageLabel(pathname)}</span>
         </Link>
@@ -88,7 +88,7 @@ export function AdminNavigation({
         id="admin-sidebar"
       >
         <div className="admin-sidebar-head">
-          <Link className="admin-brand" href="/admin" aria-label="Nian CMS overview">
+          <Link className="admin-brand" href="/admin">
             <span className="admin-brand-mark" aria-hidden="true" />
             <span>NIAN / CMS</span>
           </Link>

@@ -34,6 +34,11 @@ function unlockScroll() {
  * Tab stays inside, Escape closes, the page behind cannot scroll, and focus
  * returns to whatever opened the sheet.
  *
+ * The opener is held for the whole dialogue session, not re-captured when a
+ * sheet resumes after being suspended by another sheet. Without that, a mobile
+ * dossier that opened contact would adopt the contact button inside itself as
+ * its opener and restore focus to a removed node when it finally closes.
+ *
  * `restoreFocus` can be set to false when a sheet is being suspended by
  * another sheet (the mobile dossier opening the contact sheet); the sheet on
  * top owns focus restoration in that case.
@@ -44,6 +49,7 @@ export function useDialog(
   options: { restoreFocus?: boolean } = {},
 ) {
   const panelRef = useRef<HTMLElement | null>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const restoreFocusRef = useRef(options.restoreFocus ?? true);
 
@@ -57,8 +63,10 @@ export function useDialog(
     const panel = panelRef.current;
     if (!panel) return;
 
-    const previousFocus =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!openerRef.current) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     const focusable = () =>
       Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
         (element) => element.offsetParent !== null || element === document.activeElement,
@@ -107,7 +115,11 @@ export function useDialog(
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("focusin", onFocusIn);
       unlockScroll();
-      if (restoreFocusRef.current) previousFocus?.focus();
+      if (restoreFocusRef.current) {
+        const opener = openerRef.current;
+        openerRef.current = null;
+        if (opener?.isConnected) opener.focus();
+      }
     };
   }, [open]);
 

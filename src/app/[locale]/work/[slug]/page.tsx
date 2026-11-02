@@ -206,10 +206,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
                   </Link>
                 ) : null}
                 {next ? (
-                  <Link
-                    className={previous ? "is-next" : undefined}
-                    href={`/${locale}/work/${next.slug}`}
-                  >
+                  <Link className="is-next" href={`/${locale}/work/${next.slug}`}>
                     <span>{copy.next}</span>
                     <strong>{next.title}</strong>
                   </Link>

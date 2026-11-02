@@ -396,7 +396,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if (aboutOpen || contactOpen) return;
+      if (aboutOpen || contactOpen || (narrow && selectedProject)) return;
       if (
         (event.target as HTMLElement).matches("input, textarea, select, [contenteditable='true']")
       )
@@ -457,7 +457,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       data-scene-state={sceneState}
     >
       <header className="atlas-head">
-        <Link className="wordmark" href={`/${locale}`} aria-label="Nian">
+        <Link className="wordmark" href={`/${locale}`}>
           <span className="wordmark-mark" aria-hidden="true" />
           <span className="wordmark-copy">
             <strong>Nian</strong>
@@ -546,7 +546,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
               <p className="foot-availability">
                 <i className="status-dot" aria-hidden="true" /> {payload.profile.availabilityLabel}
               </p>
-              <div className="social-row" aria-label={copy.social}>
+              <div className="social-row" role="group" aria-label={copy.social}>
                 {payload.socialLinks.map((social) => (
                   <a
                     key={social.id}
@@ -760,9 +760,13 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
                   onClick={toggleRotationMode}
                   disabled={sceneState !== "ready" || timelineOpen}
                   aria-pressed={rotationMode === "presentation"}
-                  aria-label={
+                  aria-label={`${
+                    rotationMode === "presentation"
+                      ? copy.rotationPresentation
+                      : copy.rotationRealtime
+                  } — ${
                     rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
-                  }
+                  }`}
                   title={copy.rotationBasis}
                 >
                   <i

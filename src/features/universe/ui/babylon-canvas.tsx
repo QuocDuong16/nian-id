@@ -96,6 +96,7 @@ export default function BabylonCanvas({
   return (
     <div
       className="scene-stage"
+      role="img"
       aria-label={locale === "vi" ? "Mô phỏng Hệ Mặt Trời tương tác" : "Interactive Solar System"}
     >
       <canvas ref={canvasRef} className="render-canvas" />

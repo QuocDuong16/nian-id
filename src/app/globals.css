@@ -218,7 +218,9 @@ img {
 .btn-text {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 6px;
   color: var(--muted);
@@ -264,6 +266,8 @@ img {
 .locale-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 6px;
   color: var(--muted);
@@ -607,7 +611,7 @@ img {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
+  min-height: 44px;
   color: var(--muted);
   font-size: 13px;
 }
@@ -725,7 +729,7 @@ img {
 }
 
 .view-switch button {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 12px;
   border-radius: 999px;
   color: var(--muted);
@@ -838,8 +842,8 @@ img {
 }
 
 .dossier-close {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   margin-left: auto;
 }
 
@@ -950,8 +954,8 @@ img {
 .transport-btn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   color: var(--muted);
 }
@@ -962,8 +966,8 @@ img {
 }
 
 .transport-btn.is-primary {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   background: var(--ink);
   color: #000;
 }
@@ -1051,7 +1055,8 @@ img {
 }
 
 .console-meta .btn-text {
-  min-height: 32px;
+  flex: none;
+  min-height: 44px;
   padding: 0 8px;
   font-size: 11.5px;
 }
@@ -1147,7 +1152,7 @@ img {
 
 .timeline-scrub {
   width: 100%;
-  height: 28px;
+  height: 44px;
   accent-color: var(--ink);
 }
 
@@ -1161,7 +1166,7 @@ img {
 }
 
 .timeline-meta .btn-text {
-  min-height: 32px;
+  min-height: 44px;
   font-size: 11px;
 }
 
@@ -1177,7 +1182,7 @@ img {
 }
 
 .timeline-speed select {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 8px;
   border: 1px solid var(--control);
   border-radius: var(--radius-control);
@@ -1811,6 +1816,10 @@ kbd {
   align-items: flex-end;
 }
 
+.case-next a.is-next:only-child {
+  grid-column: 2;
+}
+
 /* 404 */
 
 .simple-state {
@@ -1939,7 +1948,7 @@ kbd {
   }
 
   .view-switch button {
-    min-height: 30px;
+    min-height: 44px;
     padding: 0 10px;
     font-size: 11px;
   }
@@ -1955,13 +1964,13 @@ kbd {
   }
 
   .transport-btn {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
   }
 
   .transport-btn.is-primary {
-    width: 34px;
-    height: 34px;
+    width: 44px;
+    height: 44px;
   }
 
   .track-kicker,
@@ -2014,7 +2023,7 @@ kbd {
   }
 
   .console-meta .btn-text {
-    min-height: 36px;
+    min-height: 44px;
     padding: 0 5px;
     font-size: 10.5px;
   }
@@ -2081,6 +2090,12 @@ kbd {
 
   .sheet-head h2 {
     font-size: 1.8rem;
+  }
+
+  /* iOS Safari zooms the page when a focused form control is below 16px. */
+  .field input,
+  .field textarea {
+    font-size: 16px;
   }
 
   .about-layout {

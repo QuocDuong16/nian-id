@@ -106,7 +106,7 @@ export function ContactPanel({
         tabIndex={-1}
         ref={panelRef}
       >
-        <header className="sheet-head">
+        <div className="sheet-head">
           <div>
             <h2 id="contact-title">{copy.heading}</h2>
             <p className="sheet-sub">{copy.note}</p>
@@ -114,7 +114,7 @@ export function ContactPanel({
           <button className="icon-btn sheet-close" onClick={onClose} aria-label={copy.close}>
             <Icon name="close" />
           </button>
-        </header>
+        </div>
         {status === "sent" ? (
           <div className="contact-success" role="status">
             <p>{copy.sent}</p>

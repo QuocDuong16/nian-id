@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { DocumentChrome } from "@/features/portfolio/document-chrome";
 import { env } from "@/server/env";
 import "./globals.css";
 
@@ -53,9 +54,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       data-scroll-behavior="smooth"
     >
       <body>
-        <a className="skip-link" href="#main-content">
-          {locale === "vi" ? "Bỏ qua đến nội dung" : "Skip to content"}
-        </a>
+        <DocumentChrome locale={locale} isAdmin={isAdmin} />
         {children}
         {umamiScript && umamiWebsiteId ? (
           <>

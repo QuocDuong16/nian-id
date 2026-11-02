@@ -290,6 +290,9 @@ jobs:
       - name: Seed the isolated database
         run: bun run db:seed
 
+      - name: Production build
+        run: bun run build
+
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium
 
@@ -299,7 +302,7 @@ jobs:
           set -Eeuo pipefail
           dind_host="${DOCKER_HOST#tcp://}"
           dind_host="${dind_host%%:*}"
-          E2E_DATABASE_URL="postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id" CI=true bun run test:e2e
+          E2E_DATABASE_URL="postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id" E2E_PRODUCTION=1 CI=true bun run test:e2e
 
       - name: Upload browser report
         if: always()
