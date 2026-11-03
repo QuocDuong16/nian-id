@@ -42,8 +42,12 @@ function matchesStoredPayload(stored: StoredContact, input: ContactInput) {
   );
 }
 
-async function findByIdempotencyKey(key: string) {
-  const rows = await db
+type ContactTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+class IdempotencyInsertConflict extends Error {}
+
+async function findByIdempotencyKey(tx: ContactTransaction | typeof db, key: string) {
+  const rows = await tx
     .select({
       locale: contactMessages.locale,
       name: contactMessages.name,
@@ -62,9 +66,15 @@ function windowStart(now: Date, minutes: number) {
   return new Date(Math.floor(now.getTime() / duration) * duration);
 }
 
-async function consumeRateLimit(clientHash: string, now: Date, minutes: number, limit: number) {
+async function consumeRateLimit(
+  tx: ContactTransaction,
+  clientHash: string,
+  now: Date,
+  minutes: number,
+  limit: number,
+) {
   const start = windowStart(now, minutes);
-  const result = await db
+  const result = await tx
     .insert(contactRateLimits)
     .values({
       clientHash,
@@ -103,86 +113,109 @@ export async function POST(request: Request) {
     const issuedAt = await verifyContactToken(input.formToken);
     if (!issuedAt) return Response.json({ ok: false, error: "invalid_form" }, { status: 400 });
 
-    if (input.idempotencyKey) {
-      const existing = await findByIdempotencyKey(input.idempotencyKey);
+    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const clientHash = await hashClient(forwarded || "unknown-client");
+
+    const { response, notification } = await db.transaction(async (tx) => {
+      if (input.idempotencyKey) {
+        // Serialize retries of the same message before rate-limit accounting.
+        // The transaction-scoped lock is released on commit/rollback.
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${input.idempotencyKey}, 0))`,
+        );
+        const existing = await findByIdempotencyKey(tx, input.idempotencyKey);
+        if (existing) {
+          return {
+            response: matchesStoredPayload(existing, input)
+              ? Response.json({ ok: true, deduplicated: true }, { status: 201 })
+              : Response.json({ ok: false, error: "idempotency_conflict" }, { status: 409 }),
+            notification: null,
+          };
+        }
+      }
+
+      const now = new Date();
+      // A consistent lock order prevents deadlocks between different keys
+      // that share an IP address (and therefore share both rate-limit rows).
+      const shortWindow = await consumeRateLimit(tx, clientHash, now, 15, 5);
+      const dailyWindow = await consumeRateLimit(tx, clientHash, now, 24 * 60, 20);
+      if (!shortWindow || !dailyWindow) {
+        return {
+          response: Response.json(
+            { ok: false, error: "rate_limited" },
+            { status: 429, headers: { "Retry-After": "900" } },
+          ),
+          notification: null,
+        };
+      }
+
+      const spamScore = (input.website ? 10 : 0) + (Date.now() - issuedAt < 3000 ? 5 : 0);
+      let projectSlug: string | null = null;
+      if (input.projectId) {
+        const project = await tx
+          .select({ id: projects.id, slug: projects.slug })
+          .from(projects)
+          .where(sql`${projects.id} = ${input.projectId}`)
+          .limit(1);
+        if (!project[0]) {
+          return {
+            response: Response.json({ ok: false, error: "invalid_project" }, { status: 400 }),
+            notification: null,
+          };
+        }
+        projectSlug = project[0].slug;
+      }
+
+      const receivedAt = new Date();
+      const inserted = await tx
+        .insert(contactMessages)
+        .values({
+          locale: input.locale,
+          name: input.name,
+          email: input.email,
+          message: input.message,
+          ...(input.projectId ? { projectId: input.projectId } : {}),
+          status: spamScore > 0 ? "spam" : "new",
+          spamScore,
+          clientHash,
+          sourcePath: new URL(request.url).pathname,
+          ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+        })
+        .onConflictDoNothing({ target: contactMessages.idempotencyKey })
+        .returning({ id: contactMessages.id });
+
+      if (inserted.length === 0) {
+        // Defensive fallback if another writer bypasses the advisory-lock protocol.
+        // Throwing rolls back rate-limit slots; the outer handler resolves the key.
+        throw new IdempotencyInsertConflict();
+      }
+
+      return {
+        response: Response.json({ ok: true }, { status: 201 }),
+        notification: {
+          name: input.name,
+          email: input.email,
+          message: input.message,
+          locale: input.locale,
+          projectSlug,
+          spamScore,
+          receivedAt,
+        },
+      };
+    });
+
+    // Register the notification only after the database transaction commits.
+    if (notification) after(() => sendContactNotification(notification));
+    return response;
+  } catch (error) {
+    if (error instanceof IdempotencyInsertConflict && input.idempotencyKey) {
+      const existing = await findByIdempotencyKey(db, input.idempotencyKey);
       if (existing) {
         return matchesStoredPayload(existing, input)
           ? Response.json({ ok: true, deduplicated: true }, { status: 201 })
           : Response.json({ ok: false, error: "idempotency_conflict" }, { status: 409 });
       }
     }
-
-    const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    const clientHash = await hashClient(forwarded || "unknown-client");
-    const now = new Date();
-    const [shortWindow, dailyWindow] = await Promise.all([
-      consumeRateLimit(clientHash, now, 15, 5),
-      consumeRateLimit(clientHash, now, 24 * 60, 20),
-    ]);
-    if (!shortWindow || !dailyWindow) {
-      return Response.json(
-        { ok: false, error: "rate_limited" },
-        { status: 429, headers: { "Retry-After": "900" } },
-      );
-    }
-
-    const spamScore = (input.website ? 10 : 0) + (Date.now() - issuedAt < 3000 ? 5 : 0);
-    let projectSlug: string | null = null;
-    if (input.projectId) {
-      const project = await db
-        .select({ id: projects.id, slug: projects.slug })
-        .from(projects)
-        .where(sql`${projects.id} = ${input.projectId}`)
-        .limit(1);
-      if (!project[0]) {
-        return Response.json({ ok: false, error: "invalid_project" }, { status: 400 });
-      }
-      projectSlug = project[0].slug;
-    }
-    const receivedAt = new Date();
-    const inserted = await db
-      .insert(contactMessages)
-      .values({
-        locale: input.locale,
-        name: input.name,
-        email: input.email,
-        message: input.message,
-        ...(input.projectId ? { projectId: input.projectId } : {}),
-        status: spamScore > 0 ? "spam" : "new",
-        spamScore,
-        clientHash,
-        sourcePath: new URL(request.url).pathname,
-        ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
-      })
-      .onConflictDoNothing({ target: contactMessages.idempotencyKey })
-      .returning({ id: contactMessages.id });
-
-    // A concurrent request with the same key won the unique index. Return the
-    // same outcome as the pre-insert check instead of persisting a duplicate.
-    if (inserted.length === 0) {
-      const existing = input.idempotencyKey
-        ? await findByIdempotencyKey(input.idempotencyKey)
-        : null;
-      return existing && matchesStoredPayload(existing, input)
-        ? Response.json({ ok: true, deduplicated: true }, { status: 201 })
-        : Response.json({ ok: false, error: "idempotency_conflict" }, { status: 409 });
-    }
-
-    // Telegram ping runs after the response so submission latency never grows.
-    after(() =>
-      sendContactNotification({
-        name: input.name,
-        email: input.email,
-        message: input.message,
-        locale: input.locale,
-        projectSlug,
-        spamScore,
-        receivedAt,
-      }),
-    );
-
-    return Response.json({ ok: true }, { status: 201 });
-  } catch (error) {
     log.error("contact: failed to process message", {
       error,
       request_id: requestIdFrom(request.headers),

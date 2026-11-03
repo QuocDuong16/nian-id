@@ -64,10 +64,13 @@ export function AdminNavigation({
   return (
     <>
       <header className="admin-mobile-bar">
-        <Link className="admin-brand" href="/admin">
-          <span className="admin-brand-mark" aria-hidden="true" />
-          <span>{adminPageLabel(pathname)}</span>
-        </Link>
+        <div className="admin-mobile-ident">
+          <Link className="admin-brand" href="/admin">
+            <span className="admin-brand-mark" aria-hidden="true" />
+            <span>NIAN / CMS</span>
+          </Link>
+          <span className="admin-mobile-page-label">{adminPageLabel(pathname)}</span>
+        </div>
         <Button
           ref={menuButtonRef}
           type="button"

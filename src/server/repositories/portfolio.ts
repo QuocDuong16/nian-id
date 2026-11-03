@@ -113,7 +113,7 @@ async function publishedProjects(locale: Locale, includeSections = false) {
     )
     .leftJoin(projectPlanetMappings, eq(projectPlanetMappings.projectId, projects.id))
     .where(eq(projects.status, "published"))
-    .orderBy(asc(projects.sortOrder));
+    .orderBy(asc(projects.sortOrder), asc(projects.id));
 
   const ids = rows.map((row) => row.id);
   const [tags, sections] = await Promise.all([
@@ -297,5 +297,5 @@ export const getPublishedProjectIndex = cache(async (locale: Locale) => {
       and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, locale)),
     )
     .where(eq(projects.status, "published"))
-    .orderBy(asc(projects.sortOrder));
+    .orderBy(asc(projects.sortOrder), asc(projects.id));
 });

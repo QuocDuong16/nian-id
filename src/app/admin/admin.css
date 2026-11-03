@@ -271,6 +271,21 @@
   background: var(--bg);
 }
 
+.admin-mobile-ident {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-mobile-page-label {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .admin-mobile-bar .admin-brand {
   font-size: 13px;
   letter-spacing: 0;
@@ -1838,7 +1853,11 @@
 
   .admin-field input,
   .admin-field select,
-  .admin-field textarea {
+  .admin-field textarea,
+  .admin-search-field input,
+  .admin-filter-select select,
+  .admin-message-status-form select,
+  .admin-root input[type="file"] {
     min-height: 44px;
     /* iOS Safari zooms the page when a focused form control is below 16px. */
     font-size: 16px;

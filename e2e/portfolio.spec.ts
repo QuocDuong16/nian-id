@@ -40,6 +40,26 @@ async function runAxe(page: Page): Promise<AxeViolation[]> {
   });
 }
 
+async function controlContrast(page: Page, selector: string) {
+  return page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const style = getComputedStyle(element);
+      const luminance = (color: string) => {
+        const channels = (color.match(/\d+(?:\.\d+)?/g) ?? []).slice(0, 3).map(Number);
+        const linear = channels.map((channel) => {
+          const normalized = channel / 255;
+          return normalized <= 0.04045 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+        });
+        return (linear[0] ?? 0) * 0.2126 + (linear[1] ?? 0) * 0.7152 + (linear[2] ?? 0) * 0.0722;
+      };
+      const border = luminance(style.borderTopColor);
+      const background = luminance(style.backgroundColor);
+      return (Math.max(border, background) + 0.05) / (Math.min(border, background) + 0.05);
+    });
+}
+
 test("renders the database-backed atlas and project ledger", async ({ page }) => {
   await page.goto("/vi");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -240,6 +260,126 @@ test("real backend accepts the contact message, deduplicates a replay and reject
   await sql.end();
 });
 
+test("concurrent contact retries persist one message and consume one quota slot", async ({
+  page,
+}) => {
+  test.skip(!process.env.E2E_DATABASE_URL, "E2E_DATABASE_URL is not set");
+  const email = `e2e-race+${Date.now()}-${test.info().project.name}@example.com`;
+  const forwardedFor = `198.51.100.${Date.now() % 250}`;
+  let submitted: Record<string, unknown> | undefined;
+
+  await page.route("**/api/contact", async (route) => {
+    submitted = route.request().postDataJSON() as Record<string, unknown>;
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: '{"ok":false}',
+    });
+  });
+
+  await page.goto("/en");
+  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.getByLabel("Your name").fill("Concurrent Sender");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Message").fill("A concurrent replay must use only one quota slot.");
+  await page.getByRole("button", { name: /Send message/ }).click();
+  await expect(page.locator(".form-error")).toBeVisible();
+  expect(submitted?.idempotencyKey).toBeTruthy();
+  await page.unroute("**/api/contact");
+
+  const { default: postgres } = await import("postgres");
+  const sql = postgres(process.env.E2E_DATABASE_URL!, { max: 1 });
+  try {
+    const [first, second] = await Promise.all([
+      page.request.post("/api/contact", {
+        data: submitted,
+        headers: { "x-forwarded-for": forwardedFor },
+      }),
+      page.request.post("/api/contact", {
+        data: submitted,
+        headers: { "x-forwarded-for": forwardedFor },
+      }),
+    ]);
+    expect([first.status(), second.status()]).toEqual([201, 201]);
+    const responses = await Promise.all([first.json(), second.json()]);
+    expect(responses.filter((response) => response.deduplicated)).toHaveLength(1);
+
+    const rows = await sql<
+      Array<{ client_hash: string }>
+    >`select client_hash from contact_messages where email = ${email}`;
+    expect(rows).toHaveLength(1);
+    const limits = await sql<
+      Array<{ window_minutes: number; count: number }>
+    >`select window_minutes, count from contact_rate_limits where client_hash = ${rows[0]!.client_hash}`;
+    expect(limits).toHaveLength(2);
+    expect(limits.map((limit) => limit.count)).toEqual([1, 1]);
+  } finally {
+    const clients = await sql<
+      Array<{ client_hash: string }>
+    >`select distinct client_hash from contact_messages where email = ${email}`;
+    await sql`delete from contact_messages where email = ${email}`;
+    for (const client of clients) {
+      await sql`delete from contact_rate_limits where client_hash = ${client.client_hash}`;
+    }
+    await sql.end();
+  }
+});
+
+test("control boundaries meet non-text contrast on public and admin", async ({ page }) => {
+  await page.goto("/en");
+  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  for (const selector of [".contact-form .field input", ".contact-form .field textarea"]) {
+    expect(await controlContrast(page, selector), selector).toBeGreaterThanOrEqual(3);
+  }
+  await page.evaluate(() => {
+    const fixture = document.createElement("label");
+    fixture.className = "timeline-speed";
+    fixture.innerHTML = '<select aria-label="Speed probe"><option>1x</option></select>';
+    document.body.appendChild(fixture);
+  });
+  expect(await controlContrast(page, ".timeline-speed select")).toBeGreaterThanOrEqual(3);
+  await page.goto("/admin/login");
+  await page.evaluate(() => {
+    const fixture = document.createElement("div");
+    fixture.innerHTML = [
+      '<label class="admin-field"><input aria-label="Field probe" /></label>',
+      '<div class="admin-search-field"><input aria-label="Search probe" /></div>',
+      '<label class="admin-filter-select"><select aria-label="Filter probe"><option>All</option></select></label>',
+    ].join("");
+    document.querySelector(".admin-root")?.appendChild(fixture);
+  });
+  for (const selector of [
+    ".admin-field input",
+    ".admin-search-field",
+    ".admin-filter-select select",
+  ]) {
+    expect(await controlContrast(page, selector), selector).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test("admin mobile controls use 16px text to prevent iOS input zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/login");
+  await page.evaluate(() => {
+    const fixture = document.createElement("div");
+    fixture.innerHTML = [
+      '<label class="admin-field"><input aria-label="Field probe" /></label>',
+      '<div class="admin-search-field"><input aria-label="Search probe" /></div>',
+      '<label class="admin-filter-select"><select aria-label="Filter probe"><option>All</option></select></label>',
+      '<form class="admin-message-status-form"><select aria-label="Status probe"><option>New</option></select></form>',
+      '<input type="file" aria-label="File probe" />',
+    ].join("");
+    document.querySelector(".admin-root")?.appendChild(fixture);
+  });
+  const sizes = await page
+    .locator(
+      ".admin-field input, .admin-search-field input, .admin-filter-select select, .admin-message-status-form select, .admin-root input[type='file']",
+    )
+    .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).fontSize));
+  expect(sizes).toHaveLength(5);
+  for (const size of sizes) expect(size).toBe("16px");
+});
+
 test("admin redirects anonymous visitors to an English login", async ({ page }) => {
   await page.goto("/admin");
   await expect(page).toHaveURL(/\/admin\/login/);
@@ -327,7 +467,10 @@ test("a synchronous double submit sends one request", async ({ page }) => {
     form?.requestSubmit();
   });
   await expect(page.getByText(/Message received/)).toBeVisible();
+  await expect(page.locator(".contact-success")).toBeFocused();
   expect(requests).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".atlas-nav").getByRole("button", { name: "Contact" })).toBeFocused();
 });
 
 test.describe("mobile dossier and contact", () => {
@@ -453,6 +596,10 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
         expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
       }
     }
+    await page.goto("/vi/work/nian-home");
+    const localeSize = await page.locator(".case-nav .locale-link").boundingBox();
+    expect(localeSize?.width ?? 0, `locale width at ${width}px`).toBeGreaterThanOrEqual(44);
+    expect(localeSize?.height ?? 0, `locale height at ${width}px`).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -492,6 +639,18 @@ test("core public states have no automated WCAG A/AA violations", async ({ page 
 
   await page.locator(".atlas-nav").getByRole("button", { name: "Giới thiệu" }).click();
   await expect(page.locator(".about-sheet")).toBeVisible();
+  const stats = await page.locator(".about-stats > div").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      tags: Array.from(node.children).map((child) => child.tagName),
+      termTop: node.querySelector("dt")?.getBoundingClientRect().top,
+      valueTop: node.querySelector("dd")?.getBoundingClientRect().top,
+    })),
+  );
+  expect(stats.length).toBeGreaterThan(0);
+  for (const stat of stats) {
+    expect(stat.tags).toEqual(["DT", "DD"]);
+    expect(stat.valueTop).toBeLessThan(stat.termTop ?? 0);
+  }
   expect(await runAxe(page), "about").toEqual([]);
 });
 

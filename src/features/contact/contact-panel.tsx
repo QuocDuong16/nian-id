@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
 import { useDialog } from "@/features/portfolio/use-dialog";
 import type { Locale } from "@/lib/locales";
@@ -47,8 +47,13 @@ export function ContactPanel({
       : "",
   );
   const panelRef = useDialog(true, onClose);
+  const successRef = useRef<HTMLDivElement>(null);
   const inFlightRef = useRef(false);
   const submissionRef = useRef<{ key: string; fingerprint: string } | null>(null);
+
+  useEffect(() => {
+    if (status === "sent") successRef.current?.focus();
+  }, [status]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -153,7 +158,7 @@ export function ContactPanel({
           </button>
         </div>
         {status === "sent" ? (
-          <div className="contact-success" role="status">
+          <div className="contact-success" role="status" tabIndex={-1} ref={successRef}>
             <p>{copy.sent}</p>
             <button className="btn-primary" onClick={onClose}>
               {copy.close}

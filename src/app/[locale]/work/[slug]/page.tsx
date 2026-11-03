@@ -90,7 +90,11 @@ export default async function CaseStudyPage({ params }: PageProps) {
         <Link href={`/${locale}`}>
           <Icon name="arrow" /> {copy.back}
         </Link>
-        <LocaleSwitchLink locale={locale} href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`} />
+        <LocaleSwitchLink
+          className="locale-link"
+          locale={locale}
+          href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`}
+        />
       </nav>
 
       <main id="main-content" tabIndex={-1}>

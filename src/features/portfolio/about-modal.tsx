@@ -75,8 +75,8 @@ export function AboutModal({
             <dl className="about-stats" aria-label={about.heading}>
               {about.stats.map((stat) => (
                 <div key={stat.label}>
-                  <dd>{stat.value}</dd>
                   <dt>{stat.label}</dt>
+                  <dd>{stat.value}</dd>
                 </div>
               ))}
             </dl>

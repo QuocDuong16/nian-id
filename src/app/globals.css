@@ -6,7 +6,7 @@
   --muted: #b4b4b4;
   --faint: #949494;
   --line: #232323;
-  --control: #4a4a4a;
+  --control: #767676;
   --positive: #3fc07a;
   --positive-bg: #172a1d;
   --negative: #e5566f;
@@ -1371,12 +1371,18 @@ img {
   border-top: 1px solid var(--line);
 }
 
+.about-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
 .about-stats dd {
   color: var(--ink);
   font-size: 32px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  order: -1;
 }
 
 .about-stats dt {
