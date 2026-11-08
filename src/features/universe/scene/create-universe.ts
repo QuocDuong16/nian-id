@@ -54,9 +54,29 @@ export type UniverseMode = "solar" | "galaxy";
 export type TimelineState =
   { mode: "live" } | { mode: "timeline"; epochMs: number; playing: boolean; speed: number };
 
+export type UniverseSafeArea = {
+  left?: number;
+  top?: number;
+  right?: number;
+  bottom?: number;
+};
+
+export type ProjectedBodyBounds = {
+  /** Body centre, canvas CSS px. */
+  cx: number;
+  cy: number;
+  /** Projected visual radius (half of the visual bounds), canvas CSS px. */
+  radiusPx: number;
+  /** Visual radius in world units (rings and corona included). */
+  radiusWorld: number;
+};
+
 export type UniverseController = {
   focusBody: (bodyKey: BodyKey) => void;
   resetCamera: () => void;
+  setSafeArea: (area: UniverseSafeArea) => void;
+  setHotBody: (bodyKey: BodyKey | null) => void;
+  getProjectedBodyBounds: (bodyKey: BodyKey) => ProjectedBodyBounds | null;
   setMode: (mode: UniverseMode) => void;
   setOrbits: (visible: boolean) => void;
   setLabels: (visible: boolean) => void;
@@ -88,8 +108,15 @@ type UniverseOptions = {
   locale: "vi" | "en";
   samples: PublicEphemerisSample[];
   priorityBodies?: BodyKey[];
+  /** Project titles shown as sky labels instead of body names. */
+  labelText?: Partial<Record<BodyKey, string>>;
+  /** Reference epoch shared with the server-rendered static plate. */
+  initialEpochMs?: number;
   onSelectBody: (bodyKey: BodyKey) => void;
   onReady: () => void;
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
+  onFlightSettled?: (durationMs: number) => void;
   onTimelineTick?: (epochMs: number) => void;
 };
 
@@ -318,7 +345,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   const priorityBodies = new Set(options.priorityBodies ?? []);
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
-  const ambientEpochMs = Date.now();
+  const ambientEpochMs = options.initialEpochMs ?? Date.now();
   const onMotionPreference = (event: MediaQueryListEvent) => {
     reduceMotion = event.matches;
     options.canvas.dataset.reducedMotion = String(reduceMotion);
@@ -334,6 +361,16 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   engine.setHardwareScalingLevel(
     Math.max(1, Math.min(quality === "low" ? 2 : 1.6, window.devicePixelRatio / 1.15)),
   );
+
+  // Babylon owns WebGL context loss/restore (it re-creates the GL context and
+  // scene resources); the atlas only surfaces the state so the static plate
+  // can take over and hand back when the context returns.
+  const contextLostObserver = engine.onContextLostObservable.add(() => {
+    options.onContextLost?.();
+  });
+  const contextRestoredObserver = engine.onContextRestoredObservable.add(() => {
+    options.onContextRestored?.();
+  });
 
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0, 0, 0, 1);
@@ -360,6 +397,19 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   camera.panningSensibility = 70;
   camera.minZ = 0.05;
   camera.maxZ = 5000;
+
+  // Compose the system right/down so the hero copy owns the upper-left field.
+  const systemScreenOffset = () => {
+    const width = options.canvas.clientWidth || 1;
+    const height = options.canvas.clientHeight || 1;
+    const worldPerPixel = (2 * camera.radius * Math.tan(camera.fov / 2)) / height;
+    return {
+      x: Math.min(130, width * 0.07) * worldPerPixel,
+      y: -Math.min(72, height * 0.068) * worldPerPixel,
+    };
+  };
+  const initialOffset = systemScreenOffset();
+  camera.targetScreenOffset.set(initialOffset.x, initialOffset.y);
 
   const sunLight = new PointLight("sun-light", Vector3.Zero(), scene);
   sunLight.intensity = 2.2;
@@ -392,6 +442,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   galaxyRoot.setEnabled(false);
 
   const meshes = new Map<BodyKey, Mesh>();
+  const tiltNodes = new Map<BodyKey, TransformNode>();
   const orbitAnchors = new Map<BodyKey, TransformNode>();
   const spinNodes = new Map<BodyKey, TransformNode>();
   const bodyMaterials = new Map<BodyKey, PBRMaterial>();
@@ -405,14 +456,13 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   let asteroidMesh: Nullable<Mesh> = null;
   let mode: UniverseMode = "solar";
   let labelsVisible = true;
-  let targetCameraRadius: number | null = null;
-  let targetCameraTarget: Vector3 | null = null;
-  let targetAlpha: number | null = null;
-  let targetBeta: number | null = null;
-  let rotationClock = createRotationClock(Date.now());
+  let rotationClock = createRotationClock(ambientEpochMs);
   let timelineState: TimelineState = { mode: "live" };
-  let simEpochMs = Date.now();
+  let simEpochMs = ambientEpochMs;
   let lastTimelineEmit = 0;
+  let hotBodyKey: BodyKey | null = null;
+  let selectedBodyKey: BodyKey | null = null;
+  let safeArea: Required<UniverseSafeArea> = { left: 0, top: 0, right: 0, bottom: 0 };
   // Ephemeris interpolation is only trustworthy inside the synced window;
   // outside it the Keplerian fallback keeps the time machine moving.
   const sampleWindow = options.samples.length
@@ -435,6 +485,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     const tiltNode = new TransformNode(`${body.key}-tilt`, scene);
     tiltNode.parent = orbitAnchor;
     tiltNode.rotation.z = (body.tiltDegrees * Math.PI) / 180;
+    tiltNodes.set(body.key, tiltNode);
 
     const spinNode = new TransformNode(`${body.key}-spin`, scene);
     spinNode.parent = tiltNode;
@@ -460,7 +511,9 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
 
     const label = document.createElement("div");
     label.className = "scene-label";
-    label.textContent = options.locale === "vi" ? body.nameVi : body.nameEn;
+    label.dataset.bodyKey = body.key;
+    label.textContent =
+      options.labelText?.[body.key] ?? (options.locale === "vi" ? body.nameVi : body.nameEn);
     options.labelsRoot.appendChild(label);
     labelElements.set(body.key, label);
 
@@ -847,6 +900,11 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         element.style.opacity = "0";
         continue;
       }
+      // The new atlas keeps the sky quiet: only project bodies carry labels.
+      if (priorityBodies.size > 0 && !priorityBodies.has(bodyKey)) {
+        element.style.opacity = "0";
+        continue;
+      }
       const projected = Vector3.Project(
         mesh.getAbsolutePosition(),
         Matrix.Identity(),
@@ -869,8 +927,13 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         labelSizes.set(bodyKey, labelSize);
       }
       const { width, height } = labelSize;
+      const distanceToWorld = Vector3.Distance(camera.position, mesh.getAbsolutePosition());
+      const projectedRadiusPx =
+        (bodyBoundsRadius(bodyKey) / distanceToWorld / Math.tan(camera.fov / 2)) *
+        (options.canvas.clientHeight / 2);
       const left = projected.x * cssScaleX - width / 2;
-      const top = projected.y * cssScaleY - height - (bodyKey === "sun" ? 22 : 10);
+      const top =
+        projected.y * cssScaleY - height - Math.max(10, projectedRadiusPx * cssScaleY + 8);
       const collides = placed.some(
         (rect) =>
           left < rect.right + 4 &&
@@ -886,29 +949,182 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       element.style.left = `${left}px`;
       element.style.top = `${top}px`;
       element.style.opacity = inView && !collides && !outOfBounds ? "1" : "0";
+      element.classList.toggle("is-hot", hotBodyKey === bodyKey);
       if (inView && !collides && !outOfBounds)
         placed.push({ left, top, right: left + width, bottom: top + height });
     }
+  }
+
+  function usableRect() {
+    const width = options.canvas.clientWidth || 1;
+    const height = options.canvas.clientHeight || 1;
+    const usableWidth = Math.max(1, width - safeArea.left - safeArea.right);
+    const usableHeight = Math.max(1, height - safeArea.top - safeArea.bottom);
+    return {
+      width: usableWidth,
+      height: usableHeight,
+      cx: safeArea.left + usableWidth / 2,
+      cy: safeArea.top + usableHeight / 2,
+    };
+  }
+
+  /**
+   * Visual radius of a body in world units: the largest half-extent of the
+   * body's whole visual hierarchy (mesh, rings, corona, atmosphere) around
+   * the body centre. Cached — the geometry never changes scale at runtime.
+   */
+  const boundsRadiusCache = new Map<BodyKey, number>();
+  function bodyBoundsRadius(bodyKey: BodyKey): number {
+    const cached = boundsRadiusCache.get(bodyKey);
+    if (cached !== undefined) return cached;
+    const mesh = meshes.get(bodyKey);
+    const tilt = tiltNodes.get(bodyKey);
+    if (!mesh || !tilt) return 1;
+    const centre = mesh.getAbsolutePosition();
+    const { min, max } = tilt.getHierarchyBoundingVectors();
+    const radius = Math.max(
+      1,
+      Math.max(
+        Math.abs(max.x - centre.x),
+        Math.abs(min.x - centre.x),
+        Math.abs(max.y - centre.y),
+        Math.abs(min.y - centre.y),
+        Math.abs(max.z - centre.z),
+        Math.abs(min.z - centre.z),
+      ),
+    );
+    boundsRadiusCache.set(bodyKey, radius);
+    return radius;
+  }
+
+  type FlightTarget = {
+    targetTo: Vector3;
+    radiusTo: number;
+    alphaTo: number;
+    betaTo: number;
+    offsetXTo: number;
+    offsetYTo: number;
+  };
+
+  type CameraFlight = FlightTarget & {
+    targetFrom: Vector3;
+    radiusFrom: number;
+    alphaFrom: number;
+    betaFrom: number;
+    offsetXFrom: number;
+    offsetYFrom: number;
+    start: number;
+    duration: number;
+  };
+
+  let flight: CameraFlight | null = null;
+  const scratchTarget = new Vector3();
+  const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  function startFlight(to: FlightTarget, duration: number) {
+    flight = {
+      ...to,
+      targetFrom: camera.target.clone(),
+      radiusFrom: camera.radius,
+      alphaFrom: camera.alpha,
+      betaFrom: camera.beta,
+      offsetXFrom: camera.targetScreenOffset.x,
+      offsetYFrom: camera.targetScreenOffset.y,
+      start: performance.now(),
+      duration: reduceMotion ? 0 : duration,
+    };
+    if (flight.duration <= 0) applyFlight(1);
+  }
+
+  function applyFlight(t: number) {
+    if (!flight) return;
+    const eased = easeInOutCubic(Scalar.Clamp(t, 0, 1));
+    Vector3.LerpToRef(flight.targetFrom, flight.targetTo, eased, scratchTarget);
+    camera.target.copyFrom(scratchTarget);
+    camera.radius = Scalar.Lerp(flight.radiusFrom, flight.radiusTo, eased);
+    camera.alpha = Scalar.Lerp(flight.alphaFrom, flight.alphaTo, eased);
+    camera.beta = Scalar.Lerp(flight.betaFrom, flight.betaTo, eased);
+    camera.targetScreenOffset.set(
+      Scalar.Lerp(flight.offsetXFrom, flight.offsetXTo, eased),
+      Scalar.Lerp(flight.offsetYFrom, flight.offsetYTo, eased),
+    );
+  }
+
+  const cancelFlight = () => {
+    flight = null;
+  };
+
+  /**
+   * Frame a body inside the usable rectangle: the projected visual bounds land
+   * on the usable centre at a diameter derived from the usable height, so a
+   * folio can never cover the subject and every body gets its own distance.
+   */
+  function frameBody(bodyKey: BodyKey, duration: number) {
+    const mesh = meshes.get(bodyKey);
+    if (!mesh) return;
+    const canvasWidth = options.canvas.clientWidth || 1;
+    const canvasHeight = options.canvas.clientHeight || 1;
+    const usable = usableRect();
+    const targetDiameterPx = Scalar.Clamp(0.3 * Math.min(usable.width, usable.height), 190, 260);
+    const boundsRadius = bodyBoundsRadius(bodyKey);
+    const theta = (targetDiameterPx / canvasHeight) * camera.fov;
+    const distance = Scalar.Clamp(
+      boundsRadius / Math.tan(theta / 2),
+      Math.max((camera.lowerRadiusLimit ?? 3) + 0.5, boundsRadius * 1.8),
+      camera.upperRadiusLimit ?? 650,
+    );
+    const worldPerPixel = (2 * distance * Math.tan(camera.fov / 2)) / canvasHeight;
+    startFlight(
+      {
+        targetTo: mesh.getAbsolutePosition().clone(),
+        radiusTo: distance,
+        alphaTo: camera.alpha,
+        betaTo: Scalar.Clamp(camera.beta, 0.45, 1.35),
+        offsetXTo: (usable.cx - canvasWidth / 2) * worldPerPixel,
+        offsetYTo: -(usable.cy - canvasHeight / 2) * worldPerPixel,
+      },
+      duration,
+    );
   }
 
   function focusBody(bodyKey: BodyKey) {
     if (mode === "galaxy" && bodyKey !== "solar-system-marker") setMode("solar");
     const mesh = meshes.get(bodyKey);
     if (!mesh) return;
-    targetCameraTarget = mesh.getAbsolutePosition().clone();
-    targetCameraRadius =
-      bodyKey === "sun" ? 70 : bodyKey === "moon" ? 12 : Math.max(10, mesh.scaling.x * 4.5);
-    targetAlpha = camera.alpha;
-    targetBeta = Scalar.Clamp(camera.beta, 0.45, 1.35);
+    selectedBodyKey = bodyKey;
     setSelectedShadowBody(bodyKey);
+    frameBody(bodyKey, 620);
   }
 
   function resetCamera() {
-    targetCameraTarget = Vector3.Zero();
-    targetCameraRadius = mode === "solar" ? systemRadius() : 310;
-    targetAlpha = mode === "solar" ? -Math.PI / 2.5 : -Math.PI / 2.35;
-    targetBeta = mode === "solar" ? Math.PI / 3.1 : 0.62;
+    selectedBodyKey = null;
     setSelectedShadowBody(null);
+    if (mode === "galaxy") {
+      startFlight(
+        {
+          targetTo: Vector3.Zero(),
+          radiusTo: 310,
+          alphaTo: -Math.PI / 2.35,
+          betaTo: 0.62,
+          offsetXTo: 0,
+          offsetYTo: 0,
+        },
+        700,
+      );
+      return;
+    }
+    const composed = systemScreenOffset();
+    startFlight(
+      {
+        targetTo: Vector3.Zero(),
+        radiusTo: systemRadius(),
+        alphaTo: -Math.PI / 2.5,
+        betaTo: Math.PI / 3.1,
+        offsetXTo: composed.x,
+        offsetYTo: composed.y,
+      },
+      700,
+    );
   }
 
   function setMode(nextMode: UniverseMode) {
@@ -976,18 +1192,26 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     }
     galaxyRoot.rotation.y =
       (((visualElapsedSeconds * 0.004) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const cameraEase = 1 - Math.pow(0.001, deltaSeconds);
-    if (targetCameraTarget)
-      camera.target = Vector3.Lerp(camera.target, targetCameraTarget, cameraEase);
-    if (targetCameraRadius !== null)
-      camera.radius = Scalar.Lerp(camera.radius, targetCameraRadius, cameraEase);
-    if (targetAlpha !== null)
-      camera.alpha = Scalar.Lerp(camera.alpha, targetAlpha, cameraEase * 0.7);
-    if (targetBeta !== null) camera.beta = Scalar.Lerp(camera.beta, targetBeta, cameraEase * 0.7);
+    if (flight) {
+      const progress = flight.duration <= 0 ? 1 : (nowFrame - flight.start) / flight.duration;
+      if (progress >= 1) {
+        applyFlight(1);
+        options.onFlightSettled?.(flight.duration);
+        flight = null;
+      } else {
+        applyFlight(progress);
+      }
+    }
     updateLabels();
     scene.render();
   };
   engine.runRenderLoop(render);
+
+  // Any pointer or wheel input on the canvas takes the camera back from the
+  // flight system immediately; a following pick simply starts a new flight.
+  const onCanvasInterrupt = () => cancelFlight();
+  options.canvas.addEventListener("pointerdown", onCanvasInterrupt);
+  options.canvas.addEventListener("wheel", onCanvasInterrupt, { passive: true });
 
   const resize = () => engine.resize();
   const visibility = () => {
@@ -1004,6 +1228,48 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   return {
     focusBody,
     resetCamera,
+    setSafeArea(next) {
+      safeArea = { ...safeArea, ...next };
+      if (selectedBodyKey) frameBody(selectedBodyKey, 180);
+    },
+    setHotBody(bodyKey) {
+      if (hotBodyKey === bodyKey) return;
+      const previous = hotBodyKey ? labelElements.get(hotBodyKey) : null;
+      previous?.classList.remove("is-hot");
+      hotBodyKey = bodyKey;
+      const next = bodyKey ? labelElements.get(bodyKey) : null;
+      next?.classList.add("is-hot");
+    },
+    getProjectedBodyBounds(bodyKey) {
+      const mesh = meshes.get(bodyKey);
+      if (!mesh) return null;
+      const renderWidth = engine.getRenderWidth();
+      const renderHeight = engine.getRenderHeight();
+      const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
+      const cssScaleX = options.canvas.clientWidth / Math.max(1, renderWidth);
+      const cssScaleY = options.canvas.clientHeight / Math.max(1, renderHeight);
+      const centre = Vector3.Project(
+        mesh.getAbsolutePosition(),
+        Matrix.Identity(),
+        scene.getTransformMatrix(),
+        viewport,
+      );
+      const boundsRadius = bodyBoundsRadius(bodyKey);
+      const edge = Vector3.Project(
+        mesh
+          .getAbsolutePosition()
+          .add(camera.getDirection(new Vector3(1, 0, 0)).scale(boundsRadius)),
+        Matrix.Identity(),
+        scene.getTransformMatrix(),
+        viewport,
+      );
+      return {
+        cx: centre.x * cssScaleX,
+        cy: centre.y * cssScaleY,
+        radiusPx: Math.hypot((edge.x - centre.x) * cssScaleX, (edge.y - centre.y) * cssScaleY),
+        radiusWorld: boundsRadius,
+      };
+    },
     setMode,
     setOrbits(visible) {
       for (const line of orbitLines) line.setEnabled(visible);
@@ -1026,6 +1292,10 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       window.removeEventListener("resize", resize);
       document.removeEventListener("visibilitychange", visibility);
       motionQuery.removeEventListener("change", onMotionPreference);
+      options.canvas.removeEventListener("pointerdown", onCanvasInterrupt);
+      options.canvas.removeEventListener("wheel", onCanvasInterrupt);
+      engine.onContextLostObservable.remove(contextLostObserver);
+      engine.onContextRestoredObservable.remove(contextRestoredObserver);
       engine.stopRenderLoop(render);
       options.labelsRoot.replaceChildren();
       scene.dispose();

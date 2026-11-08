@@ -18,3 +18,4 @@ next-env.d.ts
 .impeccable/hook.cache.json
 .codex/hooks.json
 .gemini/settings.json
+.next.*

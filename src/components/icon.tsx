@@ -16,7 +16,8 @@ type IconName =
   | "label"
   | "asteroids"
   | "clock"
-  | "rewind";
+  | "rewind"
+  | "sliders";
 
 const paths: Record<IconName, React.ReactNode> = {
   arrow: <path d="M7 17 17 7M8 7h9v9" />,
@@ -81,6 +82,14 @@ const paths: Record<IconName, React.ReactNode> = {
     </>
   ),
   rewind: <path d="M4 5v14M20 6l-9 6 9 6Z" />,
+  sliders: (
+    <>
+      <path d="M4 7h9M17.5 7H20M4 12h4M12 12h8M4 17h11M19 17h1" />
+      <circle cx="15" cy="7" r="1.8" />
+      <circle cx="10" cy="12" r="1.8" />
+      <circle cx="17" cy="17" r="1.8" />
+    </>
+  ),
 };
 
 export function Icon({ name }: { name: IconName }) {

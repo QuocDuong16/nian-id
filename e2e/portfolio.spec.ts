@@ -64,8 +64,8 @@ test("renders the database-backed atlas and project ledger", async ({ page }) =>
   await page.goto("/vi");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await waitForScene(page);
-  await expect(page.locator(".ledger-row")).toHaveCount(5);
-  await expect(page.locator(".ledger-row").first()).toContainText("Nian Home");
+  await expect(page.locator(".sky-item")).toHaveCount(5);
+  await expect(page.locator(".sky-item").first()).toContainText("Nian Home");
   await expect(page.getByRole("link", { name: "EN" })).toBeVisible();
   await expect(page.locator(".console")).toHaveAttribute("aria-label", "Điều khiển cảnh và nhạc");
 });
@@ -73,11 +73,11 @@ test("renders the database-backed atlas and project ledger", async ({ page }) =>
 test("selects the first and second project rows, then closes with Escape", async ({ page }) => {
   await page.goto("/vi");
   await waitForScene(page);
-  const rows = page.locator(".ledger-row");
+  const rows = page.locator(".sky-item");
   const dossier = page.locator(".project-dossier");
   for (const index of [0, 1]) {
     const row = rows.nth(index);
-    const title = (await row.locator("strong").textContent())?.trim();
+    const title = (await row.locator(".sky-item-name").textContent())?.trim();
     await row.click();
     await expect(dossier).toBeVisible();
     await expect(dossier.locator("h2")).toHaveText(title ?? "");
@@ -94,14 +94,14 @@ test("selects the first and second project rows, then closes with Escape", async
 
 test("keeps document language and skip link in sync across locale changes", async ({ page }) => {
   await page.goto("/vi");
-  await page.getByRole("link", { name: "EN" }).click();
+  await page.getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Ideas");
-  await expect(page.locator(".ledger-head h2")).toHaveText("Selected work");
+  await expect(page.getByRole("heading", { name: /Selected work/ })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator(".skip-link")).toHaveText("Skip to content");
 
-  await page.getByRole("link", { name: "VI" }).click();
+  await page.getByRole("link", { name: "VI", exact: true }).click();
   await expect(page).toHaveURL(/\/vi$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await expect(page.locator(".skip-link")).toHaveText("Bỏ qua đến nội dung");
@@ -202,7 +202,7 @@ test("the project content remains usable without WebGL", async ({ page }) => {
   });
   await page.goto("/vi");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator(".ledger-row")).toHaveCount(5);
+  await expect(page.locator(".sky-item")).toHaveCount(5);
   await expect(page.locator(".scene-note.is-error")).toBeVisible({ timeout: 30_000 });
 });
 
@@ -440,6 +440,7 @@ test("reports a blocked audio context without a page error", async ({ page }) =>
     Object.defineProperty(window, "webkitAudioContext", { value: Blocked, configurable: true });
   });
   await page.goto("/vi");
+  await page.locator(".scene-controls .control[aria-controls='sound-popover']").click();
   await page.locator(".transport-btn.is-primary").click();
   await expect(page.locator(".toast.is-visible")).toContainText("chặn âm thanh");
   await expect(page.locator(".transport-btn.is-primary")).toHaveAttribute("aria-pressed", "false");
@@ -484,7 +485,7 @@ test.describe("mobile dossier and contact", () => {
     });
     await page.goto("/vi");
     await waitForScene(page);
-    const row = page.locator(".ledger-row").first();
+    const row = page.locator(".sky-item").first();
     const dossier = page.locator(".project-dossier");
     await row.click();
     await expect(dossier).toBeVisible();
@@ -524,7 +525,7 @@ test.describe("mobile dossier and contact", () => {
   test("ignores scene shortcuts while the dossier modal is open", async ({ page }) => {
     await page.goto("/vi");
     await waitForScene(page);
-    await page.locator(".ledger-row").first().click();
+    await page.locator(".sky-item").first().click();
     const dossier = page.locator(".project-dossier");
     await expect(dossier).toBeVisible();
     await page.keyboard.press("g");
@@ -532,10 +533,7 @@ test.describe("mobile dossier and contact", () => {
     await page.keyboard.press("h");
     await expect(dossier).toBeVisible();
     await expect(page.locator(".timeline-panel")).toHaveCount(0);
-    await expect(page.locator(".view-switch button").first()).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(page.locator(".atlas")).toHaveAttribute("data-view-mode", "solar");
     await page.keyboard.press("Escape");
     await expect(dossier).toHaveCount(0);
   });
@@ -568,21 +566,33 @@ test.describe("reduced motion", () => {
 });
 
 test("keeps interactive controls at or above 44px at 390 and 1440", async ({ page }) => {
-  const selectors = [
-    ".hero-actions .btn-primary",
-    ".ledger-row",
-    ".dossier-close",
-    ".view-switch button",
-    ".console-meta .btn-text",
-    ".transport-btn",
-    ".social-link",
-    ".locale-link",
-  ];
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/vi");
-    await page.locator(".ledger-row").first().click();
+    await page.locator(".sky-item").first().click();
     await expect(page.locator(".project-dossier")).toBeVisible();
+    const folioSelectors = [".dossier-close", ".dossier-nav .icon-btn"];
+    for (const selector of folioSelectors) {
+      const sizes = await page.locator(selector).evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { width: rect.width, height: rect.height };
+        }),
+      );
+      expect(sizes.length, `${selector} at ${width}px`).toBeGreaterThan(0);
+      for (const size of sizes) {
+        expect(size.width, `${selector} width at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
+      }
+    }
+    await page.keyboard.press("Escape");
+    await page.locator(".scene-controls .control[aria-controls='sound-popover']").click();
+    const selectors = [
+      ".hero-actions .btn-primary",
+      ".sky-item",
+      ".scene-controls .control",
+      ".sound-popover .transport-btn",
+    ];
     for (const selector of selectors) {
       const sizes = await page.locator(selector).evaluateAll((nodes) =>
         nodes.map((node) => {
@@ -596,6 +606,15 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
         expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
       }
     }
+    // Social links live in the about sheet.
+    await page.keyboard.press("Escape");
+    await page.locator(".atlas-nav").getByRole("button", { name: "Giới thiệu" }).click();
+    await expect(page.locator(".about-sheet")).toBeVisible();
+    const socialSize = await page.locator(".about-social .social-link").first().boundingBox();
+    expect(socialSize?.width ?? 0, `social width at ${width}px`).toBeGreaterThanOrEqual(44);
+    expect(socialSize?.height ?? 0, `social height at ${width}px`).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Escape");
+
     await page.goto("/vi/work/nian-home");
     const localeSize = await page.locator(".case-nav .locale-link").boundingBox();
     expect(localeSize?.width ?? 0, `locale width at ${width}px`).toBeGreaterThanOrEqual(44);
@@ -627,7 +646,7 @@ test("core public states have no automated WCAG A/AA violations", async ({ page 
   await waitForScene(page);
   expect(await runAxe(page), "home").toEqual([]);
 
-  await page.locator(".ledger-row").first().click();
+  await page.locator(".sky-item").first().click();
   await expect(page.locator(".project-dossier")).toBeVisible();
   expect(await runAxe(page), "dossier").toEqual([]);
   await page.keyboard.press("Escape");

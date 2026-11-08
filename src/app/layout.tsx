@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro, Lora } from "next/font/google";
+import { Be_Vietnam_Pro, Newsreader } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
@@ -14,11 +14,12 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-sans",
 });
 
-const lora = Lora({
+const newsreader = Newsreader({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   display: "swap",
   variable: "--font-display",
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html
-      className={`${beVietnamPro.variable} ${lora.variable}`}
+      className={`${beVietnamPro.variable} ${newsreader.variable}`}
       lang={isAdmin ? "en" : locale}
       data-scroll-behavior="smooth"
     >

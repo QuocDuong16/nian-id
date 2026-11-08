@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { BodyKey } from "@/db/schema";
 import type { PublicEphemerisSample } from "@/features/portfolio/types";
 import type { UniverseController } from "@/features/universe/scene/create-universe";
@@ -9,10 +9,17 @@ type BabylonCanvasProps = {
   locale: "vi" | "en";
   samples: PublicEphemerisSample[];
   priorityBodies?: BodyKey[];
+  labelText?: Partial<Record<BodyKey, string>>;
+  initialEpochMs?: number;
+  /** Server-rendered orbital plate shown while loading and whenever WebGL cannot. */
+  staticSky?: ReactNode;
   onController: (controller: UniverseController | null) => void;
   onSelectBody: (bodyKey: BodyKey) => void;
   onReady: () => void;
   onError: () => void;
+  onContextLost?: () => void;
+  onContextRestored?: () => void;
+  onFlightSettled?: (durationMs: number) => void;
   onTimelineTick?: (epochMs: number) => void;
 };
 
@@ -20,19 +27,29 @@ export default function BabylonCanvas({
   locale,
   samples,
   priorityBodies,
+  labelText,
+  initialEpochMs,
+  staticSky,
   onController,
   onSelectBody,
   onReady,
   onError,
+  onContextLost,
+  onContextRestored,
+  onFlightSettled,
   onTimelineTick,
 }: BabylonCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const labelsRef = useRef<HTMLDivElement>(null);
   const timelineTickRef = useRef(onTimelineTick);
+  const contextLostRef = useRef(onContextLost);
+  const contextRestoredRef = useRef(onContextRestored);
 
   useEffect(() => {
     timelineTickRef.current = onTimelineTick;
-  }, [onTimelineTick]);
+    contextLostRef.current = onContextLost;
+    contextRestoredRef.current = onContextRestored;
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -69,12 +86,17 @@ export default function BabylonCanvas({
           locale,
           samples,
           ...(priorityBodies ? { priorityBodies } : {}),
+          ...(labelText ? { labelText } : {}),
+          ...(initialEpochMs ? { initialEpochMs } : {}),
           onSelectBody,
           onReady: () => {
             if (cancelled || timedOut) return;
             window.clearTimeout(watchdog);
             onReady();
           },
+          onContextLost: () => contextLostRef.current?.(),
+          onContextRestored: () => contextRestoredRef.current?.(),
+          onFlightSettled: (durationMs) => onFlightSettled?.(durationMs),
           onTimelineTick: (epochMs) => timelineTickRef.current?.(epochMs),
         });
         if (cancelled || timedOut) controller.dispose();
@@ -91,20 +113,34 @@ export default function BabylonCanvas({
       controller?.dispose();
       onController(null);
     };
-  }, [locale, onController, onError, onReady, onSelectBody, samples, priorityBodies]);
+    // The scene owns its own lifecycle; every input above is stable per page load.
+  }, [
+    locale,
+    onController,
+    onError,
+    onReady,
+    onSelectBody,
+    samples,
+    priorityBodies,
+    labelText,
+    initialEpochMs,
+    onFlightSettled,
+  ]);
 
   return (
-    <div
-      className="scene-stage"
-      role="img"
-      aria-label={locale === "vi" ? "Mô phỏng Hệ Mặt Trời tương tác" : "Interactive Solar System"}
-    >
-      <canvas ref={canvasRef} className="render-canvas" />
+    <div className="scene-stage">
+      {staticSky}
+      <canvas
+        ref={canvasRef}
+        className="render-canvas"
+        role="img"
+        aria-label={locale === "vi" ? "Mô phỏng Hệ Mặt Trời tương tác" : "Interactive Solar System"}
+      />
       <div ref={labelsRef} className="scene-labels" aria-hidden="true" />
       <noscript>
         {locale === "vi"
-          ? "Trải nghiệm 3D cần JavaScript; danh sách dự án vẫn có thể đọc bên ngoài canvas."
-          : "The 3D experience needs JavaScript; the project list remains available outside the canvas."}
+          ? "Trải nghiệm 3D cần JavaScript; các liên kết dự án trên bản đồ tĩnh vẫn hoạt động."
+          : "The 3D experience needs JavaScript; the project links on the static map still work."}
       </noscript>
     </div>
   );

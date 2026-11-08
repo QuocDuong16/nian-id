@@ -2,10 +2,19 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Icon } from "@/components/icon";
 import type { BodyKey } from "@/db/schema";
-import type { PortfolioExperiencePayload } from "@/features/portfolio/types";
+import type { PortfolioExperiencePayload, PublicProject } from "@/features/portfolio/types";
 import { AudioController } from "@/features/universe/audio/audio-controller";
 import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
 import { useDialog } from "@/features/portfolio/use-dialog";
@@ -28,7 +37,11 @@ const ContactPanel = dynamic(
 type PortfolioExperienceProps = {
   payload: PortfolioExperiencePayload;
   contactToken: string;
+  renderedAt: number;
+  staticSky?: ReactNode;
 };
+
+type MappedProject = PublicProject & { bodyKey: BodyKey };
 
 function formatTime(seconds: number) {
   const value = Math.max(0, Math.floor(seconds));
@@ -55,15 +68,32 @@ function useNarrowViewport() {
   return narrow;
 }
 
-export function PortfolioExperience({ payload, contactToken }: PortfolioExperienceProps) {
+function readProjectHash() {
+  if (typeof window === "undefined") return null;
+  return new URLSearchParams(window.location.hash.replace(/^#/, "")).get("project");
+}
+
+export function PortfolioExperience({
+  payload,
+  contactToken,
+  renderedAt,
+  staticSky,
+}: PortfolioExperienceProps) {
   const { locale } = payload;
   const controllerRef = useRef<UniverseController | null>(null);
   const audioRef = useRef<AudioController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const rotationModeRef = useRef<RotationMode>("realtime");
   const narrow = useNarrowViewport();
+
   const [sceneState, setSceneState] = useState<"loading" | "ready" | "error">("loading");
+  const [sceneNotice, setSceneNotice] = useState<"webgl" | "context" | null>(null);
+  const [sceneAttempt, setSceneAttempt] = useState(0);
   const [selectedBody, setSelectedBody] = useState<BodyKey | null>(null);
+  const [exploreMode, setExploreMode] = useState(false);
+  const [popover, setPopover] = useState<"sound" | "settings" | null>(null);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
+  const [hoverSlug, setHoverSlug] = useState<string | null>(null);
   const [mode, setModeState] = useState<UniverseMode>("solar");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -81,6 +111,17 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
   const [timelineSpeed, setTimelineSpeed] = useState<number>(86_400);
   const [timelineEpoch, setTimelineEpoch] = useState(() => Date.now());
 
+  const stageRef = useRef<HTMLDivElement>(null);
+  const consoleRef = useRef<HTMLDivElement>(null);
+  const indexListRef = useRef<HTMLUListElement>(null);
+  const heroPrimaryRef = useRef<HTMLButtonElement>(null);
+  const folioAsideRef = useRef<HTMLElement>(null);
+  const folioTitleRef = useRef<HTMLHeadingElement>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const historyPushedRef = useRef(false);
+  const pendingSelectRef = useRef<string | null>(null);
+  const selectedBodyRef = useRef<BodyKey | null>(null);
+
   const projectByBody = useMemo(
     () =>
       new Map(
@@ -91,17 +132,26 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     [payload.projects],
   );
   const mappedProjects = useMemo(
-    () => payload.projects.filter((project) => project.bodyKey),
+    () => payload.projects.filter((project): project is MappedProject => Boolean(project.bodyKey)),
     [payload.projects],
   );
-  const priorityBodies = useMemo(
-    () =>
-      mappedProjects
-        .map((project) => project.bodyKey)
-        .filter((key): key is BodyKey => key !== null),
+  const projectBySlug = useMemo(
+    () => new Map(mappedProjects.map((project) => [project.slug, project])),
     [mappedProjects],
   );
+  const priorityBodies = useMemo(
+    () => mappedProjects.map((project) => project.bodyKey),
+    [mappedProjects],
+  );
+  const labelText = useMemo(() => {
+    const entries = mappedProjects.map((project) => [project.bodyKey, project.title] as const);
+    return Object.fromEntries(entries) as Partial<Record<BodyKey, string>>;
+  }, [mappedProjects]);
   const selectedProject = selectedBody ? projectByBody.get(selectedBody) : undefined;
+  const firstProject = mappedProjects[0];
+  const selectedBodyRefSync = useCallback((bodyKey: BodyKey | null) => {
+    selectedBodyRef.current = bodyKey;
+  }, []);
   const currentTrack = payload.tracks[trackIndex];
   const timelineMin = useMemo(() => Date.UTC(new Date().getUTCFullYear(), 0, 1), []);
   const timelineMax = useMemo(() => Date.UTC(new Date().getUTCFullYear(), 11, 31, 23, 59, 59), []);
@@ -128,8 +178,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           projectsTitle: "Dự án tiêu biểu",
           projectsCount: (count: number) => `${count} dự án`,
           emptyProjects: "Chưa có dự án nào được gắn với một hành tinh.",
-          explore: "Khám phá dự án",
-          conversation: "Bắt đầu trò chuyện",
+          explore: "Khám phá quỹ đạo",
+          exploreExit: "← Về phần giới thiệu",
+          indexHint: "Mỗi dự án là một hành tinh — chọn một dự án bên dưới.",
+          secondary: (title: string) => `Xem ${title}`,
           sceneHint: "Kéo để xoay · Chọn một hành tinh",
           projectOrbit: "Quỹ đạo dự án",
           caseStudy: "Xem case study",
@@ -145,7 +197,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           load: "Đang dựng quỹ đạo…",
           sceneError:
             "Thiết bị này chưa thể khởi tạo WebGL. Toàn bộ nội dung dự án vẫn hoạt động bình thường.",
-          sceneErrorHint: "Dùng danh sách dự án bên cạnh.",
+          sceneErrorHint: "Chọn một dự án từ danh sách bên dưới.",
+          contextLost:
+            "Bầu trời tạm dừng trong lúc WebGL khôi phục. Các dự án vẫn mở được bên dưới.",
+          retry: "Thử lại",
           reset: "Đặt lại",
           fullscreen: "Toàn màn hình",
           fullscreenError: "Trình duyệt không cho phép toàn màn hình lúc này.",
@@ -154,6 +209,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           labels: "Nhãn",
           dust: "Vành đai",
           orbitLines: "Đường quỹ đạo",
+          rotation: "Tự quay",
           rotationRealtime: "Tự quay · 1×",
           rotationPresentation: "Trình diễn · 300×",
           rotationBasis: "Tự quay theo chu kỳ thực, không phải hướng bề mặt IAU/SPICE chính xác",
@@ -179,7 +235,15 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           viewMode: "Góc nhìn",
           layers: "Lớp hiển thị",
           tools: "Công cụ cảnh",
+          sound: "Âm thanh",
+          settings: "Cài đặt cảnh",
+          rotationLabel: "Tự quay",
+          expand: "Mở rộng hồ sơ",
+          collapse: "Thu gọn hồ sơ",
+          previousProject: "Dự án trước",
+          nextProject: "Dự án tiếp",
           social: "Liên kết bên ngoài",
+          indexSocial: "Liên kết",
         }
       : {
           work: "Work",
@@ -190,8 +254,10 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           projectsTitle: "Selected work",
           projectsCount: (count: number) => `${count} projects`,
           emptyProjects: "No project is mapped to a body yet.",
-          explore: "Explore selected work",
-          conversation: "Start a conversation",
+          explore: "Explore the orbit",
+          exploreExit: "← Back to the introduction",
+          indexHint: "Every project is a planet — pick one below.",
+          secondary: (title: string) => `View ${title}`,
           sceneHint: "Drag to rotate · Pick a planet",
           projectOrbit: "Project orbit",
           caseStudy: "View case study",
@@ -207,7 +273,9 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           load: "Building the orbit…",
           sceneError:
             "This device could not start WebGL. All project content remains fully available.",
-          sceneErrorHint: "Use the project list beside the scene.",
+          sceneErrorHint: "Pick a project from the index below.",
+          contextLost: "The sky paused while WebGL restores. Projects remain available below.",
+          retry: "Try again",
           reset: "Reset view",
           fullscreen: "Fullscreen",
           fullscreenError: "The browser did not allow fullscreen just now.",
@@ -216,6 +284,7 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           labels: "Labels",
           dust: "Asteroid belt",
           orbitLines: "Orbit lines",
+          rotation: "Rotation",
           rotationRealtime: "Rotation · 1×",
           rotationPresentation: "Presentation · 300×",
           rotationBasis: "Rotation based on real period, not exact IAU/SPICE surface orientation",
@@ -241,7 +310,15 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           viewMode: "View mode",
           layers: "Visible layers",
           tools: "Scene tools",
+          sound: "Sound",
+          settings: "Scene settings",
+          rotationLabel: "Rotation",
+          expand: "Expand dossier",
+          collapse: "Collapse dossier",
+          previousProject: "Previous project",
+          nextProject: "Next project",
           social: "External links",
+          indexSocial: "Links",
         };
 
   const showToast = useCallback((message: string) => {
@@ -261,8 +338,50 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     controllerRef.current = controller;
     controller?.setRotationMode(rotationModeRef.current);
   }, []);
-  const handleReady = useCallback(() => setSceneState("ready"), []);
-  const handleError = useCallback(() => setSceneState("error"), []);
+  const handleReady = useCallback(() => {
+    setSceneState("ready");
+    setSceneNotice(null);
+    const pending = pendingSelectRef.current;
+    if (pending) {
+      pendingSelectRef.current = null;
+      const project = projectBySlug.get(pending);
+      if (project?.bodyKey) setSelectedBody(project.bodyKey);
+    }
+  }, [projectBySlug]);
+  const handleError = useCallback(() => {
+    setSceneState("error");
+    setSceneNotice("webgl");
+  }, []);
+  const handleContextLost = useCallback(() => {
+    setSceneState("error");
+    setSceneNotice("context");
+  }, []);
+  const handleContextRestored = useCallback(() => {
+    setSceneState("ready");
+    setSceneNotice(null);
+  }, []);
+  const handleFlightSettled = useCallback(
+    (durationMs: number) => {
+      stageRef.current?.setAttribute("data-flight-ms", String(Math.round(durationMs)));
+      // QA evidence: the projected screen bounds of every mapped body after the
+      // camera settles, readable from the stage for framing assertions.
+      const controller = controllerRef.current;
+      if (!controller) return;
+      const probe: Record<string, { cx: number; cy: number; r: number; rw: number }> = {};
+      for (const project of mappedProjects) {
+        const bounds = controller.getProjectedBodyBounds(project.bodyKey);
+        if (bounds)
+          probe[project.slug] = {
+            cx: Math.round(bounds.cx),
+            cy: Math.round(bounds.cy),
+            r: Math.round(bounds.radiusPx),
+            rw: Math.round(bounds.radiusWorld * 10) / 10,
+          };
+      }
+      stageRef.current?.setAttribute("data-sky-bounds", JSON.stringify(probe));
+    },
+    [mappedProjects],
+  );
   const handleTimelineTick = useCallback((epochMs: number) => setTimelineEpoch(epochMs), []);
 
   const applyTimelineState = useCallback(
@@ -275,18 +394,17 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     [],
   );
 
-  function openTimeline() {
-    const epochMs = Date.now();
+  function openTimeline(epochMs: number) {
     setTimelineOpen(true);
     setTimelinePlaying(false);
     setTimelineEpoch(epochMs);
     applyTimelineState({ open: true, playing: false, speed: timelineSpeed, epochMs });
   }
 
-  function closeTimeline() {
+  function closeTimeline(epochMs: number) {
     setTimelineOpen(false);
     setTimelinePlaying(false);
-    applyTimelineState({ open: false, playing: false, speed: timelineSpeed, epochMs: Date.now() });
+    applyTimelineState({ open: false, playing: false, speed: timelineSpeed, epochMs });
   }
 
   function toggleTimelinePlaying() {
@@ -311,22 +429,12 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     applyTimelineState({ open: true, playing: timelinePlaying, speed: timelineSpeed, epochMs });
   }
 
-  const selectBody = useCallback(
-    (bodyKey: BodyKey) => {
-      setSelectedBody(bodyKey);
-      if (!projectByBody.has(bodyKey)) showToast(copy.unmapped);
-    },
-    [copy.unmapped, projectByBody, showToast],
-  );
-
-  function focusProject(bodyKey: BodyKey) {
-    setSelectedBody(bodyKey);
-    controllerRef.current?.focusBody(bodyKey);
-  }
-
-  function resetCamera() {
-    setSelectedBody(null);
-    controllerRef.current?.resetCamera();
+  function toggleRotationMode() {
+    const next: RotationMode = rotationMode === "realtime" ? "presentation" : "realtime";
+    rotationModeRef.current = next;
+    setRotationModeState(next);
+    controllerRef.current?.setRotationMode(next);
+    showToast(next === "presentation" ? copy.rotationPresentation : copy.rotationRealtime);
   }
 
   function setMode(next: UniverseMode) {
@@ -338,14 +446,6 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     );
   }
 
-  function toggleRotationMode() {
-    const next: RotationMode = rotationMode === "realtime" ? "presentation" : "realtime";
-    rotationModeRef.current = next;
-    setRotationModeState(next);
-    controllerRef.current?.setRotationMode(next);
-    showToast(next === "presentation" ? copy.rotationPresentation : copy.rotationRealtime);
-  }
-
   function toggleFullscreen() {
     void (
       document.fullscreenElement
@@ -354,14 +454,206 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     ).catch(() => showToast(copy.fullscreenError));
   }
 
-  function exploreWork() {
-    const first = mappedProjects[0];
-    if (!first?.bodyKey) {
-      showToast(copy.emptyProjects);
+  function toggleLayer(
+    current: boolean,
+    set: (value: boolean) => void,
+    apply: (visible: boolean) => void,
+  ) {
+    const next = !current;
+    set(next);
+    apply(next);
+  }
+
+  function startExplore() {
+    setExploreMode(true);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (narrow) {
+      document
+        .getElementById("projects")
+        ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    }
+    window.setTimeout(
+      () => {
+        indexListRef.current
+          ?.querySelector<HTMLElement>(".sky-item")
+          ?.focus({ preventScroll: true });
+      },
+      narrow ? 420 : 220,
+    );
+  }
+
+  function exitExplore() {
+    setExploreMode(false);
+    heroPrimaryRef.current?.focus({ preventScroll: true });
+  }
+
+  function pushSelectionHistory(slug: string) {
+    if (historyPushedRef.current) {
+      window.history.replaceState(null, "", `#project=${slug}`);
+    } else if (!window.location.hash) {
+      window.history.pushState(null, "", `#project=${slug}`);
+      historyPushedRef.current = true;
+    } else {
+      window.history.replaceState(null, "", `#project=${slug}`);
+    }
+  }
+
+  function closeFolio(options: { fromHistory?: boolean; restoreFocus?: boolean } = {}) {
+    const restoreFocus = options.restoreFocus ?? !narrow;
+    setSelectedBody(null);
+    setSheetExpanded(false);
+    if (!options.fromHistory) {
+      if (historyPushedRef.current) {
+        historyPushedRef.current = false;
+        window.history.back();
+      } else {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      }
+    }
+    if (restoreFocus) {
+      const trigger = lastTriggerRef.current;
+      lastTriggerRef.current = null;
+      const target =
+        trigger?.isConnected && !folioAsideRef.current?.contains(trigger)
+          ? trigger
+          : (indexListRef.current?.querySelector<HTMLElement>(".sky-item") ?? null);
+      // The trigger is still inert until React commits the closed state, so
+      // the focus lands on the next frame.
+      if (target) {
+        window.requestAnimationFrame(() => {
+          if (target.isConnected) target.focus({ preventScroll: true });
+        });
+      }
+    }
+  }
+
+  function openProject(project: MappedProject, options: { trigger?: HTMLElement | null } = {}) {
+    if (options.trigger) lastTriggerRef.current = options.trigger;
+    setSelectedBody(project.bodyKey);
+    setPopover(null);
+    pushSelectionHistory(project.slug);
+  }
+
+  function stepProject(delta: number) {
+    if (!selectedProject) return;
+    const index = mappedProjects.findIndex((project) => project.id === selectedProject.id);
+    const next = mappedProjects[(index + delta + mappedProjects.length) % mappedProjects.length];
+    if (next) openProject(next);
+  }
+
+  const selectBody = useCallback(
+    (bodyKey: BodyKey) => {
+      setSelectedBody(bodyKey);
+      const project = projectByBody.get(bodyKey);
+      if (!project) {
+        showToast(copy.unmapped);
+        return;
+      }
+      setPopover(null);
+      pushSelectionHistory(project.slug);
+    },
+    [copy.unmapped, projectByBody, showToast],
+  );
+
+  useEffect(() => {
+    selectedBodyRefSync(selectedBody);
+  }, [selectedBody, selectedBodyRefSync]);
+
+  // Deep link on first paint: remember the slug and apply it once the scene is
+  // alive. An unknown slug is cleaned out of the URL.
+  useEffect(() => {
+    const slug = readProjectHash();
+    if (!slug) return;
+    if (projectBySlug.has(slug)) {
+      pendingSelectRef.current = slug;
+    } else {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [projectBySlug]);
+
+  // Back/forward and manual hash edits drive the selection.
+  useEffect(() => {
+    const onHashChange = () => {
+      const slug = readProjectHash();
+      if (slug) {
+        const project = projectBySlug.get(slug);
+        if (project?.bodyKey) {
+          if (selectedBodyRef.current !== project.bodyKey) {
+            lastTriggerRef.current = null;
+            setSelectedBody(project.bodyKey);
+          }
+          return;
+        }
+        window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        return;
+      }
+      if (selectedBodyRef.current) {
+        historyPushedRef.current = false;
+        lastTriggerRef.current = null;
+        setSelectedBody(null);
+        setSheetExpanded(false);
+      }
+    };
+    window.addEventListener("popstate", onHashChange);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      window.removeEventListener("popstate", onHashChange);
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [projectBySlug]);
+
+  // Camera: focus follows the selection, reset returns to the composed system.
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller || sceneState !== "ready") return;
+    if (selectedBody) controller.focusBody(selectedBody);
+    else controller.resetCamera();
+  }, [selectedBody, sceneState]);
+
+  // Safe area: the folio reserves the right edge on desktop; on mobile the
+  // sheet is a modal over the full stage.
+  useLayoutEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    if (narrow) {
+      controller.setSafeArea({ left: 0, top: 0, right: 0, bottom: 0 });
       return;
     }
-    focusProject(first.bodyKey);
-  }
+    const width = folioAsideRef.current?.getBoundingClientRect().width ?? 0;
+    controller.setSafeArea({ left: 0, top: 0, right: selectedProject ? width : 0, bottom: 0 });
+  }, [selectedProject, narrow, sceneState]);
+
+  // Recompute the safe area when the viewport changes under an open folio.
+  useEffect(() => {
+    if (!selectedProject) return;
+    const onResize = () => {
+      const controller = controllerRef.current;
+      if (!controller || narrow) return;
+      const width = folioAsideRef.current?.getBoundingClientRect().width ?? 0;
+      controller.setSafeArea({ right: width });
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [selectedProject, narrow]);
+
+  // Index ↔ sky: hovering or focusing a project names its body in the sky.
+  useEffect(() => {
+    const controller = controllerRef.current;
+    if (!controller) return;
+    const project = hoverSlug ? projectBySlug.get(hoverSlug) : null;
+    controller.setHotBody(project?.bodyKey ?? null);
+  }, [hoverSlug, projectBySlug, sceneState]);
+
+  // Popovers close on outside pointerdown.
+  useEffect(() => {
+    if (!popover) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const consoleElement = consoleRef.current;
+      if (consoleElement && !consoleElement.contains(event.target as Node)) setPopover(null);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
+  }, [popover]);
 
   useEffect(() => {
     audioRef.current = new AudioController();
@@ -402,26 +694,25 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       )
         return;
       const key = event.key.toLowerCase();
-      if (key === "h") resetCamera();
+      if (key === "h") closeFolio();
       else if (key === "g") setMode("galaxy");
       else if (key === "s") setMode("solar");
       else if (key === "r") toggleRotationMode();
       else if (key === "o") {
-        setShowOrbits((value) => {
-          controllerRef.current?.setOrbits(!value);
-          return !value;
-        });
+        toggleLayer(showOrbits, setShowOrbits, (visible) =>
+          controllerRef.current?.setOrbits(visible),
+        );
       } else if (key === "l") {
-        setShowLabels((value) => {
-          controllerRef.current?.setLabels(!value);
-          return !value;
-        });
+        toggleLayer(showLabels, setShowLabels, (visible) =>
+          controllerRef.current?.setLabels(visible),
+        );
       } else if (event.key === "Escape") {
-        if (timelineOpen) closeTimeline();
-        else if (selectedBody) resetCamera();
+        if (popover) setPopover(null);
+        else if (timelineOpen) closeTimeline(Date.now());
+        else if (selectedBody) closeFolio();
       } else if (key === "t") {
-        if (timelineOpen) closeTimeline();
-        else openTimeline();
+        if (timelineOpen) closeTimeline(Date.now());
+        else openTimeline(Date.now());
       }
     };
     window.addEventListener("keydown", keydown);
@@ -447,14 +738,24 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
     setMusicElapsed(0);
   }
 
-  const dossierRef = useDialog(Boolean(selectedProject) && narrow && !contactOpen, resetCamera, {
-    restoreFocus: !contactOpen,
-  });
+  const dossierRef = useDialog(
+    Boolean(selectedProject) && narrow && !contactOpen,
+    () => closeFolio({ restoreFocus: false }),
+    { restoreFocus: !contactOpen },
+  );
+
+  useEffect(() => {
+    if (!narrow && selectedProject) folioTitleRef.current?.focus({ preventScroll: true });
+  }, [selectedProject?.id, narrow, selectedProject]);
+
+  const noticeText =
+    sceneNotice === "context" ? copy.contextLost : `${copy.sceneError} ${copy.sceneErrorHint}`;
 
   return (
     <div
-      className={`atlas${selectedProject ? " has-selection" : ""}${narrow && selectedProject ? " dossier-open" : ""}`}
+      className={`atlas${selectedProject ? " has-folio" : ""}${exploreMode ? " is-exploring" : ""}`}
       data-scene-state={sceneState}
+      data-view-mode={mode}
     >
       <header className="atlas-head">
         <Link className="wordmark" href={`/${locale}`}>
@@ -468,9 +769,15 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
           className="atlas-nav"
           aria-label={locale === "vi" ? "Điều hướng chính" : "Main navigation"}
         >
-          <a href="#projects">{copy.work}</a>
-          <button onClick={() => setAboutOpen(true)}>{copy.about}</button>
-          <button onClick={() => setContactOpen(true)}>{copy.contact}</button>
+          <button type="button" onClick={startExplore}>
+            {copy.work}
+          </button>
+          <button type="button" onClick={() => setAboutOpen(true)}>
+            {copy.about}
+          </button>
+          <button type="button" onClick={() => setContactOpen(true)}>
+            {copy.contact}
+          </button>
         </nav>
         <div className="head-tools">
           <span className="availability">
@@ -485,152 +792,317 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       </header>
 
       <main id="main-content" tabIndex={-1}>
-        <section className="hero" aria-labelledby="hero-title">
-          <h1 id="hero-title">
-            {payload.profile.heroTitle} <span>{payload.profile.heroAccent}</span>
-          </h1>
-          <p className="intro">{payload.profile.heroIntro}</p>
-          <div className="hero-actions">
-            <button
-              className="btn-primary"
-              onClick={exploreWork}
-              disabled={mappedProjects.length === 0}
-            >
-              {copy.explore} <Icon name="arrow" />
+        <div className="atlas-stage" ref={stageRef}>
+          <section
+            className={`hero${exploreMode ? " is-exploring" : ""}`}
+            aria-labelledby="hero-title"
+            inert={selectedProject && !narrow ? true : undefined}
+          >
+            <h1 id="hero-title">{payload.profile.heroTitle}</h1>
+            <p className="hero-deck">{payload.profile.heroAccent}</p>
+            <p className="intro">{payload.profile.heroIntro}</p>
+            <div className="hero-actions">
+              <button
+                type="button"
+                ref={heroPrimaryRef}
+                className="btn-primary"
+                onClick={startExplore}
+                disabled={mappedProjects.length === 0}
+              >
+                {copy.explore} <Icon name="arrow" />
+              </button>
+              {firstProject ? (
+                <Link className="btn-text" href={`/${locale}/work/${firstProject.slug}`}>
+                  {copy.secondary(firstProject.title)} <Icon name="arrow" />
+                </Link>
+              ) : null}
+            </div>
+            <p className="hero-hint">{copy.sceneHint}</p>
+            <button type="button" className="explore-exit" onClick={exitExplore}>
+              {copy.exploreExit}
             </button>
-            <button className="btn-text" onClick={() => setContactOpen(true)}>
-              {copy.conversation}
-            </button>
-          </div>
-          <p className="hero-hint">{copy.sceneHint}</p>
-        </section>
+          </section>
 
-        <div className="atlas-body">
-          <div className="atlas-margin">
-            <section className="ledger" id="projects" aria-labelledby="projects-title">
-              <div className="ledger-head">
-                <h2 id="projects-title">{copy.projectsTitle}</h2>
-                <span>{copy.projectsCount(mappedProjects.length)}</span>
-              </div>
-              <div className="ledger-list">
-                {mappedProjects.length ? (
-                  mappedProjects.map((project) => {
-                    const key = project.bodyKey;
-                    if (!key) return null;
-                    const active = selectedProject?.id === project.id;
-                    return (
-                      <button
-                        key={project.id}
-                        className="ledger-row"
-                        aria-pressed={active}
-                        onClick={() => focusProject(key)}
-                      >
-                        <span className={`body-dot body-${key}`} aria-hidden="true" />
-                        <span className="ledger-copy">
-                          <strong>{project.title}</strong>
-                          <span>
-                            {project.role} · {project.year}
-                          </span>
-                        </span>
-                        <Icon name="arrow" />
-                      </button>
-                    );
-                  })
-                ) : (
-                  <p className="ledger-empty">{copy.emptyProjects}</p>
-                )}
-              </div>
-            </section>
-
-            <footer className="atlas-foot">
-              <p className="foot-availability">
-                <i className="status-dot" aria-hidden="true" /> {payload.profile.availabilityLabel}
-              </p>
-              <div className="social-row" role="group" aria-label={copy.social}>
-                {payload.socialLinks.map((social) => (
-                  <a
-                    key={social.id}
-                    className="social-link"
-                    href={social.url}
-                    target={social.url.startsWith("http") ? "_blank" : undefined}
-                    rel="noreferrer"
-                  >
-                    {social.label} <Icon name="arrow" />
-                  </a>
-                ))}
-              </div>
-              <div className="foot-meta">
-                <span>
-                  {payload.profile.location} · {payload.profile.timezone}
-                </span>
-                <a href={`mailto:${payload.profile.email}`}>{payload.profile.email}</a>
-              </div>
-            </footer>
-          </div>
-
-          <div className="plate">
-            <div className="plate-scene">
-              <BabylonCanvas
-                locale={locale}
-                samples={payload.ephemeris.samples}
-                priorityBodies={priorityBodies}
-                onController={handleController}
-                onSelectBody={selectBody}
-                onReady={handleReady}
-                onError={handleError}
-                onTimelineTick={handleTimelineTick}
+          <div className="plate-scene">
+            <BabylonCanvas
+              key={sceneAttempt}
+              locale={locale}
+              samples={payload.ephemeris.samples}
+              priorityBodies={priorityBodies}
+              labelText={labelText}
+              initialEpochMs={renderedAt}
+              staticSky={staticSky}
+              onController={handleController}
+              onSelectBody={selectBody}
+              onReady={handleReady}
+              onError={handleError}
+              onContextLost={handleContextLost}
+              onContextRestored={handleContextRestored}
+              onFlightSettled={handleFlightSettled}
+              onTimelineTick={handleTimelineTick}
+            />
+            <p className="sky-status">
+              <i
+                className={`status-dot${payload.ephemeris.status === "live" ? "" : " is-quiet"}`}
+                aria-hidden="true"
               />
-              <p className="plate-status">
-                <i
-                  className={`status-dot${payload.ephemeris.status === "live" ? "" : " is-quiet"}`}
-                  aria-hidden="true"
-                />
-                {timelineOpen
+              {sceneState === "loading"
+                ? copy.load
+                : timelineOpen
                   ? copy.timelineKepler
                   : payload.ephemeris.status === "live"
                     ? copy.live
                     : copy.approximate}
-              </p>
-              <div className="view-switch" role="group" aria-label={copy.viewMode}>
-                <button aria-pressed={mode === "solar"} onClick={() => setMode("solar")}>
-                  {copy.orbit}
-                </button>
-                <button aria-pressed={mode === "galaxy"} onClick={() => setMode("galaxy")}>
-                  {copy.galaxy}
-                </button>
-              </div>
-              {sceneState !== "ready" ? (
+            </p>
+            <div
+              className="console"
+              aria-label={copy.consoleLabel}
+              ref={consoleRef}
+              inert={selectedProject && !narrow ? true : undefined}
+            >
+              {sceneState === "ready" ? (
+                <div className="scene-controls">
+                  <button
+                    type="button"
+                    className="control"
+                    onClick={() => setPopover((value) => (value === "sound" ? null : "sound"))}
+                    aria-expanded={popover === "sound"}
+                    aria-controls="sound-popover"
+                    aria-label={copy.sound}
+                  >
+                    <Icon name="volume" />
+                  </button>
+                  <button
+                    type="button"
+                    className="control"
+                    onClick={() =>
+                      timelineOpen ? closeTimeline(Date.now()) : openTimeline(Date.now())
+                    }
+                    aria-expanded={timelineOpen}
+                    aria-controls="timeline-panel"
+                    aria-label={copy.timelineTitle}
+                  >
+                    <Icon name="clock" />
+                  </button>
+                  <button
+                    type="button"
+                    className="control"
+                    onClick={() =>
+                      setPopover((value) => (value === "settings" ? null : "settings"))
+                    }
+                    aria-expanded={popover === "settings"}
+                    aria-controls="settings-popover"
+                    aria-label={copy.settings}
+                  >
+                    <Icon name="sliders" />
+                  </button>
+                </div>
+              ) : null}
+
+              {popover === "sound" ? (
                 <div
-                  className={`scene-note${sceneState === "error" ? " is-error" : ""}`}
-                  role={sceneState === "error" ? "alert" : "status"}
+                  className="popover sound-popover"
+                  id="sound-popover"
+                  role="group"
+                  aria-label={copy.sound}
                 >
-                  {sceneState === "error" ? (
-                    <div className="scene-note-card">
-                      <p>{copy.sceneError}</p>
-                      <p className="scene-note-hint">{copy.sceneErrorHint}</p>
-                    </div>
+                  {currentTrack ? (
+                    <>
+                      <div className="transport">
+                        <button
+                          type="button"
+                          className="transport-btn"
+                          onClick={() => changeTrack(-1)}
+                          aria-label={copy.previousTrack}
+                        >
+                          <Icon name="prev" />
+                        </button>
+                        <button
+                          type="button"
+                          className="transport-btn is-primary"
+                          onClick={() => void toggleMusic()}
+                          aria-pressed={musicPlaying}
+                          aria-label={musicPlaying ? copy.pause : copy.play}
+                        >
+                          <Icon name={musicPlaying ? "pause" : "play"} />
+                        </button>
+                        <button
+                          type="button"
+                          className="transport-btn"
+                          onClick={() => changeTrack(1)}
+                          aria-label={copy.nextTrack}
+                        >
+                          <Icon name="next" />
+                        </button>
+                      </div>
+                      <div className="track-copy">
+                        <strong>{currentTrack.title}</strong>
+                        <span>{currentTrack.artist}</span>
+                        <div className="track-line">
+                          <span>{formatTime(musicElapsed)}</span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={currentTrack.durationSeconds}
+                            value={Math.min(musicElapsed, currentTrack.durationSeconds)}
+                            onChange={(event) => {
+                              const next = Number(event.target.value);
+                              setMusicElapsed(next);
+                              audioRef.current?.seek(next);
+                            }}
+                            aria-label={copy.trackProgress}
+                          />
+                          <span>{formatTime(currentTrack.durationSeconds)}</span>
+                        </div>
+                      </div>
+                      <label className="volume">
+                        <Icon name="volume" />
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          value={volume}
+                          onChange={(event) => {
+                            const next = Number(event.target.value);
+                            setVolume(next);
+                            audioRef.current?.setVolume(next / 100);
+                          }}
+                          aria-label={copy.volume}
+                        />
+                      </label>
+                    </>
                   ) : (
-                    <p>{copy.load}</p>
+                    <p className="console-empty">{copy.noTrack}</p>
                   )}
                 </div>
               ) : null}
+
+              {popover === "settings" ? (
+                <div
+                  className="popover settings-popover"
+                  id="settings-popover"
+                  role="group"
+                  aria-label={copy.settings}
+                >
+                  <div className="popover-row">
+                    <span className="popover-label">{copy.viewMode}</span>
+                    <div className="view-switch" role="group" aria-label={copy.viewMode}>
+                      <button
+                        type="button"
+                        aria-pressed={mode === "solar"}
+                        onClick={() => setMode("solar")}
+                      >
+                        {copy.orbit}
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={mode === "galaxy"}
+                        onClick={() => setMode("galaxy")}
+                      >
+                        {copy.galaxy}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="popover-row">
+                    <span className="popover-label">{copy.layers}</span>
+                    <div className="console-layers" role="group" aria-label={copy.layers}>
+                      <button
+                        type="button"
+                        className="btn-text"
+                        aria-pressed={showOrbits}
+                        onClick={() =>
+                          toggleLayer(showOrbits, setShowOrbits, (visible) =>
+                            controllerRef.current?.setOrbits(visible),
+                          )
+                        }
+                      >
+                        {copy.orbitLines}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-text"
+                        aria-pressed={showLabels}
+                        onClick={() =>
+                          toggleLayer(showLabels, setShowLabels, (visible) =>
+                            controllerRef.current?.setLabels(visible),
+                          )
+                        }
+                      >
+                        {copy.labels}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-text"
+                        aria-pressed={showAsteroids}
+                        onClick={() =>
+                          toggleLayer(showAsteroids, setShowAsteroids, (visible) =>
+                            controllerRef.current?.setAsteroids(visible),
+                          )
+                        }
+                      >
+                        {copy.dust}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="popover-row">
+                    <span className="popover-label">{copy.rotationLabel}</span>
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={toggleRotationMode}
+                      aria-pressed={rotationMode === "presentation"}
+                      aria-label={`${rotationMode === "presentation" ? copy.rotationPresentation : copy.rotationRealtime} — ${rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation}`}
+                      title={copy.rotationBasis}
+                    >
+                      <i
+                        className={`rotation-dot${rotationMode === "presentation" ? " is-fast" : ""}`}
+                        aria-hidden="true"
+                      />
+                      {rotationMode === "presentation"
+                        ? copy.rotationPresentation
+                        : copy.rotationRealtime}
+                    </button>
+                  </div>
+                  <div className="popover-row">
+                    <span className="popover-label">{copy.tools}</span>
+                    <div className="console-tools">
+                      <button type="button" className="btn-text" onClick={() => closeFolio()}>
+                        {copy.reset}
+                      </button>
+                      <button type="button" className="btn-text" onClick={toggleFullscreen}>
+                        {copy.fullscreen}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
               {timelineOpen ? (
-                <section className="timeline-panel" aria-label={copy.timelineTitle}>
+                <section
+                  className="timeline-panel"
+                  id="timeline-panel"
+                  aria-label={copy.timelineTitle}
+                >
                   <div className="timeline-head">
                     <span className="timeline-title">
                       <Icon name="clock" /> {copy.timelineTitle}
                     </span>
                     <div className="timeline-head-actions">
                       <button
+                        type="button"
                         className="icon-btn"
                         onClick={toggleTimelinePlaying}
                         aria-pressed={timelinePlaying}
                         aria-label={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
-                        title={timelinePlaying ? copy.timelinePause : copy.timelinePlay}
                       >
                         <Icon name={timelinePlaying ? "pause" : "play"} />
                       </button>
-                      <button className="icon-btn" onClick={closeTimeline} aria-label={copy.close}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        onClick={() => closeTimeline(Date.now())}
+                        aria-label={copy.close}
+                      >
                         <Icon name="close" />
                       </button>
                     </div>
@@ -666,228 +1138,185 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
                         ))}
                       </select>
                     </label>
-                    <button className="btn-text" onClick={jumpTimelineToNow}>
+                    <button type="button" className="btn-text" onClick={jumpTimelineToNow}>
                       <Icon name="rewind" /> {copy.timelineNow}
                     </button>
                     <span className="timeline-bound">{new Date(timelineMax).getUTCFullYear()}</span>
                   </div>
                 </section>
               ) : null}
-              <div className={`toast${toast ? " is-visible" : ""}`} role="status">
-                {toast || "\u00a0"}
-              </div>
             </div>
 
-            <section className="console" aria-label={copy.consoleLabel}>
-              <div className="console-track">
-                {currentTrack ? (
-                  <>
-                    <div className="transport">
-                      <button
-                        className="transport-btn"
-                        onClick={() => changeTrack(-1)}
-                        aria-label={copy.previousTrack}
-                      >
-                        <Icon name="prev" />
-                      </button>
-                      <button
-                        className="transport-btn is-primary"
-                        onClick={() => void toggleMusic()}
-                        aria-pressed={musicPlaying}
-                        aria-label={musicPlaying ? copy.pause : copy.play}
-                      >
-                        <Icon name={musicPlaying ? "pause" : "play"} />
-                      </button>
-                      <button
-                        className="transport-btn"
-                        onClick={() => changeTrack(1)}
-                        aria-label={copy.nextTrack}
-                      >
-                        <Icon name="next" />
-                      </button>
-                    </div>
-                    <div className="track-copy">
-                      <strong>{currentTrack.title}</strong>
-                      <span>{currentTrack.artist}</span>
-                      <div className="track-line">
-                        <span>{formatTime(musicElapsed)}</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={currentTrack.durationSeconds}
-                          value={Math.min(musicElapsed, currentTrack.durationSeconds)}
-                          onChange={(event) => {
-                            const next = Number(event.target.value);
-                            setMusicElapsed(next);
-                            audioRef.current?.seek(next);
-                          }}
-                          aria-label={copy.trackProgress}
-                        />
-                        <span>{formatTime(currentTrack.durationSeconds)}</span>
-                      </div>
-                    </div>
-                    <label className="volume">
-                      <Icon name="volume" />
-                      <input
-                        type="range"
-                        min={0}
-                        max={100}
-                        value={volume}
-                        onChange={(event) => {
-                          const next = Number(event.target.value);
-                          setVolume(next);
-                          audioRef.current?.setVolume(next / 100);
-                        }}
-                        aria-label={copy.volume}
-                      />
-                    </label>
-                  </>
-                ) : (
-                  <p className="console-empty">{copy.noTrack}</p>
-                )}
-              </div>
-              <div className="console-meta">
-                <button
-                  className="btn-text"
-                  onClick={() => (timelineOpen ? closeTimeline() : openTimeline())}
-                  aria-pressed={timelineOpen}
-                  title={`${copy.timelineTitle} (T)`}
-                >
-                  <Icon name="clock" /> {timelineOpen ? timelineDateLabel : copy.timelineTitle}
-                </button>
-                <button
-                  className="btn-text"
-                  onClick={toggleRotationMode}
-                  disabled={sceneState !== "ready" || timelineOpen}
-                  aria-pressed={rotationMode === "presentation"}
-                  aria-label={`${
-                    rotationMode === "presentation"
-                      ? copy.rotationPresentation
-                      : copy.rotationRealtime
-                  } — ${
-                    rotationMode === "presentation" ? copy.enableRealtime : copy.enablePresentation
-                  }`}
-                  title={copy.rotationBasis}
-                >
-                  <i
-                    className={`rotation-dot${rotationMode === "presentation" ? " is-fast" : ""}`}
-                    aria-hidden="true"
-                  />
-                  {rotationMode === "presentation"
-                    ? copy.rotationPresentation
-                    : copy.rotationRealtime}
-                </button>
-                <div className="console-layers" role="group" aria-label={copy.layers}>
-                  <button
-                    className="btn-text"
-                    onClick={() => {
-                      const next = !showOrbits;
-                      setShowOrbits(next);
-                      controllerRef.current?.setOrbits(next);
-                    }}
-                    aria-pressed={showOrbits}
-                  >
-                    {copy.orbitLines}
-                  </button>
-                  <button
-                    className="btn-text"
-                    onClick={() => {
-                      const next = !showLabels;
-                      setShowLabels(next);
-                      controllerRef.current?.setLabels(next);
-                    }}
-                    aria-pressed={showLabels}
-                  >
-                    {copy.labels}
-                  </button>
-                  <button
-                    className="btn-text"
-                    onClick={() => {
-                      const next = !showAsteroids;
-                      setShowAsteroids(next);
-                      controllerRef.current?.setAsteroids(next);
-                    }}
-                    aria-pressed={showAsteroids}
-                  >
-                    {copy.dust}
-                  </button>
-                </div>
-                <div className="console-tools" role="group" aria-label={copy.tools}>
-                  <button className="btn-text" onClick={resetCamera}>
-                    {copy.reset}
-                  </button>
-                  <button className="btn-text" onClick={toggleFullscreen}>
-                    {copy.fullscreen}
-                  </button>
+            {sceneState !== "ready" && sceneNotice ? (
+              <div
+                className={`scene-note${sceneState === "error" ? " is-error" : ""}`}
+                role={sceneState === "error" ? "alert" : "status"}
+              >
+                <div className="scene-note-card">
+                  <p>{noticeText}</p>
+                  {sceneState === "error" ? (
+                    <button
+                      type="button"
+                      className="note-retry"
+                      onClick={() => setSceneAttempt((value) => value + 1)}
+                    >
+                      {copy.retry}
+                    </button>
+                  ) : null}
                 </div>
               </div>
-            </section>
+            ) : null}
+
+            <div className={`toast${toast ? " is-visible" : ""}`} role="status">
+              {toast || "\u00a0"}
+            </div>
           </div>
 
+          <nav
+            className="sky-index"
+            id="projects"
+            aria-labelledby="projects-title"
+            inert={selectedProject && !narrow ? true : undefined}
+          >
+            <h2 className="sr-only" id="projects-title">
+              {copy.projectsTitle} · {copy.projectsCount(mappedProjects.length)}
+            </h2>
+            <p className="index-hint">{copy.indexHint}</p>
+            <ul ref={indexListRef}>
+              {mappedProjects.map((project) => {
+                const active = selectedProject?.id === project.id;
+                return (
+                  <li key={project.id}>
+                    <button
+                      type="button"
+                      className="sky-item"
+                      data-slug={project.slug}
+                      data-theme={project.bodyKey}
+                      aria-expanded={active}
+                      aria-controls={selectedProject ? "project-dossier" : undefined}
+                      aria-current={active ? "true" : undefined}
+                      onMouseEnter={() => setHoverSlug(project.slug)}
+                      onMouseLeave={() => setHoverSlug(null)}
+                      onFocus={() => setHoverSlug(project.slug)}
+                      onBlur={() => setHoverSlug(null)}
+                      onClick={(event) => openProject(project, { trigger: event.currentTarget })}
+                    >
+                      <i className={`body-dot body-${project.bodyKey}`} aria-hidden="true" />
+                      <span className="sky-item-name">{project.title}</span>
+                      <span className="sky-item-meta">
+                        {project.role} · {project.year}
+                      </span>
+                      <Icon name="arrow" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {mappedProjects.length === 0 ? (
+              <p className="ledger-empty">{copy.emptyProjects}</p>
+            ) : null}
+          </nav>
+
           {selectedProject ? (
-            <section
-              className={`project-dossier${narrow ? " is-sheet" : ""}`}
-              id="project-detail"
-              aria-live="polite"
+            <aside
+              className={`project-dossier${narrow ? " is-sheet" : ""}${sheetExpanded ? " is-expanded" : ""}`}
+              id="project-dossier"
               aria-labelledby="project-title"
+              data-theme={selectedProject.bodyKey ?? undefined}
               role={narrow && !contactOpen ? "dialog" : undefined}
               aria-modal={narrow && !contactOpen ? true : undefined}
               tabIndex={narrow ? -1 : undefined}
-              ref={narrow ? dossierRef : undefined}
+              ref={narrow ? dossierRef : folioAsideRef}
             >
-              <div className="dossier-top">
-                <span
-                  className={`body-mark body-${selectedProject.bodyKey ?? "sun"}`}
-                  aria-hidden="true"
-                />
-                <span className="dossier-category">{selectedProject.category}</span>
+              <div className="dossier-bar">
+                <div className="dossier-nav">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => stepProject(-1)}
+                    aria-label={`${copy.previousProject}: ${mappedProjects[(mappedProjects.findIndex((item) => item.id === selectedProject.id) - 1 + mappedProjects.length) % mappedProjects.length]?.title ?? ""}`}
+                  >
+                    <Icon name="prev" />
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={() => stepProject(1)}
+                    aria-label={`${copy.nextProject}: ${mappedProjects[(mappedProjects.findIndex((item) => item.id === selectedProject.id) + 1) % mappedProjects.length]?.title ?? ""}`}
+                  >
+                    <Icon name="next" />
+                  </button>
+                </div>
+                {narrow ? (
+                  <button
+                    type="button"
+                    className="icon-btn dossier-expand"
+                    onClick={() => setSheetExpanded((value) => !value)}
+                    aria-expanded={sheetExpanded}
+                    aria-label={sheetExpanded ? copy.collapse : copy.expand}
+                  >
+                    <Icon name="max" />
+                  </button>
+                ) : null}
                 <button
+                  type="button"
                   className="icon-btn dossier-close"
-                  onClick={resetCamera}
+                  onClick={() => closeFolio()}
                   aria-label={copy.close}
                 >
                   <Icon name="close" />
                 </button>
               </div>
-              <h2 id="project-title">{selectedProject.title}</h2>
-              <p className="dossier-description">{selectedProject.description}</p>
-              {selectedProject.tags.length ? (
-                <p className="dossier-tags">{selectedProject.tags.join(" · ")}</p>
-              ) : null}
-              <div className="dossier-actions">
-                <Link className="btn-primary" href={`/${locale}/work/${selectedProject.slug}`}>
-                  {copy.caseStudy} <Icon name="arrow" />
-                </Link>
-                <button className="btn-text" onClick={() => setContactOpen(true)}>
-                  {copy.ask}
-                </button>
+              <div className="dossier-scroll">
+                <p className="dossier-meta">
+                  <i className={`body-mark body-${selectedProject.bodyKey}`} aria-hidden="true" />
+                  <span>
+                    {selectedProject.category} · {selectedProject.year}
+                  </span>
+                </p>
+                <h2 id="project-title" tabIndex={-1} ref={folioTitleRef}>
+                  {selectedProject.title}
+                </h2>
+                <p className="dossier-description">{selectedProject.description}</p>
+                {selectedProject.tags.length ? (
+                  <p className="dossier-tags">{selectedProject.tags.join(" · ")}</p>
+                ) : null}
+                <blockquote className="dossier-highlight">
+                  <span className="dossier-mark" aria-hidden="true" />
+                  <span className="dossier-highlight-label">{copy.impact}</span>
+                  <p>{selectedProject.highlight}</p>
+                </blockquote>
+                <dl className="dossier-facts">
+                  <div>
+                    <dt>{copy.role}</dt>
+                    <dd>{selectedProject.role}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.year}</dt>
+                    <dd>{selectedProject.year}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.focus}</dt>
+                    <dd>{selectedProject.focus}</dd>
+                  </div>
+                  <div>
+                    <dt>{copy.status}</dt>
+                    <dd>{selectedProject.statusLabel}</dd>
+                  </div>
+                </dl>
+                <p className="dossier-orbit">
+                  {copy.projectOrbit}: {selectedProject.orbitLabel}
+                </p>
+                <div className="dossier-actions">
+                  <Link className="btn-primary" href={`/${locale}/work/${selectedProject.slug}`}>
+                    {copy.caseStudy} <Icon name="arrow" />
+                  </Link>
+                  <button type="button" className="btn-text" onClick={() => setContactOpen(true)}>
+                    {copy.ask}
+                  </button>
+                </div>
               </div>
-              <blockquote className="dossier-highlight">
-                <span>{copy.impact}</span>
-                <p>{selectedProject.highlight}</p>
-              </blockquote>
-              <dl className="dossier-facts">
-                <div>
-                  <dt>{copy.role}</dt>
-                  <dd>{selectedProject.role}</dd>
-                </div>
-                <div>
-                  <dt>{copy.year}</dt>
-                  <dd>{selectedProject.year}</dd>
-                </div>
-                <div>
-                  <dt>{copy.focus}</dt>
-                  <dd>{selectedProject.focus}</dd>
-                </div>
-                <div>
-                  <dt>{copy.status}</dt>
-                  <dd>{selectedProject.statusLabel}</dd>
-                </div>
-              </dl>
-              <p className="dossier-orbit">
-                {copy.projectOrbit}: {selectedProject.orbitLabel}
-              </p>
-            </section>
+            </aside>
           ) : null}
         </div>
       </main>
@@ -904,7 +1333,13 @@ export function PortfolioExperience({ payload, contactToken }: PortfolioExperien
       ) : null}
 
       {aboutOpen ? (
-        <AboutModal locale={locale} about={payload.about} onClose={() => setAboutOpen(false)} />
+        <AboutModal
+          locale={locale}
+          about={payload.about}
+          profile={payload.profile}
+          socialLinks={payload.socialLinks}
+          onClose={() => setAboutOpen(false)}
+        />
       ) : null}
     </div>
   );

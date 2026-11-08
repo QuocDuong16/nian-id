@@ -3,17 +3,21 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/icon";
-import type { PublicAbout } from "@/features/portfolio/types";
+import type { PublicAbout, PublicProfile, PublicSocialLink } from "@/features/portfolio/types";
 import { useDialog } from "@/features/portfolio/use-dialog";
 import type { Locale } from "@/lib/locales";
 
 export function AboutModal({
   locale,
   about,
+  profile,
+  socialLinks,
   onClose,
 }: {
   locale: Locale;
   about: PublicAbout;
+  profile: PublicProfile;
+  socialLinks: PublicSocialLink[];
   onClose: () => void;
 }) {
   const panelRef = useDialog(true, onClose);
@@ -29,6 +33,7 @@ export function AboutModal({
           orbitLines: "Đường quỹ đạo",
           rotation: "Tốc độ tự quay",
           timeline: "Máy thời gian",
+          links: "Liên kết",
         }
       : {
           close: "Close",
@@ -40,6 +45,7 @@ export function AboutModal({
           orbitLines: "Orbit lines",
           rotation: "Rotation speed",
           timeline: "Time machine",
+          links: "Links",
         };
 
   return (
@@ -83,6 +89,31 @@ export function AboutModal({
           </div>
           <aside className="about-side">
             <blockquote className="about-quote">{about.quote}</blockquote>
+            <div className="about-social" aria-label={copy.links}>
+              <h3>{copy.links}</h3>
+              <ul className="social-row">
+                {socialLinks.map((social) => (
+                  <li key={social.id}>
+                    <a
+                      className="social-link"
+                      href={social.url}
+                      target={social.url.startsWith("http") ? "_blank" : undefined}
+                      rel="noreferrer"
+                    >
+                      {social.label} <Icon name="arrow" />
+                    </a>
+                  </li>
+                ))}
+                <li>
+                  <a className="social-link" href={`mailto:${profile.email}`}>
+                    {profile.email}
+                  </a>
+                </li>
+              </ul>
+              <p className="about-meta">
+                {profile.location} · {profile.timezone}
+              </p>
+            </div>
             <div className="about-keys">
               <h3>{copy.controls}</h3>
               <dl className="keygrid">
