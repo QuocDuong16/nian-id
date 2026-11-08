@@ -563,7 +563,8 @@ img {
   position: absolute;
   z-index: 4;
   left: var(--gutter);
-  bottom: 78px;
+  /* Clears the sky index and its hint line (14 + 44 + hint ≈ 82px). */
+  bottom: 94px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -793,12 +794,14 @@ img {
   font-size: 12px;
 }
 
-.console-tools {
+.popover-foot {
   display: flex;
-  gap: 2px;
+  margin-top: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 
-.console-tools .btn-text {
+.popover-foot .btn-text {
   min-height: 44px;
   padding: 0 6px;
   font-size: 12px;
@@ -1089,7 +1092,6 @@ img {
 }
 
 .index-hint {
-  display: none;
   margin: 0 0 6px;
   padding: 0 8px;
   color: var(--faint);
@@ -1567,7 +1569,7 @@ img {
 
 .contact-privacy {
   color: var(--paper-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1988,7 +1990,9 @@ kbd {
 
 .case-layout {
   display: grid;
-  grid-template-columns: 220px minmax(0, 760px);
+  /* The reading column holds ~72 characters; the slack stays on the right
+     as a document's outer margin. */
+  grid-template-columns: 220px minmax(0, 600px);
   gap: clamp(32px, 6vw, 80px);
   padding-top: 36px;
   border-top: 1px solid var(--paper-rule);
@@ -2367,10 +2371,6 @@ kbd {
 
   .hero-hint {
     display: none;
-  }
-
-  .index-hint {
-    display: block;
   }
 
   .atlas.is-exploring .hero {

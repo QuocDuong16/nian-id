@@ -113,6 +113,11 @@ type UniverseOptions = {
   /** Reference epoch shared with the server-rendered static plate. */
   initialEpochMs?: number;
   onSelectBody: (bodyKey: BodyKey) => void;
+  /**
+   * Fired whenever the scene changes mode on its own initiative — focusBody
+   * leaves the galaxy for a solar body — so the UI state can follow the sky.
+   */
+  onModeChange?: (mode: UniverseMode) => void;
   onReady: () => void;
   onContextLost?: () => void;
   onContextRestored?: () => void;
@@ -884,6 +889,8 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     }
   }
 
+  let heroElement: HTMLElement | null = null;
+
   function updateLabels() {
     const renderWidth = engine.getRenderWidth();
     const renderHeight = engine.getRenderHeight();
@@ -891,6 +898,28 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     const cssScaleX = options.canvas.clientWidth / Math.max(1, renderWidth);
     const cssScaleY = options.canvas.clientHeight / Math.max(1, renderHeight);
     const placed: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+    // The hero is an editorial layer composed into the same upper-left field
+    // the sky labels float over; while it is visible its box counts as
+    // occupied so a label never sits on the headline at the reset view.
+    if (labelsVisible) {
+      if (!heroElement?.isConnected) {
+        heroElement =
+          options.labelsRoot.closest(".atlas-stage")?.querySelector<HTMLElement>(".hero") ?? null;
+      }
+      const hero = heroElement;
+      if (hero && getComputedStyle(hero).opacity !== "0") {
+        const stageRect = options.labelsRoot.getBoundingClientRect();
+        const heroRect = hero.getBoundingClientRect();
+        if (heroRect.width > 0 && heroRect.height > 0) {
+          placed.push({
+            left: heroRect.left - stageRect.left,
+            top: heroRect.top - stageRect.top,
+            right: heroRect.right - stageRect.left,
+            bottom: heroRect.bottom - stageRect.top,
+          });
+        }
+      }
+    }
     const entries = [...labelElements.entries()].sort(
       ([a], [b]) => Number(priorityBodies.has(b)) - Number(priorityBodies.has(a)),
     );
@@ -1141,6 +1170,7 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
             ? "block"
             : "none";
     }
+    options.onModeChange?.(mode);
     resetCamera();
   }
 

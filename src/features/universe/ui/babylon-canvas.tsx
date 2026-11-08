@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { BodyKey } from "@/db/schema";
 import type { PublicEphemerisSample } from "@/features/portfolio/types";
-import type { UniverseController } from "@/features/universe/scene/create-universe";
+import type { UniverseController, UniverseMode } from "@/features/universe/scene/create-universe";
 
 type BabylonCanvasProps = {
   locale: "vi" | "en";
@@ -15,6 +15,8 @@ type BabylonCanvasProps = {
   staticSky?: ReactNode;
   onController: (controller: UniverseController | null) => void;
   onSelectBody: (bodyKey: BodyKey) => void;
+  /** Scene-initiated mode changes (focusBody leaving the galaxy). */
+  onModeChange?: (mode: UniverseMode) => void;
   onReady: () => void;
   onError: () => void;
   onContextLost?: () => void;
@@ -32,6 +34,7 @@ export default function BabylonCanvas({
   staticSky,
   onController,
   onSelectBody,
+  onModeChange,
   onReady,
   onError,
   onContextLost,
@@ -89,6 +92,7 @@ export default function BabylonCanvas({
           ...(labelText ? { labelText } : {}),
           ...(initialEpochMs ? { initialEpochMs } : {}),
           onSelectBody,
+          ...(onModeChange ? { onModeChange } : {}),
           onReady: () => {
             if (cancelled || timedOut) return;
             window.clearTimeout(watchdog);
@@ -120,6 +124,7 @@ export default function BabylonCanvas({
     onError,
     onReady,
     onSelectBody,
+    onModeChange,
     samples,
     priorityBodies,
     labelText,

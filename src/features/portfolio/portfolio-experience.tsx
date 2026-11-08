@@ -202,9 +202,7 @@ export function PortfolioExperience({
           contextLost:
             "Bầu trời tạm dừng trong lúc WebGL khôi phục. Các dự án vẫn mở được bên dưới.",
           retry: "Thử lại",
-          reset: "Đặt lại",
-          fullscreen: "Toàn màn hình",
-          fullscreenError: "Trình duyệt không cho phép toàn màn hình lúc này.",
+          reset: "Đặt lại góc nhìn",
           close: "Đóng",
           aboutScene: "Điều khiển không gian",
           labels: "Nhãn",
@@ -235,7 +233,6 @@ export function PortfolioExperience({
           trackProgress: "Tiến trình bài nhạc",
           viewMode: "Góc nhìn",
           layers: "Lớp hiển thị",
-          tools: "Công cụ cảnh",
           sound: "Âm thanh",
           settings: "Cài đặt cảnh",
           rotationLabel: "Tự quay",
@@ -278,8 +275,6 @@ export function PortfolioExperience({
           contextLost: "The sky paused while WebGL restores. Projects remain available below.",
           retry: "Try again",
           reset: "Reset view",
-          fullscreen: "Fullscreen",
-          fullscreenError: "The browser did not allow fullscreen just now.",
           close: "Close",
           aboutScene: "Scene controls",
           labels: "Labels",
@@ -310,7 +305,6 @@ export function PortfolioExperience({
           trackProgress: "Track progress",
           viewMode: "View mode",
           layers: "Visible layers",
-          tools: "Scene tools",
           sound: "Sound",
           settings: "Scene settings",
           rotationLabel: "Rotation",
@@ -458,14 +452,6 @@ export function PortfolioExperience({
     );
   }
 
-  function toggleFullscreen() {
-    void (
-      document.fullscreenElement
-        ? document.exitFullscreen()
-        : document.documentElement.requestFullscreen()
-    ).catch(() => showToast(copy.fullscreenError));
-  }
-
   function toggleLayer(
     current: boolean,
     set: (value: boolean) => void,
@@ -569,6 +555,13 @@ export function PortfolioExperience({
     },
     [copy.unmapped, projectByBody, showToast],
   );
+
+  // The scene may switch modes on its own — focusBody leaves the galaxy for a
+  // solar body — and the view switch must follow the sky, not lead it. Silent:
+  // the flight and the opened folio are the feedback.
+  const handleSceneModeChange = useCallback((next: UniverseMode) => {
+    setModeState(next);
+  }, []);
 
   useEffect(() => {
     selectedBodyRefSync(selectedBody);
@@ -894,6 +887,7 @@ export function PortfolioExperience({
               staticSky={staticSky}
               onController={handleController}
               onSelectBody={selectBody}
+              onModeChange={handleSceneModeChange}
               onReady={handleReady}
               onError={handleError}
               onContextLost={handleContextLost}
@@ -1123,16 +1117,17 @@ export function PortfolioExperience({
                         : copy.rotationRealtime}
                     </button>
                   </div>
-                  <div className="popover-row">
-                    <span className="popover-label">{copy.tools}</span>
-                    <div className="console-tools">
-                      <button type="button" className="btn-text" onClick={() => closeFolio()}>
-                        {copy.reset}
-                      </button>
-                      <button type="button" className="btn-text" onClick={toggleFullscreen}>
-                        {copy.fullscreen}
-                      </button>
-                    </div>
+                  <div className="popover-foot">
+                    <button
+                      type="button"
+                      className="btn-text"
+                      onClick={() => {
+                        setPopover(null);
+                        controllerRef.current?.resetCamera();
+                      }}
+                    >
+                      {copy.reset}
+                    </button>
                   </div>
                 </div>
               ) : null}

@@ -180,7 +180,9 @@ const projectSeed = [
   {
     id: "10000000-0000-4000-8000-000000000005",
     slug: "quiet-hours",
-    year: "Always",
+    // `year` is a year slot in every surface that renders it (legend
+    // "role · year", dossier facts); the ongoing-ness lives in statusLabel.
+    year: "2025",
     bodyKey: "saturn" as BodyKey,
     vi: {
       title: "Quiet Hours",

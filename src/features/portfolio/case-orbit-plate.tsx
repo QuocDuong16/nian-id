@@ -91,8 +91,15 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
       .map(project),
   }));
 
-  // Fit the union of the primary orbit and the Sun into the plate.
-  const fitPoints = [...primaryGuide, { x: 0, y: 0 }];
+  // Fit everything the figure draws — the primary orbit, the faint context
+  // orbits and the Sun — into the plate. The Sun case has no primary guide,
+  // so the context orbits carry the fit; without them the bounds collapse to
+  // the Sun point and the scale explodes.
+  const fitPoints = [
+    ...primaryGuide,
+    ...contextGuides.flatMap((guide) => guide.points),
+    { x: 0, y: 0 },
+  ];
   const minX = Math.min(...fitPoints.map((point) => point.x));
   const maxX = Math.max(...fitPoints.map((point) => point.x));
   const minY = Math.min(...fitPoints.map((point) => point.y));

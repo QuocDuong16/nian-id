@@ -125,6 +125,76 @@ typography:
     fontSize: "22px"
     fontWeight: 400
     lineHeight: 1.2
+  numeral-lg:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "24px"
+    fontWeight: 500
+    lineHeight: 1.2
+  base:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.6
+  timecode:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "10px"
+    fontWeight: 400
+    lineHeight: 1.2
+  wordmark:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "20px"
+    fontWeight: 500
+    lineHeight: 1.2
+  folio-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "21px"
+    fontWeight: 300
+    lineHeight: 1.35
+  prose-h2:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "28px"
+    fontWeight: 400
+    lineHeight: 1.2
+  prose-h3:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "22px"
+    fontWeight: 400
+    lineHeight: 1.2
+  pull-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.3rem, 2vw, 1.7rem)"
+    fontWeight: 300
+    lineHeight: 1.35
+  contact-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.35rem, 2vw, 1.7rem)"
+    fontWeight: 400
+    lineHeight: 1.2
+  about-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.2rem"
+    fontWeight: 300
+    lineHeight: 1.45
+  state-display:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2rem, 5vw, 3.4rem)"
+    fontWeight: 500
+    lineHeight: 1.1
+  display-mobile:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.9rem, 7.2vw, 2.2rem)"
+    fontWeight: 400
+    lineHeight: 0.98
+  display-compact:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.85rem"
+    fontWeight: 400
+    lineHeight: 0.98
+  sheet-head-mobile:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.8rem"
+    fontWeight: 400
+    lineHeight: 1.08
   code:
     fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "0.9em"
@@ -250,13 +320,21 @@ They are never link, button, or decoration colours.
 - **Deck** (300, clamp(1.15rem, 1.5vw, 1.45rem), 1.35): hero deck, case-study lead, about lead.
 - **Section title** (400, clamp(1.55rem, 2.3vw, 1.95rem), 1.2, −0.02em): case-study sections;
   prose h2 (28px) / h3 (22px) inside Markdown.
-- **Body** (400, 17px dossier / 16px prose, 1.6–1.75): reading text.
+- **Body** (400, 17px dossier / 16px prose, 1.6–1.75): reading text. The document base is 15px.
 - **UI ladder** (Be Vietnam Pro 400–600): the observed steps are 10, 10.5, 11, 11.5, 12, 12.5, 13,
   13.5, 14, 15, 15.5, 16, 17px — micro (≤11) only for kbd and hints, meta (12–12.5) for labels and
   captions, ui (13–14) for controls and facts, 15–16 for mobile body and inputs (16px floor on
-  mobile form fields), 17 for dossier body.
+  mobile form fields), 17 for dossier body. The audio track timecode is the one 10px mono
+  measurement (the Code-Mono Rule). The admin workbench keeps its dense chrome: 24px/600 page and
+  login titles, 15px/600 card headings.
 - **Numerals** (Newsreader 400, 20/21/22/24/28/30/32px): quotes, next-titles, stats; tabular-nums
-  where figures align.
+  where figures align. The timeline date readout is 24px/500; the folio highlight quote 21px/300;
+  the wordmark reads 22px on desktop and 20px at ≤380px.
+- **Prose headings** (Newsreader 400): Markdown h2 28px, h3 22px, line-height 1.2.
+- **Fluid display variants** (Newsreader): pull-quote and about lead clamp(1.3rem, 2vw, 1.7rem)
+  300; case-study contact title clamp(1.35rem, 2vw, 1.7rem) 400; state pages (404/error)
+  clamp(2rem, 5vw, 3.4rem) 500; the mobile hero clamp(1.9rem, 7.2vw, 2.2rem) and 1.85rem at ≤380px;
+  the mobile sheet head 1.8rem; the about quote 1.2rem/300.
 
 ### Named Rules
 
@@ -273,6 +351,7 @@ AU readouts) — never as a "technical" costume.
 - **Stage**: the Babylon canvas full-bleed; the SSR **static plate** behind it (visible while
   loading and whenever WebGL cannot run); five sky labels (project titles only); the scene status
   (bottom-left); three 44px round controls (sound/time/settings) with popovers (bottom-right).
+  Sky labels keep clear of the hero's box while the hero is visible.
 - **Hero overlay**: upper-left, `top clamp(40px, 9vh, 96px)`, width `min(720px, 56vw)`.
   h1 ≤2 lines at ≤22ch; deck (heroAccent) 24px; intro 17px/52ch; primary "Khám phá quỹ đạo"
   (enters exploration — never zooms or opens a project) + a text link to the first project.
@@ -285,7 +364,8 @@ AU readouts) — never as a "technical" costume.
 - **Case study**: the void shell keeps `case-nav` (back + locale) and the 2px reading-progress
   bar; the paper document centres at `max-width 1148px` with one soft shadow. Inside: hero
   (display h1, deck lead, meta with body dot), the full-width observatory plate, a 220px sticky
-  facts rail beside a 760px reading column, then the contact panel and prev/next on paper rules.
+  facts rail beside a 600px reading column (≈72 characters; the slack stays right as an outer
+  margin), then the contact panel and prev/next on paper rules.
 
 ### Camera contract
 
@@ -365,6 +445,14 @@ case-study sheet — which drops the shadow below 900px, where it turns full-ble
 Paper material, `sheet-title` heading, `paper-muted` sub, paper icon-buttons, one soft shadow.
 Contact docks right at 440px; about centres at 880px (radius 12px). Escape closes via
 `useDialog`, which owns focus restore; the trap suspends when the other sheet stacks.
+
+### Settings popover
+
+Pure view configuration in three rows — view mode (orbit/galaxy), layers (orbit lines, labels,
+asteroid belt), rotation speed — plus one separated footer action: "Đặt lại góc nhìn" / "Reset
+view", a pure camera reset that closes the popover and flies home to the composed view. No tools
+grab-bag: fullscreen is the browser's own affordance, and camera reset is the popover's only
+momentary action.
 
 ### Sky index
 
