@@ -24,7 +24,9 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: "Nian — Creative Developer", template: "%s · Nian" },
+  // Authored seoTitle values already carry the brand ("Vọng — Nian"), so a
+  // "%s · Nian" template here doubled every title into "Vọng — Nian · Nian".
+  title: "Nian — Creative Developer",
   description: "A spatial portfolio of digital products, systems and experiences.",
   applicationName: "Nian Portfolio",
   authors: [{ name: "Nian" }],

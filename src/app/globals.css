@@ -24,6 +24,7 @@
   --paper-ink: #17140f;
   --paper-muted: #5c5347;
   --paper-rule: #d5ccbd;
+  --paper-negative: #9d2f45;
   --rail-h: 64px;
   --gutter: 56px;
   --radius-card: 10px;
@@ -109,6 +110,12 @@ img {
 ::selection {
   background: var(--ink);
   color: #000;
+}
+
+.case-study ::selection,
+.sheet ::selection {
+  background: var(--paper-ink);
+  color: var(--paper);
 }
 
 :focus-visible {
@@ -459,6 +466,7 @@ img {
   width: 100%;
   height: 100%;
   display: block;
+  overflow: hidden;
   transition: opacity 420ms ease;
 }
 
@@ -1383,7 +1391,8 @@ img {
   color: var(--paper-ink);
 }
 
-/* Sheets: about and contact */
+/* Sheets: about and contact. Both are paper documents over the void — the
+   same material as the folio and the case study. */
 
 .sheet-backdrop {
   position: fixed;
@@ -1402,9 +1411,15 @@ img {
   height: 100%;
   padding: 28px;
   overflow-y: auto;
-  background: var(--surface);
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
   scrollbar-width: thin;
-  scrollbar-color: var(--control) transparent;
+  scrollbar-color: var(--paper-rule) transparent;
+}
+
+.contact-sheet {
+  box-shadow: -24px 0 80px rgba(0, 0, 0, 0.45);
 }
 
 .about-sheet {
@@ -1430,15 +1445,24 @@ img {
 .sheet-head h2 {
   font-family: var(--font-display), Georgia, serif;
   font-size: clamp(1.9rem, 3vw, 2.6rem);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.08;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .sheet-sub {
   margin-top: 6px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 13px;
+}
+
+.sheet .icon-btn {
+  color: var(--paper-muted);
+}
+
+.sheet .icon-btn:hover {
+  background: var(--paper-field);
+  color: var(--paper-ink);
 }
 
 .sheet-close {
@@ -1453,7 +1477,7 @@ img {
 }
 
 .contact-intro {
-  color: var(--muted);
+  color: var(--paper-muted);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -1465,7 +1489,7 @@ img {
 }
 
 .field-label {
-  color: var(--muted);
+  color: var(--paper-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1475,10 +1499,11 @@ img {
   width: 100%;
   min-height: 44px;
   padding: 10px 12px;
-  border: 1px solid var(--control);
+  /* Paper-muted keeps the 3:1 non-text boundary contrast against paper-field. */
+  border: 1px solid var(--paper-muted);
   border-radius: var(--radius-control);
-  background: var(--surface-2);
-  color: var(--ink);
+  background: var(--paper-field);
+  color: var(--paper-ink);
   font-size: 14px;
 }
 
@@ -1490,9 +1515,20 @@ img {
 
 .field input:focus-visible,
 .field textarea:focus-visible {
-  border-color: var(--ink);
-  outline: 2px solid var(--ink);
+  border-color: var(--paper-ink);
+  outline: 2px solid var(--paper-ink);
   outline-offset: 1px;
+}
+
+.field input[aria-invalid="true"],
+.field textarea[aria-invalid="true"] {
+  border-color: var(--paper-negative);
+}
+
+.field-error {
+  color: var(--paper-negative);
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .honeypot {
@@ -1511,7 +1547,7 @@ img {
 }
 
 .form-error {
-  color: var(--negative);
+  color: var(--paper-negative);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -1524,13 +1560,13 @@ img {
 }
 
 .contact-success p {
-  color: var(--ink);
+  color: var(--paper-ink);
   font-size: 16px;
   line-height: 1.6;
 }
 
 .contact-privacy {
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 11px;
   line-height: 1.5;
 }
@@ -1548,10 +1584,12 @@ img {
 
 .about-lead {
   margin-bottom: 20px;
-  color: var(--ink);
+  color: var(--paper-ink);
   font-family: var(--font-display), Georgia, serif;
   font-size: clamp(1.3rem, 2vw, 1.7rem);
+  font-weight: 300;
   line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .about-stats {
@@ -1560,7 +1598,7 @@ img {
   gap: 32px;
   margin-top: 32px;
   padding-top: 20px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--paper-rule);
 }
 
 .about-stats > div {
@@ -1569,9 +1607,9 @@ img {
 }
 
 .about-stats dd {
-  color: var(--ink);
+  color: var(--paper-ink);
   font-size: 32px;
-  font-weight: 500;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   order: -1;
@@ -1579,7 +1617,7 @@ img {
 
 .about-stats dt {
   margin-top: 6px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
 }
 
@@ -1591,17 +1629,17 @@ img {
 
 .about-quote {
   padding: 18px;
-  border-radius: 8px;
-  background: var(--surface-2);
-  color: var(--ink);
+  background: var(--paper-field);
+  color: var(--paper-ink);
   font-family: var(--font-display), Georgia, serif;
   font-size: 1.2rem;
+  font-weight: 300;
   line-height: 1.45;
 }
 
 .about-social h3 {
   margin-bottom: 8px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1617,12 +1655,12 @@ img {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  color: var(--muted);
+  color: var(--paper-muted);
   font-size: 13px;
 }
 
 .social-link:hover {
-  color: var(--ink);
+  color: var(--paper-ink);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -1634,13 +1672,13 @@ img {
 
 .about-meta {
   margin-top: 10px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
 }
 
 .about-keys h3 {
   margin-bottom: 8px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1656,12 +1694,12 @@ img {
   justify-content: space-between;
   gap: 12px;
   padding: 7px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--paper-rule);
   font-size: 13px;
 }
 
 .keygrid dt {
-  color: var(--muted);
+  color: var(--paper-muted);
 }
 
 .keygrid dd {
@@ -1672,19 +1710,19 @@ kbd {
   display: inline-block;
   min-width: 22px;
   padding: 1px 6px;
-  border: 1px solid var(--control);
+  border: 1px solid var(--paper-rule);
   border-radius: 4px;
-  background: var(--surface-2);
-  color: var(--ink);
+  background: var(--paper-field);
+  color: var(--paper-ink);
   font-family: inherit;
   font-size: 11px;
   text-align: center;
 }
 
-/* Reading prose (about + case study Markdown) */
+/* Reading prose (about + case study Markdown) — always rendered on paper. */
 
 .prose {
-  color: var(--muted);
+  color: var(--paper-ink);
   font-size: 16px;
   line-height: 1.75;
 }
@@ -1694,12 +1732,12 @@ kbd {
 }
 
 .prose strong {
-  color: var(--ink);
+  color: var(--paper-ink);
   font-weight: 600;
 }
 
 .prose a {
-  color: var(--ink);
+  color: var(--paper-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -1725,9 +1763,9 @@ kbd {
 .prose h2,
 .prose h3 {
   margin: 28px 0 10px;
-  color: var(--ink);
+  color: var(--paper-ink);
   font-family: var(--font-display), Georgia, serif;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.2;
 }
 
@@ -1741,15 +1779,18 @@ kbd {
 
 .prose blockquote {
   margin: 20px 0;
-  padding-left: 18px;
-  border-left: 3px solid var(--project, var(--ink));
-  color: var(--ink);
+  color: var(--paper-ink);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 300;
+  line-height: 1.45;
 }
 
 .prose code {
   padding: 1px 5px;
+  border: 1px solid var(--paper-rule);
   border-radius: 4px;
-  background: var(--surface-2);
+  background: var(--paper-field);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.9em;
 }
@@ -1757,12 +1798,14 @@ kbd {
 .prose pre {
   padding: 16px;
   overflow-x: auto;
-  border-radius: 8px;
-  background: var(--surface);
+  border: 1px solid var(--paper-rule);
+  border-radius: 4px;
+  background: var(--paper-field);
 }
 
 .prose pre code {
   padding: 0;
+  border: none;
   background: none;
 }
 
@@ -1776,20 +1819,23 @@ kbd {
 .prose th,
 .prose td {
   padding: 8px 10px;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--paper-rule);
   text-align: left;
 }
 
 .prose th {
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
   font-weight: 500;
 }
 
-/* Case study */
+/* Case study: a paper document floating over the night sky. The void keeps
+   the nav and the progress bar; the sheet itself is paper, same material as
+   the folio and the sheets. */
 
 .case-shell {
   min-height: 100svh;
+  padding-bottom: 88px;
   background: var(--bg);
 }
 
@@ -1814,10 +1860,9 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 1148px;
+  max-width: 1244px;
   margin: 0 auto;
-  padding: 10px clamp(20px, 4vw, 44px);
-  border-bottom: 1px solid var(--line);
+  padding: 12px clamp(20px, 4vw, 44px);
   color: var(--muted);
   font-size: 13px;
 }
@@ -1836,7 +1881,10 @@ kbd {
 .case-study {
   max-width: 1148px;
   margin: 0 auto;
-  padding: clamp(36px, 6vw, 76px) clamp(20px, 4vw, 44px) 96px;
+  padding: clamp(36px, 5vw, 64px) clamp(24px, 4.5vw, 64px) 72px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
 }
 
 .case-hero {
@@ -1844,7 +1892,7 @@ kbd {
   flex-direction: column;
   gap: 18px;
   max-width: 900px;
-  padding-bottom: 40px;
+  padding-bottom: 36px;
 }
 
 .case-meta {
@@ -1852,32 +1900,98 @@ kbd {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 9px;
-  color: var(--faint);
-  font-size: 12px;
+  color: var(--paper-muted);
+  font-size: 12.5px;
   line-height: 1.5;
 }
 
 .case-hero h1 {
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(2.6rem, 6vw, 4.4rem);
-  font-weight: 500;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+  font-size: clamp(2.6rem, 5vw, 4.4rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
 }
 
 .case-lead {
-  max-width: 60ch;
-  color: var(--muted);
-  font-size: clamp(1.05rem, 1.6vw, 1.25rem);
-  line-height: 1.6;
+  max-width: 58ch;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.15rem, 1.5vw, 1.45rem);
+  font-weight: 300;
+  line-height: 1.4;
+}
+
+/* The observatory plate: geometric orbit figure drawn from the same mean
+   Kepler elements and presentation scale as the sky. */
+
+.case-plate {
+  margin: 0 0 44px;
+  border: 1px solid var(--paper-rule);
+  background: var(--paper-field);
+  padding: 16px 16px 12px;
+}
+
+.case-plate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.case-plate-guides path {
+  fill: none;
+  stroke: var(--paper-muted);
+  stroke-width: 1;
+  opacity: 0.28;
+}
+
+.case-plate-orbit {
+  fill: none;
+  stroke: var(--paper-muted);
+  stroke-width: 1.5;
+}
+
+.case-plate-sun {
+  fill: var(--sun);
+}
+
+.case-plate-vector {
+  stroke: var(--paper-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.75;
+}
+
+.case-plate-body {
+  fill: var(--project, var(--paper-ink));
+  stroke: rgba(23, 20, 15, 0.4);
+  stroke-width: 1;
+}
+
+.case-plate figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 10px;
+}
+
+.case-plate figcaption strong {
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-plate figcaption span {
+  color: var(--paper-muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .case-layout {
   display: grid;
   grid-template-columns: 220px minmax(0, 760px);
   gap: clamp(32px, 6vw, 80px);
-  padding-top: 40px;
-  border-top: 1px solid var(--line);
+  padding-top: 36px;
+  border-top: 1px solid var(--paper-rule);
 }
 
 .case-rail {
@@ -1900,17 +2014,17 @@ kbd {
   justify-content: space-between;
   gap: 12px;
   padding: 9px 0;
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--paper-rule);
   font-size: 13px;
 }
 
 .case-facts dt {
-  color: var(--faint);
+  color: var(--paper-muted);
 }
 
 .case-facts dd {
   margin: 0;
-  color: var(--ink);
+  color: var(--paper-ink);
   text-align: right;
 }
 
@@ -1921,7 +2035,7 @@ kbd {
 }
 
 .case-index h2 {
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1935,25 +2049,34 @@ kbd {
 .case-index a {
   display: block;
   padding: 4px 0;
-  color: var(--muted);
+  color: var(--paper-muted);
   font-size: 13px;
   line-height: 1.4;
 }
 
 .case-index a:hover {
-  color: var(--ink);
+  color: var(--paper-ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .case-quote {
   margin-bottom: 40px;
-  padding-left: 20px;
-  border-left: 3px solid var(--project, var(--ink));
-  color: var(--ink);
   font-family: var(--font-display), Georgia, serif;
   font-size: clamp(1.3rem, 2vw, 1.7rem);
+  font-weight: 300;
   line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.case-quote::before,
+.prose blockquote::before {
+  content: "";
+  display: block;
+  width: 26px;
+  height: 5px;
+  margin-bottom: 12px;
+  background: var(--project, var(--paper-ink));
 }
 
 .case-section + .case-section {
@@ -1962,11 +2085,12 @@ kbd {
 
 .case-section h2 {
   margin-bottom: 16px;
-  color: var(--ink);
+  color: var(--paper-ink);
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.6rem, 2.4vw, 2rem);
-  font-weight: 500;
+  font-size: clamp(1.55rem, 2.3vw, 1.95rem);
+  font-weight: 400;
   line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .case-section figure {
@@ -1976,13 +2100,14 @@ kbd {
 .case-section img {
   width: 100%;
   height: auto;
-  border-radius: 4px;
+  border: 1px solid var(--paper-rule);
+  border-radius: 2px;
 }
 
 .case-caption {
   display: block;
   margin-top: 8px;
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
 }
 
@@ -1991,7 +2116,7 @@ kbd {
   gap: 28px;
   margin-top: 72px;
   padding-top: 32px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--paper-rule);
 }
 
 .case-contact {
@@ -2000,20 +2125,20 @@ kbd {
   justify-content: space-between;
   gap: 24px;
   padding: 24px;
-  border-radius: var(--radius-card);
-  background: var(--surface);
+  border: 1px solid var(--paper-rule);
+  background: var(--paper-field);
 }
 
 .case-contact h2 {
   font-family: var(--font-display), Georgia, serif;
-  font-size: clamp(1.4rem, 2vw, 1.8rem);
-  font-weight: 500;
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 400;
   line-height: 1.2;
 }
 
 .case-contact p {
   margin-top: 6px;
-  color: var(--muted);
+  color: var(--paper-muted);
   font-size: 14px;
 }
 
@@ -2029,7 +2154,7 @@ kbd {
   gap: 5px;
   min-height: 44px;
   padding-top: 18px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--paper-rule);
 }
 
 .case-next a:hover strong {
@@ -2038,14 +2163,14 @@ kbd {
 }
 
 .case-next span {
-  color: var(--faint);
+  color: var(--paper-muted);
   font-size: 12px;
 }
 
 .case-next strong {
   font-family: var(--font-display), Georgia, serif;
   font-size: 22px;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .case-next a.is-next {
@@ -2055,6 +2180,35 @@ kbd {
 
 .case-next a.is-next:only-child {
   grid-column: 2;
+}
+
+/* Paper-world buttons and focus: the sheet and the case document share the
+   folio's ink-on-paper controls. */
+
+.case-study .btn-primary,
+.sheet .btn-primary {
+  background: var(--paper-ink);
+  color: var(--paper);
+}
+
+.case-study .btn-primary:hover,
+.sheet .btn-primary:hover {
+  background: #000;
+}
+
+.case-study .btn-text,
+.sheet .btn-text {
+  color: var(--paper-muted);
+}
+
+.case-study .btn-text:hover,
+.sheet .btn-text:hover {
+  color: var(--paper-ink);
+}
+
+.case-study :focus-visible,
+.sheet :focus-visible {
+  outline-color: var(--paper-ink);
 }
 
 /* 404 */
@@ -2381,8 +2535,19 @@ kbd {
     gap: 24px;
   }
 
+  .case-shell {
+    padding-bottom: 48px;
+  }
+
+  /* Full-bleed paper: the sheet spans the viewport, the void keeps the nav. */
   .case-study {
     padding: 32px 18px 64px;
+    box-shadow: none;
+  }
+
+  .case-plate {
+    margin-bottom: 36px;
+    padding: 12px 12px 10px;
   }
 
   .case-nav {

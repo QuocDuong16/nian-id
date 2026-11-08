@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
 import { useDialog } from "@/features/portfolio/use-dialog";
 import type { Locale } from "@/lib/locales";
@@ -12,6 +12,8 @@ type ContactPanelProps = {
   projectTitle?: string;
   onClose: () => void;
 };
+
+type FieldErrors = { name?: string; email?: string; message?: string };
 
 function newIdempotencyKey() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -31,6 +33,9 @@ function submissionFingerprint(values: {
   return [values.name, values.email, values.message, values.projectId ?? ""].join("\u0000");
 }
 
+// Mirrors the server schema: trim, then length; format check for email.
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function ContactPanel({
   locale,
   formToken,
@@ -46,8 +51,15 @@ export function ContactPanel({
         : `I'd like to know more about ${projectTitle}.`
       : "",
   );
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const attemptedRef = useRef(false);
   const panelRef = useDialog(true, onClose);
   const successRef = useRef<HTMLDivElement>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const messageRef = useRef<HTMLTextAreaElement>(null);
   const inFlightRef = useRef(false);
   const submissionRef = useRef<{ key: string; fingerprint: string } | null>(null);
 
@@ -55,19 +67,121 @@ export function ContactPanel({
     if (status === "sent") successRef.current?.focus();
   }, [status]);
 
+  const copy =
+    locale === "vi"
+      ? {
+          heading: "Trò chuyện với Nian",
+          note: "Thường trả lời khi có một tách cà phê gần bên",
+          intro: "Đây là một lời nhắn thật, không phải chatbot. Hãy kể mình nghe bạn đang nghĩ gì.",
+          name: "Tên của bạn",
+          email: "Email",
+          message: "Lời nhắn",
+          send: "Gửi lời nhắn",
+          sending: "Đang gửi…",
+          sent: "Đã nhận được lời nhắn. Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
+          error: "Chưa thể gửi lúc này. Nội dung bạn viết vẫn còn nguyên; vui lòng thử lại.",
+          close: "Đóng",
+          cancel: "Để sau",
+          privacy: "Chỉ dùng để trả lời bạn. Địa chỉ IP thô không được lưu.",
+          nameRequired: "Cho mình biết tên của bạn.",
+          nameShort: "Tên cần ít nhất 2 ký tự.",
+          emailRequired: "Cần một địa chỉ email để mình có thể trả lời.",
+          emailFormat: "Địa chỉ email chưa đúng — ví dụ: ban@example.com.",
+          messageRequired: "Hãy để lại vài dòng để mình biết bạn đang nghĩ gì.",
+          messageShort: "Lời nhắn cần ít nhất 10 ký tự.",
+        }
+      : {
+          heading: "Talk to Nian",
+          note: "Usually replies with coffee nearby",
+          intro: "This is a real message, not a chatbot. Tell me what you are thinking about.",
+          name: "Your name",
+          email: "Email",
+          message: "Message",
+          send: "Send message",
+          sending: "Sending…",
+          sent: "Message received. Thanks for stopping by — I will get back to you soon.",
+          error:
+            "The message could not be sent just now. Your text is still here; please try again.",
+          close: "Close",
+          cancel: "Not now",
+          privacy: "Used only to reply. Raw IP addresses are not stored.",
+          nameRequired: "Please add your name.",
+          nameShort: "Your name needs at least 2 characters.",
+          emailRequired: "An email address is needed so I can reply.",
+          emailFormat: "That email address doesn't look right — e.g. you@example.com.",
+          messageRequired: "Leave a few lines about what you are thinking.",
+          messageShort: "The message needs at least 10 characters.",
+        };
+
+  function validateField(field: "name" | "email" | "message", value: string): string | undefined {
+    const trimmed = value.trim();
+    if (field === "name") {
+      if (!trimmed) return copy.nameRequired;
+      if (trimmed.length < 2) return copy.nameShort;
+      return undefined;
+    }
+    if (field === "email") {
+      if (!trimmed) return copy.emailRequired;
+      if (trimmed.length > 254 || !EMAIL_PATTERN.test(trimmed)) return copy.emailFormat;
+      return undefined;
+    }
+    if (!trimmed) return copy.messageRequired;
+    if (trimmed.length < 10) return copy.messageShort;
+    return undefined;
+  }
+
+  function revalidateField(field: keyof FieldErrors, value: string) {
+    if (!attemptedRef.current) return;
+    setErrors((current) => ({ ...current, [field]: validateField(field, value) }));
+  }
+
+  function onNameChange(event: ChangeEvent<HTMLInputElement>) {
+    setName(event.target.value);
+    revalidateField("name", event.target.value);
+  }
+
+  function onEmailChange(event: ChangeEvent<HTMLInputElement>) {
+    setEmail(event.target.value);
+    revalidateField("email", event.target.value);
+  }
+
+  function onMessageChange(event: ChangeEvent<HTMLTextAreaElement>) {
+    setPrefill(event.target.value);
+    revalidateField("message", event.target.value);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (inFlightRef.current) return;
+    const nextErrors: FieldErrors = {};
+    const nameError = validateField("name", name);
+    const emailError = validateField("email", email);
+    const messageError = validateField("message", prefill);
+    if (nameError) nextErrors.name = nameError;
+    if (emailError) nextErrors.email = emailError;
+    if (messageError) nextErrors.message = messageError;
+    if (nameError || emailError || messageError) {
+      attemptedRef.current = true;
+      setErrors(nextErrors);
+      const firstInvalid = nameError
+        ? nameRef.current
+        : emailError
+          ? emailRef.current
+          : messageRef.current;
+      firstInvalid?.focus();
+      return;
+    }
+    attemptedRef.current = true;
+    setErrors({});
     inFlightRef.current = true;
     setStatus("sending");
-    const form = new FormData(event.currentTarget);
-    const name = form.get("name")?.toString() ?? "";
-    const email = form.get("email")?.toString() ?? "";
-    const message = form.get("message")?.toString() ?? "";
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedMessage = prefill.trim();
     const fingerprint = submissionFingerprint({
-      name,
-      email,
-      message,
+      name: trimmedName,
+      email: trimmedEmail,
+      message: trimmedMessage,
       ...(projectId ? { projectId } : {}),
     });
     if (!submissionRef.current || submissionRef.current.fingerprint !== fingerprint) {
@@ -79,10 +193,10 @@ export function ContactPanel({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           locale,
-          name,
-          email,
-          message,
-          website: form.get("website"),
+          name: trimmedName,
+          email: trimmedEmail,
+          message: trimmedMessage,
+          website: new FormData(event.currentTarget).get("website"),
           formToken,
           idempotencyKey: submissionRef.current.key,
           ...(projectId ? { projectId } : {}),
@@ -101,39 +215,12 @@ export function ContactPanel({
     }
   }
 
-  const copy =
-    locale === "vi"
-      ? {
-          heading: "Trò chuyện với Nian",
-          note: "Thường trả lời khi có một tách cà phê gần bên",
-          intro: "Đây là một lời nhắn thật, không phải chatbot. Hãy kể mình nghe bạn đang nghĩ gì.",
-          name: "Tên của bạn",
-          email: "Email",
-          message: "Lời nhắn",
-          send: "Gửi lời nhắn",
-          sending: "Đang gửi…",
-          sent: "Đã nhận được lời nhắn. Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
-          error: "Chưa thể gửi lúc này. Nội dung bạn viết vẫn còn nguyên; vui lòng thử lại.",
-          close: "Đóng",
-          cancel: "Để sau",
-          privacy: "Chỉ dùng để trả lời bạn. Địa chỉ IP thô không được lưu.",
-        }
-      : {
-          heading: "Talk to Nian",
-          note: "Usually replies with coffee nearby",
-          intro: "This is a real message, not a chatbot. Tell me what you are thinking about.",
-          name: "Your name",
-          email: "Email",
-          message: "Message",
-          send: "Send message",
-          sending: "Sending…",
-          sent: "Message received. Thanks for stopping by — I will get back to you soon.",
-          error:
-            "The message could not be sent just now. Your text is still here; please try again.",
-          close: "Close",
-          cancel: "Not now",
-          privacy: "Used only to reply. Raw IP addresses are not stored.",
-        };
+  const fieldError = (field: keyof FieldErrors, id: string) =>
+    errors[field] ? (
+      <p className="field-error" id={id}>
+        {errors[field]}
+      </p>
+    ) : null;
 
   return (
     <div
@@ -165,27 +252,63 @@ export function ContactPanel({
             </button>
           </div>
         ) : (
-          <form className="contact-form" onSubmit={submit} aria-busy={status === "sending"}>
+          <form
+            className="contact-form"
+            onSubmit={submit}
+            noValidate
+            aria-busy={status === "sending"}
+          >
             <p className="contact-intro">{copy.intro}</p>
-            <label className="field">
+            <label className="field" htmlFor="contact-name">
               <span className="field-label">{copy.name}</span>
-              <input name="name" required minLength={2} maxLength={80} autoComplete="name" />
+              <input
+                id="contact-name"
+                name="name"
+                ref={nameRef}
+                value={name}
+                onChange={onNameChange}
+                required
+                minLength={2}
+                maxLength={80}
+                autoComplete="name"
+                aria-invalid={errors.name ? true : undefined}
+                aria-describedby={errors.name ? "contact-name-error" : undefined}
+              />
+              {fieldError("name", "contact-name-error")}
             </label>
-            <label className="field">
+            <label className="field" htmlFor="contact-email">
               <span className="field-label">{copy.email}</span>
-              <input name="email" type="email" required maxLength={254} autoComplete="email" />
+              <input
+                id="contact-email"
+                name="email"
+                type="email"
+                ref={emailRef}
+                value={email}
+                onChange={onEmailChange}
+                required
+                maxLength={254}
+                autoComplete="email"
+                aria-invalid={errors.email ? true : undefined}
+                aria-describedby={errors.email ? "contact-email-error" : undefined}
+              />
+              {fieldError("email", "contact-email-error")}
             </label>
-            <label className="field">
+            <label className="field" htmlFor="contact-message">
               <span className="field-label">{copy.message}</span>
               <textarea
+                id="contact-message"
                 name="message"
+                ref={messageRef}
                 required
                 minLength={10}
                 maxLength={2000}
                 rows={5}
                 value={prefill}
-                onChange={(event) => setPrefill(event.target.value)}
+                onChange={onMessageChange}
+                aria-invalid={errors.message ? true : undefined}
+                aria-describedby={errors.message ? "contact-message-error" : undefined}
               />
+              {fieldError("message", "contact-message-error")}
             </label>
             <label className="honeypot" aria-hidden="true">
               Website

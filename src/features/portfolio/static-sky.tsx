@@ -21,7 +21,10 @@ const VIEW_W = 1440;
 const VIEW_H = 836;
 const ALPHA = -Math.PI / 2.5;
 const BETA = Math.PI / 3.1;
-const RADIUS = 230;
+// 244 (not 230) keeps Saturn's worst-epoch orbit extreme inside the viewBox:
+// the outermost body otherwise projects its label past the plate edge and
+// the glyph is cut mid-stroke at 1440x900.
+const RADIUS = 244;
 const FOV = 0.8;
 const SCALE = VIEW_H / (2 * RADIUS * Math.tan(FOV / 2));
 
@@ -132,20 +135,32 @@ export function StaticSky({ locale, projects, samples, renderedAt }: StaticSkyPr
         })}
         <circle className="static-sun" cx={sunScreen.x} cy={sunScreen.y} r={7} />
       </g>
-      {markers.map(({ project, bodyKey, screen }) => (
-        <a
-          key={project.id}
-          className="static-marker"
-          href={`/${locale}/work/${project.slug}`}
-          aria-label={project.title}
-        >
-          <circle cx={screen.x} cy={screen.y} r={4.5} fill={MARK_COLOR[bodyKey] ?? "#f4f4f2"} />
-          <text x={screen.x} y={screen.y - 10} textAnchor="middle">
-            {project.title}
-          </text>
-          <title>{nameOf(bodyKey)}</title>
-        </a>
-      ))}
+      {markers.map(({ project, bodyKey, screen }) => {
+        // Outer bodies (Saturn at a far orbital angle) project past the viewBox,
+        // and an unclamped label is cut mid-glyph at the plate edge. The 40-unit
+        // margin also clears the cover-crop of common height-dominant desktops
+        // (e.g. 1512x982); the dot stays truthful and the legend carries the name.
+        const estimatedHalfWidth = (project.title.length * 6.8 + 6) / 2;
+        const textX = Math.min(
+          Math.max(screen.x, estimatedHalfWidth + 40),
+          VIEW_W - estimatedHalfWidth - 40,
+        );
+        const above = screen.y >= 34;
+        return (
+          <a
+            key={project.id}
+            className="static-marker"
+            href={`/${locale}/work/${project.slug}`}
+            aria-label={project.title}
+          >
+            <circle cx={screen.x} cy={screen.y} r={4.5} fill={MARK_COLOR[bodyKey] ?? "#f4f4f2"} />
+            <text x={textX} y={above ? screen.y - 10 : screen.y + 20} textAnchor="middle">
+              {project.title}
+            </text>
+            <title>{nameOf(bodyKey)}</title>
+          </a>
+        );
+      })}
     </svg>
   );
 }

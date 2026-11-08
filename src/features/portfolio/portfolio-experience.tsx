@@ -118,6 +118,7 @@ export function PortfolioExperience({
   const folioAsideRef = useRef<HTMLElement>(null);
   const folioTitleRef = useRef<HTMLHeadingElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const pendingFocusRef = useRef<HTMLElement | null>(null);
   const historyPushedRef = useRef(false);
   const pendingSelectRef = useRef<string | null>(null);
   const selectedBodyRef = useRef<BodyKey | null>(null);
@@ -441,8 +442,19 @@ export function PortfolioExperience({
     setModeState(next);
     setSelectedBody(null);
     controllerRef.current?.setMode(next);
+    if (next !== "solar") {
+      showToast(locale === "vi" ? "Góc nhìn Dải Ngân Hà" : "Milky Way view");
+      return;
+    }
+    // Mirror the sky-status line: the returned view is only "direct" when
+    // the ephemeris agrees, and the scrubber keeps its own label — the toast
+    // must never contradict the status shown in the same viewport.
     showToast(
-      next === "solar" ? copy.live : locale === "vi" ? "Góc nhìn Dải Ngân Hà" : "Milky Way view",
+      timelineOpen
+        ? copy.timelineKepler
+        : payload.ephemeris.status === "live"
+          ? copy.live
+          : copy.approximate,
     );
   }
 
@@ -500,6 +512,7 @@ export function PortfolioExperience({
 
   function closeFolio(options: { fromHistory?: boolean; restoreFocus?: boolean } = {}) {
     const restoreFocus = options.restoreFocus ?? !narrow;
+    const closing = selectedProject;
     setSelectedBody(null);
     setSheetExpanded(false);
     if (!options.fromHistory) {
@@ -513,17 +526,19 @@ export function PortfolioExperience({
     if (restoreFocus) {
       const trigger = lastTriggerRef.current;
       lastTriggerRef.current = null;
-      const target =
+      const preferred =
         trigger?.isConnected && !folioAsideRef.current?.contains(trigger)
           ? trigger
-          : (indexListRef.current?.querySelector<HTMLElement>(".sky-item") ?? null);
-      // The trigger is still inert until React commits the closed state, so
-      // the focus lands on the next frame.
-      if (target) {
-        window.requestAnimationFrame(() => {
-          if (target.isConnected) target.focus({ preventScroll: true });
-        });
-      }
+          : ((closing
+              ? indexListRef.current?.querySelector<HTMLElement>(
+                  `.sky-item[data-slug="${closing.slug}"]`,
+                )
+              : null) ??
+            indexListRef.current?.querySelector<HTMLElement>(".sky-item") ??
+            null);
+      // The legend is inert until React commits the closed state, so the
+      // restore waits for that commit instead of racing it with a frame.
+      pendingFocusRef.current = preferred;
     }
   }
 
@@ -558,6 +573,17 @@ export function PortfolioExperience({
   useEffect(() => {
     selectedBodyRefSync(selectedBody);
   }, [selectedBody, selectedBodyRefSync]);
+
+  // Focus restore lands after the closed state commits: the legend is inert
+  // while the folio exists, and focusing an inert target silently drops the
+  // focus onto body.
+  useEffect(() => {
+    if (selectedBody) return;
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
+    if (target.isConnected) target.focus({ preventScroll: true });
+  }, [selectedBody]);
 
   // Deep link on first paint: remember the slug and apply it once the scene is
   // alive. An unknown slug is cleaned out of the URL.
@@ -688,14 +714,48 @@ export function PortfolioExperience({
 
   useEffect(() => {
     const keydown = (event: KeyboardEvent) => {
-      if (aboutOpen || contactOpen || (narrow && selectedProject)) return;
-      if (
-        (event.target as HTMLElement).matches("input, textarea, select, [contenteditable='true']")
-      )
-        return;
+      if (aboutOpen || contactOpen) return;
+      const target = event.target as HTMLElement;
       const key = event.key.toLowerCase();
-      if (key === "h") closeFolio();
-      else if (key === "g") setMode("galaxy");
+
+      // Escape is decided before the text-field guard: when the focus sits
+      // in the timeline scrubber, the speed select or a slider, the owning
+      // panel closes and focus returns to its control instead of the key
+      // being swallowed.
+      if (event.key === "Escape") {
+        const consoleEl = consoleRef.current;
+        if (consoleEl?.contains(target) && (popover || timelineOpen)) {
+          const owner = consoleEl.querySelector<HTMLButtonElement>(
+            popover === "sound"
+              ? 'button[aria-controls="sound-popover"]'
+              : popover === "settings"
+                ? 'button[aria-controls="settings-popover"]'
+                : 'button[aria-controls="timeline-panel"]',
+          );
+          if (popover) setPopover(null);
+          else closeTimeline(Date.now());
+          owner?.focus({ preventScroll: true });
+          return;
+        }
+        if (popover) setPopover(null);
+        else if (timelineOpen) closeTimeline(Date.now());
+        else if (selectedBody) closeFolio();
+        return;
+      }
+
+      if (target.matches("input, textarea, select, [contenteditable='true']")) return;
+
+      // On mobile the dossier is a dialog: useDialog owns its keys.
+      if (narrow && selectedProject) return;
+      // On desktop an open folio is the active context: view, layer and
+      // rotation keys are guarded so they cannot unmount the folio behind
+      // the reader's back and strand the focus on body.
+      if (selectedProject) {
+        if (key === "h") closeFolio();
+        return;
+      }
+
+      if (key === "g") setMode("galaxy");
       else if (key === "s") setMode("solar");
       else if (key === "r") toggleRotationMode();
       else if (key === "o") {
@@ -706,10 +766,10 @@ export function PortfolioExperience({
         toggleLayer(showLabels, setShowLabels, (visible) =>
           controllerRef.current?.setLabels(visible),
         );
-      } else if (event.key === "Escape") {
-        if (popover) setPopover(null);
-        else if (timelineOpen) closeTimeline(Date.now());
-        else if (selectedBody) closeFolio();
+      } else if (key === "h") {
+        indexListRef.current
+          ?.querySelector<HTMLElement>(".sky-item")
+          ?.focus({ preventScroll: true });
       } else if (key === "t") {
         if (timelineOpen) closeTimeline(Date.now());
         else openTimeline(Date.now());

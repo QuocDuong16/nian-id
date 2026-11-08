@@ -22,7 +22,7 @@ export default async function LoginPage({
           <span>NIAN / CMS</span>
         </Link>
         <h1>Portfolio CMS</h1>
-        <p>Sign in with the GitHub account on the numeric ID allowlist.</p>
+        <p>Sign in with your GitHub account to manage the portfolio.</p>
         {error ? <p className="admin-alert">This GitHub account is not authorized.</p> : null}
         {!configured ? (
           <p className="admin-alert">OAuth is not configured in this environment.</p>

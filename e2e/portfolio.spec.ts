@@ -92,6 +92,69 @@ test("selects the first and second project rows, then closes with Escape", async
   }
 });
 
+test("the desktop keyboard model guards an open folio and restores focus to its legend row", async ({
+  page,
+}) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 1280) < 900,
+    "desktop folio behaviour; on mobile the dialog owns the keys",
+  );
+  await page.goto("/vi");
+  await waitForScene(page);
+  const dossier = page.locator(".project-dossier");
+  const row = page.locator(".sky-item").nth(1);
+  await row.click();
+  await expect(dossier).toBeVisible();
+
+  // View, layer and rotation keys must not unmount the folio behind the
+  // reader's back; H stays the deliberate exit.
+  await page.keyboard.press("g");
+  await expect(dossier).toBeVisible();
+  await expect(page.locator(".atlas")).toHaveAttribute("data-view-mode", "solar");
+  await page.keyboard.press("o");
+  await expect(dossier).toBeVisible();
+  await page.keyboard.press("h");
+  await expect(dossier).toHaveCount(0);
+
+  // Escape (and H) return focus to the row whose project was closed.
+  await expect(row).toBeFocused();
+  await expect(page).toHaveURL(/\/vi$/);
+});
+
+test("Escape inside the timeline scrubber closes it and refocuses the time control", async ({
+  page,
+}) => {
+  await page.goto("/vi");
+  await waitForScene(page);
+  await page.keyboard.press("t");
+  const panel = page.locator(".timeline-panel");
+  await expect(panel).toBeVisible();
+  await page.locator(".timeline-scrub").focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('button[aria-controls="timeline-panel"]')).toBeFocused();
+});
+
+test("the solar toast agrees with the sky status line", async ({ page }) => {
+  await page.goto("/vi");
+  await waitForScene(page);
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  const toast = (await page.locator(".toast").textContent())?.trim() ?? "";
+  const status = (await page.locator(".sky-status").textContent())?.trim() ?? "";
+  expect(toastAgreesWithStatus(toast, status)).toBe(true);
+});
+
+function toastAgreesWithStatus(toast: string, status: string) {
+  if (toast.includes("gần đúng") || toast.includes("Approximate")) {
+    return status.includes("gần đúng") || status.includes("Approximate");
+  }
+  if (toast.includes("trực tiếp") || toast.includes("Live")) {
+    return status.includes("trực tiếp") || status.includes("Live");
+  }
+  return false;
+}
+
 test("keeps document language and skip link in sync across locale changes", async ({ page }) => {
   await page.goto("/vi");
   await page.getByRole("link", { name: "EN", exact: true }).click();
@@ -338,7 +401,9 @@ test("control boundaries meet non-text contrast on public and admin", async ({ p
     document.body.appendChild(fixture);
   });
   expect(await controlContrast(page, ".timeline-speed select")).toBeGreaterThanOrEqual(3);
-  await page.goto("/admin/login");
+  // The login page hydrates and prefetches its portfolio link; injecting
+  // the probe fixture before that settles gets the nodes wiped.
+  await page.goto("/admin/login", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fixture = document.createElement("div");
     fixture.innerHTML = [
@@ -359,7 +424,9 @@ test("control boundaries meet non-text contrast on public and admin", async ({ p
 
 test("admin mobile controls use 16px text to prevent iOS input zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/admin/login");
+  // The login page hydrates and prefetches its portfolio link; injecting
+  // the probe fixture before that settles gets the nodes wiped.
+  await page.goto("/admin/login", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fixture = document.createElement("div");
     fixture.innerHTML = [

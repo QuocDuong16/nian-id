@@ -1769,6 +1769,12 @@
   gap: 10px;
 }
 
+/* The login gate's only action meets the 44px control contract. */
+.admin-login .admin-button {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
 .admin-login-card > a {
   display: inline-flex;
   align-items: center;

@@ -64,6 +64,10 @@ const projectSeed = [
       statusLabel: "Evolving",
       orbitLabel: "Core product",
     },
+    context: {
+      vi: "Nian Home bắt đầu từ một quan sát rất đời: tiền bạc nằm trong một ứng dụng, việc nhà nằm trong một bảng tính, những ghi chú quan trọng nằm rải rác ở nơi thứ ba — và không nơi nào nói chuyện được với nhau. Thay vì cộng thêm một công cụ nữa, mình thử vẽ lại cả hệ thống: những việc nào thật sự lặp lại mỗi ngày, chúng liên hệ với nhau thế nào, và đâu là phần giao diện cần được giữ bình tĩnh nhất.\n\nPhần lớn công sức dành cho việc rút bớt chứ không phải thêm vào. Mỗi tính năng muốn vào hệ thống đều phải trả lời một câu hỏi: nếu bỏ nó đi, ngày mai có thiếu thứ gì không? Nguyên tắc ấy giữ cho sản phẩm chậm lớn nhưng luôn đáng tin.",
+      en: "Nian Home started from a very ordinary observation: money lived in one app, household chores in a spreadsheet, important notes scattered across a third — and none of them talked to each other. Instead of adding yet another tool, I tried to redraw the whole system: which routines actually repeat every day, how they relate to each other, and which part of the interface needs to stay the calmest.\n\nMost of the effort went into removing rather than adding. Every feature that wants into the system has to answer one question: if this disappeared tomorrow, would anything be missing? That principle keeps the product growing slowly, but dependable.",
+    },
   },
   {
     id: "10000000-0000-4000-8000-000000000002",
@@ -95,6 +99,10 @@ const projectSeed = [
       focus: "Storytelling",
       statusLabel: "In progress",
       orbitLabel: "Human stories",
+    },
+    context: {
+      vi: "Vọng được nghĩ ra quanh một câu hỏi nhỏ: nếu một nền tảng kể chuyện không đo người đọc bằng số lần cuộn, thì nhịp của nó sẽ trông như thế nào? Ý tưởng về một không gian kể chuyện cộng đồng — nơi giọng địa phương và ký ức chung được đặt ở vị trí trung tâm — đến trước bất kỳ bản phác thảo giao diện nào.\n\nPhần thiết kế dành nhiều thời gian nhất cho những khoảnh khắc lặng: khoảng nghỉ giữa hai câu chuyện, tốc độ chuyển cảnh, cách một đoạn âm thanh được phép kết thúc thay vì bị cắt ngang. Cấu trúc nội dung phải đủ chắc để phần cảm xúc được phép tự do — đó là sự đánh đổi mà mình thấy đáng.",
+      en: "Vọng grew out of a small question: if a storytelling platform refused to measure readers by scroll count, what rhythm would it keep? The idea of a community storytelling space — where local voices and shared memory sit at the centre — came before any interface sketch.\n\nThe design spent most of its time on quiet moments: the pause between two stories, the pace of a transition, the way a piece of ambient audio is allowed to end instead of being cut off. The content structure has to be firm so the emotions are free to wander — a trade worth making.",
     },
   },
   {
@@ -128,6 +136,10 @@ const projectSeed = [
       statusLabel: "Live concept",
       orbitLabel: "You are here",
     },
+    context: {
+      vi: "Trang này tồn tại vì một sự bất mãn cụ thể: hầu hết portfolio là một trang dài để cuộn, còn bản thân cách làm việc — thứ tạo nên chất lượng của công việc — lại vắng mặt hoàn toàn. Nian ID thử làm điều ngược lại: biến chính trang giới thiệu thành một sản phẩm có thể khám phá, nơi mỗi dự án là một thiên thể trên một quỹ đạo có thật.\n\nVị trí các hành tinh tính từ dữ liệu thiên văn công khai, bản nhạc được sinh ra ngay trong trình duyệt, và thời gian có thể được vặn chậm lại một cách chủ đích. Không có gì ở đây là trang trí: mỗi chi tiết tương tác cũng là một bằng chứng cho cách mình làm việc.",
+      en: "This site exists because of one specific frustration: most portfolios are a long page to scroll, while the way the work actually gets made — the part that gives it quality — is entirely absent. Nian ID tries the opposite: it turns the introduction into a product you can explore, where every project is a body on a real orbit.\n\nPlanet positions are computed from public astronomical data, the music is generated inside the browser, and time can be slowed down on purpose. Nothing here is decoration: every interactive detail doubles as evidence of how I work.",
+    },
   },
   {
     id: "10000000-0000-4000-8000-000000000004",
@@ -160,6 +172,10 @@ const projectSeed = [
       statusLabel: "Case study",
       orbitLabel: "Decision layer",
     },
+    context: {
+      vi: "Signal Room bắt đầu từ một cảnh thường gặp ở các nhóm nhỏ: quá ít người phải gác quá nhiều bảng số liệu, và cái họ thiếu không phải dữ liệu mà là sự bình tĩnh để đọc chúng. Concept này tự đặt một giới hạn cứng ngay từ đầu — màn hình chính chỉ được trả lời một câu hỏi duy nhất: hôm nay có việc gì cần chú ý không?\n\nMọi biểu đồ, trạng thái hay cảnh báo muốn xuất hiện đều phải phục vụ câu hỏi ấy. Phần còn lại của dữ liệu vẫn tồn tại, nhưng được đẩy xuống một lớp xa hơn — nơi nó luôn sẵn sàng khi được gọi, mà không đứng giữa người dùng và quyết định của họ.",
+      en: "Signal Room started from a familiar scene in small teams: too few people guarding too many dashboards, and what they lack is not data but the calm to read it. The concept sets itself one hard limit from the start — the main screen answers a single question only: is there anything that needs attention today?\n\nEvery chart, status, or alert that wants on screen has to serve that question. The rest of the data still exists, but lives a layer deeper — always ready when called for, never standing between the user and their decision.",
+    },
   },
   {
     id: "10000000-0000-4000-8000-000000000005",
@@ -191,6 +207,10 @@ const projectSeed = [
       focus: "Curiosity",
       statusLabel: "Ongoing",
       orbitLabel: "After hours",
+    },
+    context: {
+      vi: "Quiet Hours là nơi mình quay về sau giờ làm, khi không còn deadline nào đặt ra yêu cầu. Những thử nghiệm ở đây nhỏ và chậm: một hiệu ứng đồ họa thủ tục chạy suốt một đêm, một bản nhạc ambient sinh ra từ vài tần số, một cú kéo-thả có nhịp cảm giác khác hẳn những gì mình làm ban ngày.\n\nKhông thử nghiệm nào ở đây có nghĩa vụ trở thành sản phẩm. Nhưng một vài khám phá — về nhịp chuyển động, về khoảng lặng, về chất liệu giấy — đã lặng lẽ tìm đường quay lại những dự án thật. Đó chính là lý do khu chơi này được giữ mở.",
+      en: "Quiet Hours is where I return after working hours, when no deadline is setting the agenda. The experiments here are small and slow: a procedural graphic that runs all night, an ambient track grown from a few frequencies, a drag interaction whose rhythm feels nothing like my daytime work.\n\nNone of these experiments owe anyone a product. But a few discoveries — about the pace of motion, about silence, about the texture of paper — have quietly found their way back into real projects. That is exactly why this playground stays open.",
     },
   },
 ] as const;
@@ -332,18 +352,23 @@ await db.transaction(async (tx) => {
         publishedAt: new Date("2026-01-01T00:00:00.000Z"),
       })
       .onConflictDoNothing();
-    await tx
-      .insert(projectTranslations)
-      .values(
-        (["vi", "en"] as const).map((locale) => ({
-          projectId: project.id,
-          locale,
-          ...project[locale],
-          seoTitle: `${project[locale].title} — Nian`,
-          seoDescription: project[locale].description,
-        })),
-      )
-      .onConflictDoNothing();
+    // This seed is the canonical demo content; re-running it refreshes the
+    // seeded copy (operator edits made through the admin CMS are live data
+    // and are not protected from a deliberate re-seed).
+    for (const locale of ["vi", "en"] as const) {
+      const translation = {
+        ...project[locale],
+        seoTitle: `${project[locale].title} — Nian`,
+        seoDescription: project[locale].description,
+      };
+      await tx
+        .insert(projectTranslations)
+        .values({ projectId: project.id, locale, ...translation })
+        .onConflictDoUpdate({
+          target: [projectTranslations.projectId, projectTranslations.locale],
+          set: translation,
+        });
+    }
     await tx
       .insert(projectPlanetMappings)
       .values({ projectId: project.id, bodyKey: project.bodyKey, sortOrder: index + 1 })
@@ -354,23 +379,19 @@ await db.transaction(async (tx) => {
       .insert(projectSections)
       .values({ id: sectionId, projectId: project.id, kind: "text", sortOrder: 1 })
       .onConflictDoNothing();
-    await tx
-      .insert(projectSectionTranslations)
-      .values([
-        {
-          sectionId,
-          locale: "vi",
-          heading: "Bối cảnh",
-          bodyMarkdown: `${project.vi.description}\n\n**Điểm tạo khác biệt:** ${project.vi.highlight}`,
-        },
-        {
-          sectionId,
-          locale: "en",
-          heading: "Context",
-          bodyMarkdown: `${project.en.description}\n\n**What moved the needle:** ${project.en.highlight}`,
-        },
-      ])
-      .onConflictDoNothing();
+    // The context section carries its own narrative; the summary and the
+    // highlight each appear exactly once elsewhere on the case study.
+    for (const locale of ["vi", "en"] as const) {
+      const heading = locale === "vi" ? "Bối cảnh" : "Context";
+      const bodyMarkdown = project.context[locale];
+      await tx
+        .insert(projectSectionTranslations)
+        .values({ sectionId, locale, heading, bodyMarkdown })
+        .onConflictDoUpdate({
+          target: [projectSectionTranslations.sectionId, projectSectionTranslations.locale],
+          set: { heading, bodyMarkdown },
+        });
+    }
   }
 
   const firstCapabilityId = "30000000-0000-4000-8000-000000000001";

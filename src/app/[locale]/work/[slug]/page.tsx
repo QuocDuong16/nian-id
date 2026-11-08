@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/icon";
+import { CaseOrbitPlate } from "@/features/portfolio/case-orbit-plate";
 import { CaseStudyContact } from "@/features/portfolio/case-study-contact";
 import { CaseStudyProgress } from "@/features/portfolio/case-study-progress";
 import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
@@ -82,6 +83,10 @@ export default async function CaseStudyPage({ params }: PageProps) {
         };
 
   const headings = project.sections.filter((section) => section.heading);
+  // Server component: one epoch per request, serialized into the RSC payload,
+  // so the purity rule's render-time concern does not apply.
+  // eslint-disable-next-line react-hooks/purity
+  const renderedAt = Date.now();
 
   return (
     <div className="case-shell" {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}>
@@ -108,6 +113,15 @@ export default async function CaseStudyPage({ params }: PageProps) {
               {project.tags.length ? <span>· {project.tags.join(" · ")}</span> : null}
             </p>
           </header>
+
+          {project.bodyKey ? (
+            <CaseOrbitPlate
+              locale={locale}
+              bodyKey={project.bodyKey}
+              projectTitle={project.title}
+              renderedAt={renderedAt}
+            />
+          ) : null}
 
           <div className="case-layout">
             <aside className="case-rail">
