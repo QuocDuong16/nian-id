@@ -74,6 +74,8 @@ export type ProjectedBodyBounds = {
 export type UniverseController = {
   focusBody: (bodyKey: BodyKey) => void;
   resetCamera: () => void;
+  /** One gentle pull-back acknowledging the explore mode change. */
+  exploreBeat: () => void;
   setSafeArea: (area: UniverseSafeArea) => void;
   setHotBody: (bodyKey: BodyKey | null) => void;
   getProjectedBodyBounds: (bodyKey: BodyKey) => ProjectedBodyBounds | null;
@@ -357,6 +359,23 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   };
   options.canvas.dataset.reducedMotion = String(reduceMotion);
   motionQuery.addEventListener("change", onMotionPreference);
+
+  // Worst-case presentation-space orbit extreme across the mapped project
+  // bodies — the same "outermost orbit must fit" rule the static plate solves
+  // with RADIUS 244. Computed once: the presentation scale never changes at
+  // runtime, so the largest displayed distance over each full orbit guide is
+  // the worst epoch by construction.
+  let priorityOrbitExtreme = 0;
+  for (const body of bodies) {
+    if (body.key === "sun" || !priorityBodies.has(body.key)) continue;
+    for (const point of orbitGuide(body.key, ambientEpochMs)) {
+      priorityOrbitExtreme = Math.max(
+        priorityOrbitExtreme,
+        physicalDistanceAu(presentationPosition(point)),
+      );
+    }
+  }
+
   const engine = new Engine(options.canvas, true, {
     antialias: true,
     stencil: true,
@@ -404,17 +423,47 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   camera.maxZ = 5000;
 
   // Compose the system right/down so the hero copy owns the upper-left field.
-  const systemScreenOffset = () => {
+  // The offset is derived from the settled radius, so the composed view always
+  // shifts by the same screen pixels no matter which radius the camera flew
+  // in from.
+  const systemScreenOffset = (radius = camera.radius) => {
     const width = options.canvas.clientWidth || 1;
     const height = options.canvas.clientHeight || 1;
-    const worldPerPixel = (2 * camera.radius * Math.tan(camera.fov / 2)) / height;
+    const worldPerPixel = (2 * radius * Math.tan(camera.fov / 2)) / height;
     return {
       x: Math.min(130, width * 0.07) * worldPerPixel,
       y: -Math.min(72, height * 0.068) * worldPerPixel,
     };
   };
-  const initialOffset = systemScreenOffset();
-  camera.targetScreenOffset.set(initialOffset.x, initialOffset.y);
+
+  /**
+   * Radius of the composed reset view: far enough that the outermost mapped
+   * body — its worst-case orbit ellipse plus its own visual bounds (rings
+   * included) — stays inside the viewport once the hero offset and the
+   * sky-label margin are respected — the live counterpart of the static
+   * plate's RADIUS 244. Desktop contract only: below 900px the sky is an
+   * intentionally cropped strip, exactly like the static plate's `slice`.
+   */
+  const resetFramingRadius = () => {
+    const base = systemRadius();
+    const width = options.canvas.clientWidth || 1;
+    if (width < 900 || priorityOrbitExtreme <= 0) return base;
+    const height = options.canvas.clientHeight || 1;
+    const offsetX = Math.min(130, width * 0.07);
+    const offsetY = Math.min(72, height * 0.068);
+    const verticalSquash = Math.abs(Math.cos(Math.PI / 3.1));
+    // Horizontal budget keeps a 16px pad past the body's visual edge; the
+    // vertical budget reserves ~56px for the sky label riding above the
+    // outermost dot plus breathing room at the frame edge.
+    const availablePx = Math.min(
+      width / 2 - offsetX - 16,
+      (height / 2 - offsetY - 56) / verticalSquash,
+    );
+    if (availablePx <= 0) return base;
+    const worldExtent = priorityOrbitExtreme + priorityVisualExtreme;
+    const required = (worldExtent * (height / 2)) / (availablePx * Math.tan(camera.fov / 2));
+    return Scalar.Clamp(Math.max(base, required), base, camera.upperRadiusLimit ?? 650);
+  };
 
   const sunLight = new PointLight("sun-light", Vector3.Zero(), scene);
   sunLight.intensity = 2.2;
@@ -457,6 +506,9 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   const movingRingTextures: Array<{ texture: DynamicTexture; speed: number }> = [];
   const labelElements = new Map<BodyKey, HTMLDivElement>();
   const labelSizes = new Map<BodyKey, { width: number; height: number }>();
+  // Declared before the bodies loop: the framing pass measures mapped-body
+  // visual bounds right after the meshes exist, before this point in source.
+  const boundsRadiusCache = new Map<BodyKey, number>();
   const orbitLines: Mesh[] = [];
   let asteroidMesh: Nullable<Mesh> = null;
   let mode: UniverseMode = "solar";
@@ -726,6 +778,19 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     selectedShadowCaster = mesh;
   }
 
+  // Visual extremes of the mapped bodies (mesh, rings included), measured
+  // from the real hierarchy now that every mesh exists — then the first paint
+  // gets the same composed framing a reset returns to.
+  let priorityVisualExtreme = 0;
+  for (const body of bodies) {
+    if (body.key !== "sun" && priorityBodies.has(body.key)) {
+      priorityVisualExtreme = Math.max(priorityVisualExtreme, bodyBoundsRadius(body.key));
+    }
+  }
+  camera.radius = resetFramingRadius();
+  const initialOffset = systemScreenOffset(camera.radius);
+  camera.targetScreenOffset.set(initialOffset.x, initialOffset.y);
+
   const random = randomGenerator(20260720);
   const starfield = new PointsCloudSystem("starfield", 1, scene);
   starfield.addPoints(quality === "low" ? 3500 : 7500, (point: CloudPoint) => {
@@ -897,7 +962,9 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     const viewport = camera.viewport.toGlobal(renderWidth, renderHeight);
     const cssScaleX = options.canvas.clientWidth / Math.max(1, renderWidth);
     const cssScaleY = options.canvas.clientHeight / Math.max(1, renderHeight);
-    const placed: Array<{ left: number; top: number; right: number; bottom: number }> = [];
+    type PlacedRect = { left: number; top: number; right: number; bottom: number };
+    const placed: PlacedRect[] = [];
+    let heroBox: PlacedRect | null = null;
     // The hero is an editorial layer composed into the same upper-left field
     // the sky labels float over; while it is visible its box counts as
     // occupied so a label never sits on the headline at the reset view.
@@ -911,12 +978,13 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         const stageRect = options.labelsRoot.getBoundingClientRect();
         const heroRect = hero.getBoundingClientRect();
         if (heroRect.width > 0 && heroRect.height > 0) {
-          placed.push({
+          heroBox = {
             left: heroRect.left - stageRect.left,
             top: heroRect.top - stageRect.top,
             right: heroRect.right - stageRect.left,
             bottom: heroRect.bottom - stageRect.top,
-          });
+          };
+          placed.push(heroBox);
         }
       }
     }
@@ -930,7 +998,10 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         continue;
       }
       // The new atlas keeps the sky quiet: only project bodies carry labels.
-      if (priorityBodies.size > 0 && !priorityBodies.has(bodyKey)) {
+      // The one exception is the galaxy marker — in galaxy mode it is the
+      // "you are here" pin of the whole concept and earns its name.
+      const isGalaxyMarker = bodyKey === "solar-system-marker" && mode === "galaxy";
+      if (priorityBodies.size > 0 && !priorityBodies.has(bodyKey) && !isGalaxyMarker) {
         element.style.opacity = "0";
         continue;
       }
@@ -960,27 +1031,39 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       const projectedRadiusPx =
         (bodyBoundsRadius(bodyKey) / distanceToWorld / Math.tan(camera.fov / 2)) *
         (options.canvas.clientHeight / 2);
-      const left = projected.x * cssScaleX - width / 2;
-      const top =
-        projected.y * cssScaleY - height - Math.max(10, projectedRadiusPx * cssScaleY + 8);
-      const collides = placed.some(
-        (rect) =>
-          left < rect.right + 4 &&
-          left + width + 4 > rect.left &&
-          top < rect.bottom + 4 &&
-          top + height + 4 > rect.top,
-      );
-      const outOfBounds =
-        left < 0 ||
-        top < 0 ||
-        left + width > options.canvas.clientWidth ||
-        top + height > options.canvas.clientHeight;
+      const gap = Math.max(10, projectedRadiusPx * cssScaleY + 8);
+      const fits = (left: number, top: number) => {
+        const collides = placed.some(
+          (rect) =>
+            left < rect.right + 4 &&
+            left + width + 4 > rect.left &&
+            top < rect.bottom + 4 &&
+            top + height + 4 > rect.top,
+        );
+        const outOfBounds =
+          left < 0 ||
+          top < 0 ||
+          left + width > options.canvas.clientWidth ||
+          top + height > options.canvas.clientHeight;
+        return !collides && !outOfBounds;
+      };
+      // Above the dot first; when the hero box (or another label) occupies
+      // that spot, flip below the dot, then nudge sideways past the hero's
+      // edge, before giving up on the name — a named sky beats a quiet one at
+      // laptop heights.
+      let left = projected.x * cssScaleX - width / 2;
+      let top = projected.y * cssScaleY - height - gap;
+      if (!fits(left, top)) {
+        const below = projected.y * cssScaleY + gap;
+        if (fits(left, below)) top = below;
+        else if (heroBox && fits(heroBox.right + 4, top)) left = heroBox.right + 4;
+      }
+      const visible = inView && fits(left, top);
       element.style.left = `${left}px`;
       element.style.top = `${top}px`;
-      element.style.opacity = inView && !collides && !outOfBounds ? "1" : "0";
+      element.style.opacity = visible ? "1" : "0";
       element.classList.toggle("is-hot", hotBodyKey === bodyKey);
-      if (inView && !collides && !outOfBounds)
-        placed.push({ left, top, right: left + width, bottom: top + height });
+      if (visible) placed.push({ left, top, right: left + width, bottom: top + height });
     }
   }
 
@@ -1002,7 +1085,6 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
    * body's whole visual hierarchy (mesh, rings, corona, atmosphere) around
    * the body centre. Cached — the geometry never changes scale at runtime.
    */
-  const boundsRadiusCache = new Map<BodyKey, number>();
   function bodyBoundsRadius(bodyKey: BodyKey): number {
     const cached = boundsRadiusCache.get(bodyKey);
     if (cached !== undefined) return cached;
@@ -1142,17 +1224,38 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
       );
       return;
     }
-    const composed = systemScreenOffset();
+    const radiusTo = resetFramingRadius();
+    const composed = systemScreenOffset(radiusTo);
     startFlight(
       {
         targetTo: Vector3.Zero(),
-        radiusTo: systemRadius(),
+        radiusTo,
         alphaTo: -Math.PI / 2.5,
         betaTo: Math.PI / 3.1,
         offsetXTo: composed.x,
         offsetYTo: composed.y,
       },
       700,
+    );
+  }
+
+  /**
+   * The explore entry beat: one gentle pull-back that makes the mode change
+   * felt without stealing the selection flight's role. Like every flight,
+   * reduced motion cuts it to a frame.
+   */
+  function exploreBeat() {
+    if (mode !== "solar") return;
+    startFlight(
+      {
+        targetTo: Vector3.Zero(),
+        radiusTo: Math.min((camera.upperRadiusLimit ?? 650) - 1, resetFramingRadius() * 1.14),
+        alphaTo: camera.alpha,
+        betaTo: Scalar.Clamp(camera.beta, 0.45, 1.35),
+        offsetXTo: camera.targetScreenOffset.x,
+        offsetYTo: camera.targetScreenOffset.y,
+      },
+      560,
     );
   }
 
@@ -1254,10 +1357,14 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", visibility);
   options.onReady();
+  // The composed first paint IS the reset view; surface its framing for the
+  // QA probe so a fresh load reports the same bounds a reset would.
+  options.onFlightSettled?.(0);
 
   return {
     focusBody,
     resetCamera,
+    exploreBeat,
     setSafeArea(next) {
       safeArea = { ...safeArea, ...next };
       if (selectedBodyKey) frameBody(selectedBodyKey, 180);

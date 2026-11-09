@@ -334,6 +334,14 @@ img {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  /* Dragging the sky to rotate must never select the overlay copy. The
+     paper dossier re-enables selection: it is a long-form reading surface. */
+  user-select: none;
+}
+
+.project-dossier,
+.project-dossier * {
+  user-select: text;
 }
 
 .plate-scene {
@@ -581,7 +589,9 @@ img {
 
 .console {
   position: absolute;
-  z-index: 6;
+  /* Above the sky index (z 6, later in the DOM): a popover must float over
+     the legend, not bleed its text through. */
+  z-index: 7;
   right: var(--gutter);
   bottom: 16px;
   display: flex;
@@ -639,9 +649,16 @@ img {
 }
 
 .sound-popover {
-  flex-direction: row;
-  align-items: center;
+  /* The track name is part of the evidence layer: give it the full popover
+     width instead of truncating it beside the transport. */
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
+}
+
+.sound-popover .transport,
+.sound-popover .volume {
+  align-self: center;
 }
 
 .transport {
@@ -752,6 +769,38 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* The layers disclosure keeps the popover's decision count low: one row
+   collapsed into a labelled group, opened only when someone tunes layers. */
+.popover-row.is-disclosure {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.popover-row.is-disclosure .console-layers {
+  justify-content: flex-start;
+}
+
+.popover-disclosure {
+  display: inline-flex;
+  align-items: center;
+}
+
+.popover-disclosure::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 9px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+
+.popover-disclosure[aria-expanded="true"]::after {
+  transform: rotate(225deg);
 }
 
 .popover-label {
@@ -888,11 +937,21 @@ img {
   accent-color: var(--ink);
 }
 
+.timeline-scale {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: -8px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
 .timeline-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  justify-content: center;
+  gap: 8px 16px;
   color: var(--faint);
   font-size: 11px;
 }
@@ -910,7 +969,6 @@ img {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
 }
 
 .timeline-speed select {
@@ -990,11 +1048,18 @@ img {
   left: var(--gutter);
   width: min(720px, 56vw);
   display: flex;
+  /* The sky stays draggable everywhere: the hero is an editorial layer, not
+     a dead zone. Only its links and buttons take the pointer back. */
+  pointer-events: none;
   flex-direction: column;
   align-items: flex-start;
   transition:
     opacity 240ms ease,
     transform 320ms var(--ease-flight);
+}
+
+.hero :is(a, button) {
+  pointer-events: auto;
 }
 
 .hero h1 {
@@ -1043,8 +1108,8 @@ img {
   align-items: center;
   min-height: 44px;
   margin-top: 6px;
-  color: var(--faint);
-  font-size: 12px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .explore-exit:hover {
@@ -1170,15 +1235,29 @@ img {
   color: var(--faint);
   font-size: 12px;
   line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
+
+/* At laptop widths every row wraps at the separator together (the five rows
+   stay equal height, the year is never hidden); ellipsis is the one outcome
+   ruled out — it ate the year at 1280. */
 
 .sky-item:hover .sky-item-name,
 .sky-item[aria-expanded="true"] .sky-item-name,
 .sky-item[aria-current="true"] .sky-item-name {
   color: var(--ink);
+}
+
+/* Galaxy mode piles particles under the bottom legend and the status line;
+   a second shadow layer keeps the words legible over the dense disc. */
+.atlas[data-view-mode="galaxy"] .sky-item-name,
+.atlas[data-view-mode="galaxy"] .sky-item-meta,
+.atlas[data-view-mode="galaxy"] .index-hint,
+.atlas[data-view-mode="galaxy"] .sky-status,
+.atlas[data-view-mode="galaxy"] .hero .btn-text {
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.8);
 }
 
 .ledger-empty {
@@ -1565,6 +1644,13 @@ img {
   color: var(--paper-ink);
   font-size: 16px;
   line-height: 1.6;
+}
+
+.contact-success-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
 .contact-privacy {
@@ -1986,6 +2072,28 @@ kbd {
   color: var(--paper-muted);
   font-size: 12px;
   line-height: 1.5;
+}
+
+/* One honest line when the reading body is still a draft. */
+.case-draft-note {
+  margin: 30px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--paper-rule);
+  color: var(--paper-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* The plate scales its viewBox down hard on small screens; non-scaling
+   strokes stay crisp, and the two dots need the same courtesy. */
+@media (max-width: 899px) {
+  .case-plate-sun {
+    r: 7px;
+  }
+
+  .case-plate-body {
+    r: 8px;
+  }
 }
 
 .case-layout {

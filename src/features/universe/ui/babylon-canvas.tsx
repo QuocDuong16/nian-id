@@ -106,7 +106,10 @@ export default function BabylonCanvas({
         if (cancelled || timedOut) controller.dispose();
         else onController(controller);
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        // A silent catch here once hid scene crashes behind the fallback
+        // notice; the console line keeps the cause diagnosable.
+        console.error("universe init failed", error);
         if (!cancelled && !timedOut) onError();
       })
       .finally(() => window.clearTimeout(watchdog));

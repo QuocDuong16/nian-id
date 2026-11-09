@@ -100,6 +100,7 @@ export function PortfolioExperience({
   const [showOrbits, setShowOrbits] = useState(true);
   const [showLabels, setShowLabels] = useState(true);
   const [showAsteroids, setShowAsteroids] = useState(true);
+  const [settingsLayersOpen, setSettingsLayersOpen] = useState(false);
   const [rotationMode, setRotationModeState] = useState<RotationMode>("realtime");
   const [trackIndex, setTrackIndex] = useState(0);
   const [musicPlaying, setMusicPlaying] = useState(false);
@@ -119,6 +120,7 @@ export function PortfolioExperience({
   const folioTitleRef = useRef<HTMLHeadingElement>(null);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const pendingFocusRef = useRef<HTMLElement | null>(null);
+  const pendingExploreFocusRef = useRef<HTMLElement | null>(null);
   const historyPushedRef = useRef(false);
   const pendingSelectRef = useRef<string | null>(null);
   const selectedBodyRef = useRef<BodyKey | null>(null);
@@ -167,6 +169,17 @@ export function PortfolioExperience({
     });
     return formatter.format(new Date(timelineEpoch));
   }, [locale, timelineEpoch]);
+  const timelineBoundLabels = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(locale === "vi" ? "vi-VN" : "en-GB", {
+      day: "2-digit",
+      month: "short",
+      timeZone: "UTC",
+    });
+    return {
+      min: formatter.format(new Date(timelineMin)),
+      max: formatter.format(new Date(timelineMax)),
+    };
+  }, [locale, timelineMin, timelineMax]);
 
   const copy =
     locale === "vi"
@@ -182,6 +195,8 @@ export function PortfolioExperience({
           explore: "Khám phá quỹ đạo",
           exploreExit: "← Về phần giới thiệu",
           indexHint: "Mỗi dự án là một hành tinh — chọn một dự án bên dưới.",
+          exploreNote:
+            "Bạn đang ở chế độ khám phá — tự do xoay và chọn hành tinh, thoát bất cứ lúc nào.",
           secondary: (title: string) => `Xem ${title}`,
           sceneHint: "Kéo để xoay · Chọn một hành tinh",
           projectOrbit: "Quỹ đạo dự án",
@@ -255,6 +270,8 @@ export function PortfolioExperience({
           explore: "Explore the orbit",
           exploreExit: "← Back to the introduction",
           indexHint: "Every project is a planet — pick one below.",
+          exploreNote:
+            "You are exploring — rotate freely and pick a planet, leave whenever you like.",
           secondary: (title: string) => `View ${title}`,
           sceneHint: "Drag to rotate · Pick a planet",
           projectOrbit: "Project orbit",
@@ -469,6 +486,10 @@ export function PortfolioExperience({
       document
         .getElementById("projects")
         ?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    } else if (sceneState === "ready") {
+      // The mode change must be felt, not just read: one gentle pull-back
+      // beat acknowledges the entry (a cut under reduced motion).
+      controllerRef.current?.exploreBeat();
     }
     window.setTimeout(
       () => {
@@ -481,8 +502,14 @@ export function PortfolioExperience({
   }
 
   function exitExplore() {
+    // The hero is hidden while exploring, so focusing the CTA before the
+    // state commits silently drops focus onto body — the same commit-wait
+    // pattern the folio close uses.
+    pendingExploreFocusRef.current = heroPrimaryRef.current;
     setExploreMode(false);
-    heroPrimaryRef.current?.focus({ preventScroll: true });
+    if (!narrow && sceneState === "ready" && !selectedBody) {
+      controllerRef.current?.resetCamera();
+    }
   }
 
   function pushSelectionHistory(slug: string) {
@@ -578,6 +605,16 @@ export function PortfolioExperience({
     if (target.isConnected) target.focus({ preventScroll: true });
   }, [selectedBody]);
 
+  // Same commit-wait rule for the explore exit: the hero is hidden until the
+  // exploreMode=false commit lands, so the restore waits for it.
+  useEffect(() => {
+    if (exploreMode) return;
+    const target = pendingExploreFocusRef.current;
+    if (!target) return;
+    pendingExploreFocusRef.current = null;
+    if (target.isConnected) target.focus({ preventScroll: true });
+  }, [exploreMode]);
+
   // Deep link on first paint: remember the slug and apply it once the scene is
   // alive. An unknown slug is cleaned out of the URL.
   useEffect(() => {
@@ -663,12 +700,17 @@ export function PortfolioExperience({
     controller.setHotBody(project?.bodyKey ?? null);
   }, [hoverSlug, projectBySlug, sceneState]);
 
-  // Popovers close on outside pointerdown.
+  // Popovers close on outside pointerdown — except on the sky itself: dragging
+  // or picking a body is stage work, not a dismissal, so the settings stay
+  // reachable while the reader interacts with the scene.
   useEffect(() => {
     if (!popover) return;
     const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
       const consoleElement = consoleRef.current;
-      if (consoleElement && !consoleElement.contains(event.target as Node)) setPopover(null);
+      if (consoleElement?.contains(target)) return;
+      if (target instanceof Element && target.closest("canvas")) return;
+      setPopover(null);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -705,7 +747,10 @@ export function PortfolioExperience({
     restartSelectedTrack();
   }, [trackIndex]);
 
-  useEffect(() => {
+  // Scene keys re-attach in a LAYOUT effect: a passive effect races the
+  // ready-commit (data-scene-state flips before the listener does) and a
+  // keypress in that window would be swallowed by a stale "loading" closure.
+  useLayoutEffect(() => {
     const keydown = (event: KeyboardEvent) => {
       if (aboutOpen || contactOpen) return;
       const target = event.target as HTMLElement;
@@ -740,6 +785,10 @@ export function PortfolioExperience({
 
       // On mobile the dossier is a dialog: useDialog owns its keys.
       if (narrow && selectedProject) return;
+      // Before the scene is alive there is nothing to drive: flipping view,
+      // layer or timeline state now would desync the settings panel and the
+      // status line from the sky. H (focus the index) still works.
+      if (sceneState !== "ready" && key !== "h") return;
       // On desktop an open folio is the active context: view, layer and
       // rotation keys are guarded so they cannot unmount the folio behind
       // the reader's back and strand the focus on body.
@@ -1057,46 +1106,61 @@ export function PortfolioExperience({
                       </button>
                     </div>
                   </div>
-                  <div className="popover-row">
-                    <span className="popover-label">{copy.layers}</span>
-                    <div className="console-layers" role="group" aria-label={copy.layers}>
-                      <button
-                        type="button"
-                        className="btn-text"
-                        aria-pressed={showOrbits}
-                        onClick={() =>
-                          toggleLayer(showOrbits, setShowOrbits, (visible) =>
-                            controllerRef.current?.setOrbits(visible),
-                          )
-                        }
+                  <div className="popover-row is-disclosure">
+                    <button
+                      type="button"
+                      className="btn-text popover-disclosure"
+                      aria-expanded={settingsLayersOpen}
+                      aria-controls="settings-layers"
+                      onClick={() => setSettingsLayersOpen((value) => !value)}
+                    >
+                      {copy.layers}
+                    </button>
+                    {settingsLayersOpen ? (
+                      <div
+                        className="console-layers"
+                        id="settings-layers"
+                        role="group"
+                        aria-label={copy.layers}
                       >
-                        {copy.orbitLines}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-text"
-                        aria-pressed={showLabels}
-                        onClick={() =>
-                          toggleLayer(showLabels, setShowLabels, (visible) =>
-                            controllerRef.current?.setLabels(visible),
-                          )
-                        }
-                      >
-                        {copy.labels}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-text"
-                        aria-pressed={showAsteroids}
-                        onClick={() =>
-                          toggleLayer(showAsteroids, setShowAsteroids, (visible) =>
-                            controllerRef.current?.setAsteroids(visible),
-                          )
-                        }
-                      >
-                        {copy.dust}
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          className="btn-text"
+                          aria-pressed={showOrbits}
+                          onClick={() =>
+                            toggleLayer(showOrbits, setShowOrbits, (visible) =>
+                              controllerRef.current?.setOrbits(visible),
+                            )
+                          }
+                        >
+                          {copy.orbitLines}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-text"
+                          aria-pressed={showLabels}
+                          onClick={() =>
+                            toggleLayer(showLabels, setShowLabels, (visible) =>
+                              controllerRef.current?.setLabels(visible),
+                            )
+                          }
+                        >
+                          {copy.labels}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-text"
+                          aria-pressed={showAsteroids}
+                          onClick={() =>
+                            toggleLayer(showAsteroids, setShowAsteroids, (visible) =>
+                              controllerRef.current?.setAsteroids(visible),
+                            )
+                          }
+                        >
+                          {copy.dust}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                   <div className="popover-row">
                     <span className="popover-label">{copy.rotationLabel}</span>
@@ -1163,7 +1227,7 @@ export function PortfolioExperience({
                     </div>
                   </div>
                   <p className="timeline-hint">{copy.timelineHint}</p>
-                  <div className="timeline-date" aria-live="off">
+                  <div className="timeline-date" aria-live="polite">
                     <strong>{timelineDateLabel}</strong>
                     <span>UTC</span>
                   </div>
@@ -1177,8 +1241,14 @@ export function PortfolioExperience({
                     onChange={(event) => scrubTimeline(Number(event.target.value))}
                     aria-label={copy.timelineScrub}
                   />
+                  {/* The bounds label the scrubber's two ends; the controls sit
+                      centred below so "Về hiện tại" never reads as a year. Day
+                      + month: both ends share the year shown in the readout. */}
+                  <div className="timeline-scale" aria-hidden="true">
+                    <span className="timeline-bound">{timelineBoundLabels.min}</span>
+                    <span className="timeline-bound">{timelineBoundLabels.max}</span>
+                  </div>
                   <div className="timeline-meta">
-                    <span className="timeline-bound">{new Date(timelineMin).getUTCFullYear()}</span>
                     <label className="timeline-speed">
                       <span>{copy.timelineSpeed}</span>
                       <select
@@ -1196,7 +1266,6 @@ export function PortfolioExperience({
                     <button type="button" className="btn-text" onClick={jumpTimelineToNow}>
                       <Icon name="rewind" /> {copy.timelineNow}
                     </button>
-                    <span className="timeline-bound">{new Date(timelineMax).getUTCFullYear()}</span>
                   </div>
                 </section>
               ) : null}
@@ -1236,7 +1305,7 @@ export function PortfolioExperience({
             <h2 className="sr-only" id="projects-title">
               {copy.projectsTitle} · {copy.projectsCount(mappedProjects.length)}
             </h2>
-            <p className="index-hint">{copy.indexHint}</p>
+            <p className="index-hint">{exploreMode ? copy.exploreNote : copy.indexHint}</p>
             <ul ref={indexListRef}>
               {mappedProjects.map((project) => {
                 const active = selectedProject?.id === project.id;

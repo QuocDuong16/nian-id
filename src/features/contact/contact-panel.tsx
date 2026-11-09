@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Icon } from "@/components/icon";
 import { useDialog } from "@/features/portfolio/use-dialog";
@@ -79,8 +80,11 @@ export function ContactPanel({
           send: "Gửi lời nhắn",
           sending: "Đang gửi…",
           sent: "Đã nhận được lời nhắn. Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
-          error: "Chưa thể gửi lúc này. Nội dung bạn viết vẫn còn nguyên; vui lòng thử lại.",
+          error:
+            "Chưa thể gửi lúc này. Nếu bạn vừa gửi liên tiếp, hãy chờ vài giây rồi thử lại — nội dung vẫn còn nguyên.",
+          retry: "Gửi lại",
           close: "Đóng",
+          browseProjects: "Xem lại các dự án",
           cancel: "Để sau",
           privacy: "Chỉ dùng để trả lời bạn. Địa chỉ IP thô không được lưu.",
           nameRequired: "Cho mình biết tên của bạn.",
@@ -101,8 +105,10 @@ export function ContactPanel({
           sending: "Sending…",
           sent: "Message received. Thanks for stopping by — I will get back to you soon.",
           error:
-            "The message could not be sent just now. Your text is still here; please try again.",
+            "The message could not be sent just now. If you just sent another one, wait a few seconds and try again — your text is still here.",
+          retry: "Try again",
           close: "Close",
+          browseProjects: "Browse the projects",
           cancel: "Not now",
           privacy: "Used only to reply. Raw IP addresses are not stored.",
           nameRequired: "Please add your name.",
@@ -247,9 +253,15 @@ export function ContactPanel({
         {status === "sent" ? (
           <div className="contact-success" role="status" tabIndex={-1} ref={successRef}>
             <p>{copy.sent}</p>
-            <button className="btn-primary" onClick={onClose}>
-              {copy.close}
-            </button>
+            <div className="contact-success-actions">
+              <button className="btn-primary" onClick={onClose}>
+                {copy.close}
+              </button>
+              {/* One quiet step after the moment: back to the work itself. */}
+              <Link className="btn-text" href={`/${locale}#projects`} onClick={onClose}>
+                {copy.browseProjects}
+              </Link>
+            </div>
           </div>
         ) : (
           <form
@@ -320,8 +332,9 @@ export function ContactPanel({
               </p>
             ) : null}
             <div className="sheet-actions">
-              <button className="btn-primary" disabled={status === "sending"}>
-                {status === "sending" ? copy.sending : copy.send} <Icon name="send" />
+              <button type="submit" className="btn-primary" disabled={status === "sending"}>
+                {status === "sending" ? copy.sending : status === "error" ? copy.retry : copy.send}{" "}
+                <Icon name="send" />
               </button>
               <button type="button" className="btn-text" onClick={onClose}>
                 {copy.cancel}

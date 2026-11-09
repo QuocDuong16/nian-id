@@ -125,8 +125,8 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
     locale === "vi"
       ? {
           meta: isSun
-            ? `Mặt Trời và các quỹ đạo hành tinh · tỉ lệ trình bày`
-            : `${bodyName} · ${distanceAu!.toFixed(2)} AU khỏi Mặt Trời`,
+            ? `${projectTitle} — Mặt Trời và các quỹ đạo hành tinh · tỉ lệ trình bày`
+            : `${projectTitle} — ${bodyName} · ${distanceAu!.toFixed(2)} AU khỏi Mặt Trời`,
           caption:
             "Hình học quỹ đạo theo yếu tố Kepler trung bình, vẽ ở tỉ lệ trình bày của trang — không phải tỉ lệ thật.",
           aria: isSun
@@ -135,8 +135,8 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
         }
       : {
           meta: isSun
-            ? `The Sun and the planetary orbits · presentation scale`
-            : `${bodyName} · ${distanceAu!.toFixed(2)} AU from the Sun`,
+            ? `${projectTitle} — the Sun and the planetary orbits · presentation scale`
+            : `${projectTitle} — ${bodyName} · ${distanceAu!.toFixed(2)} AU from the Sun`,
           caption:
             "Orbit geometry from mean Kepler elements, drawn at the site's presentation scale — not to scale.",
           aria: isSun
@@ -162,11 +162,16 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
       >
         <g aria-hidden="true" className="case-plate-guides">
           {contextGuides.map((guide) => (
-            <path key={guide.key} d={toPath(guide.points)} />
+            <path key={guide.key} d={toPath(guide.points)} vectorEffect="non-scaling-stroke" />
           ))}
         </g>
         {primary ? (
-          <path className="case-plate-orbit" d={toPath(primaryGuide)} aria-hidden="true" />
+          <path
+            className="case-plate-orbit"
+            d={toPath(primaryGuide)}
+            aria-hidden="true"
+            vectorEffect="non-scaling-stroke"
+          />
         ) : null}
         <circle
           className="case-plate-sun"
@@ -183,6 +188,7 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
               y1={sunScreen.y}
               x2={bodyScreen.x}
               y2={bodyScreen.y}
+              vectorEffect="non-scaling-stroke"
             />
             <circle className="case-plate-body" cx={bodyScreen.x} cy={bodyScreen.y} r={5} />
           </g>

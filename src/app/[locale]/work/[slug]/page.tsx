@@ -59,7 +59,8 @@ export default async function CaseStudyPage({ params }: PageProps) {
           status: "Trạng thái",
           orbit: "Quỹ đạo",
           contactTitle: "Bắt đầu một cuộc trò chuyện",
-          contactBody: "Một lời nhắn thật về điều bạn đang nghĩ.",
+          contactBody: "Một lời nhắn thật về điều bạn đang nghĩ gì.",
+          draftNote: "Case study này đang được viết thêm — ghé lại sau để đọc phần tiếp theo.",
           previous: "Dự án trước",
           next: "Dự án tiếp",
           projects: "Danh sách dự án",
@@ -76,6 +77,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
           orbit: "Orbit",
           contactTitle: "Start a conversation",
           contactBody: "A real message about what you are thinking.",
+          draftNote: "This case study is still being written — check back for the next part.",
           previous: "Previous project",
           next: "Next project",
           projects: "Project index",
@@ -199,6 +201,14 @@ export default async function CaseStudyPage({ params }: PageProps) {
                   ) : null}
                 </section>
               ))}
+              {/* A thin reading body must say so honestly instead of looking
+                  like the whole story: one quiet status line under one or zero
+                  written sections. */}
+              {project.sections.length < 2 ? (
+                <p className="case-draft-note" role="note">
+                  {copy.draftNote}
+                </p>
+              ) : null}
             </div>
           </div>
 

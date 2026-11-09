@@ -155,6 +155,71 @@ function toastAgreesWithStatus(toast: string, status: string) {
   return false;
 }
 
+test("dragging the sky never selects overlay text", async ({ page }) => {
+  await page.goto("/vi");
+  await waitForScene(page);
+  const canvas = page.locator(".render-canvas");
+  const box = await canvas.boundingBox();
+  expect(box).toBeTruthy();
+  const centerX = box!.x + box!.width / 2;
+  const centerY = box!.y + box!.height / 2;
+  await page.mouse.move(centerX, centerY);
+  await page.mouse.down();
+  await page.mouse.move(centerX + 220, centerY + 90, { steps: 10 });
+  await page.mouse.up();
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+  // The hero is a pointer pass-through: a drag starting on the headline is
+  // still a sky drag, not a text selection.
+  const headline = page.locator(".hero h1");
+  const heroBox = await headline.boundingBox();
+  expect(heroBox).toBeTruthy();
+  await page.mouse.move(heroBox!.x + heroBox!.width / 2, heroBox!.y + heroBox!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(heroBox!.x + heroBox!.width / 2 + 160, heroBox!.y + heroBox!.height / 2, {
+    steps: 8,
+  });
+  await page.mouse.up();
+  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
+});
+
+test("the composed reset view keeps every mapped body inside the frame", async ({ page }) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 1280) < 900,
+    "desktop composition contract; the mobile strip is an intentional crop",
+  );
+  await page.goto("/vi");
+  await waitForScene(page);
+  // The first paint reports the composed framing through the settle callback.
+  const raw = await page.locator(".atlas-stage").getAttribute("data-sky-bounds");
+  expect(raw).toBeTruthy();
+  const bounds = JSON.parse(raw!) as Record<string, { cx: number; cy: number; r: number }>;
+  const viewport = page.viewportSize()!;
+  expect(Object.keys(bounds)).toHaveLength(5);
+  for (const [slug, probe] of Object.entries(bounds)) {
+    expect(probe.cx - probe.r, `${slug} left edge`).toBeGreaterThanOrEqual(-1);
+    expect(probe.cx + probe.r, `${slug} right edge`).toBeLessThanOrEqual(viewport.width + 1);
+    expect(probe.cy - probe.r, `${slug} top edge`).toBeGreaterThanOrEqual(-1);
+    expect(probe.cy + probe.r, `${slug} bottom edge`).toBeLessThanOrEqual(viewport.height + 1);
+  }
+});
+
+test("the explore CTA plays a camera pull-back beat", async ({ page }) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 1280) < 900,
+    "desktop beat; mobile enters explore by scrolling to the index",
+  );
+  await page.goto("/vi");
+  await waitForScene(page);
+  await page.locator(".hero-actions .btn-primary").click();
+  await expect(page.locator(".atlas")).toHaveClass(/is-exploring/);
+  await expect(page.locator(".atlas-stage")).toHaveAttribute("data-flight-ms", /5[0-9]\d/);
+  await page.locator(".explore-exit").click();
+  await expect(page.locator(".atlas")).not.toHaveClass(/is-exploring/);
+  // Exiting must not drop focus onto body: the hero is hidden while
+  // exploring, so the restore waits for the state to commit.
+  await expect(page.locator(".hero-actions .btn-primary")).toBeFocused();
+});
+
 test("keeps document language and skip link in sync across locale changes", async ({ page }) => {
   await page.goto("/vi");
   await page.getByRole("link", { name: "EN", exact: true }).click();
@@ -227,7 +292,8 @@ test("keeps the typed message when rate limited", async ({ page }) => {
   await page.getByLabel("Message").fill("A rate-limited message must stay editable.");
   await page.getByRole("button", { name: /Send message/ }).click();
   await expect(page.locator(".form-error")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Send message/ })).toBeEnabled();
+  // The primary action becomes an explicit retry once sending fails.
+  await expect(page.getByRole("button", { name: /Try again/ })).toBeEnabled();
   await expect(page.getByLabel("Message")).toHaveValue(
     "A rate-limited message must stay editable.",
   );
@@ -236,7 +302,9 @@ test("keeps the typed message when rate limited", async ({ page }) => {
 test("case study keeps its facts, sections, neighbours and project contact", async ({ page }) => {
   await page.goto("/vi/work/nian-home");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nian Home");
-  await expect(page.getByText("Bối cảnh")).toBeVisible();
+  // "Bối cảnh" appears twice now: as the on-page index link and the section h2.
+  await expect(page.getByRole("heading", { name: "Bối cảnh" })).toBeVisible();
+  await expect(page.locator(".case-index a")).toHaveCount(3);
   const next = page.locator(".case-next a.is-next");
   await expect(next).toBeVisible();
   const nextTitle = (await next.locator("strong").textContent())?.trim();

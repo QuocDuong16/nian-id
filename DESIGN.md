@@ -351,10 +351,15 @@ AU readouts) — never as a "technical" costume.
 - **Stage**: the Babylon canvas full-bleed; the SSR **static plate** behind it (visible while
   loading and whenever WebGL cannot run); five sky labels (project titles only); the scene status
   (bottom-left); three 44px round controls (sound/time/settings) with popovers (bottom-right).
-  Sky labels keep clear of the hero's box while the hero is visible.
+  Sky labels keep clear of the hero's box while the hero is visible; a label
+  that cannot fit above its dot flips below it before it hides — a named sky
+  beats a quiet one at laptop heights.
 - **Hero overlay**: upper-left, `top clamp(40px, 9vh, 96px)`, width `min(720px, 56vw)`.
+  The hero never blocks the sky: `pointer-events: none` on the container, re-enabled on its
+  links and buttons, so a drag started near the headline still rotates the view.
   h1 ≤2 lines at ≤22ch; deck (heroAccent) 24px; intro 17px/52ch; primary "Khám phá quỹ đạo"
-  (enters exploration — never zooms or opens a project) + a text link to the first project.
+  (enters exploration with one gentle camera pull-back — never opens a project) + a text link to
+  the first project.
 - **Sky index**: a bottom legend, five 44px items (dot, title, role · year); the active item gets
   the body-colour underline. It is the keyboard path to project selection; hover/focus lights the
   body's sky label.
@@ -377,7 +382,13 @@ AU readouts) — never as a "technical" costume.
 - The flight is an explicit tween (320–700ms distance-adaptive). **Targets never linger**: any
   `pointerdown`/`wheel` on the canvas cancels the flight; a new selection replaces it; reset
   returns to the composed system view. The reset composes the system right/down
-  (≤130px, ≤72px) so the hero owns the upper-left field.
+  (≤130px, ≤72px) so the hero owns the upper-left field, and its radius is the framing radius:
+  far enough that the outermost mapped orbit's ellipse (full width, height squashed by the
+  composed pitch) stays inside the viewport once the offset and a 56px sky-label margin are
+  respected — the live counterpart of the static plate's RADIUS 244. Desktop contract only
+  (≥900px): the mobile sky strip keeps its close crop, exactly like the static plate's `slice`.
+  Entering exploration plays one gentle pull-back beat (~560ms) so the mode change is felt;
+  exiting returns to the composed reset.
 
 ### Static plate rules
 
@@ -448,11 +459,13 @@ Contact docks right at 440px; about centres at 880px (radius 12px). Escape close
 
 ### Settings popover
 
-Pure view configuration in three rows — view mode (orbit/galaxy), layers (orbit lines, labels,
-asteroid belt), rotation speed — plus one separated footer action: "Đặt lại góc nhìn" / "Reset
-view", a pure camera reset that closes the popover and flies home to the composed view. No tools
-grab-bag: fullscreen is the browser's own affordance, and camera reset is the popover's only
-momentary action.
+Pure view configuration in three rows — view mode (orbit/galaxy), a collapsible "Lớp hiển thị"
+disclosure (orbit lines, labels, asteroid belt — collapsed until someone tunes layers), rotation
+speed — plus one separated footer action: "Đặt lại góc nhìn" / "Reset view", a pure camera reset
+that closes the popover and flies home to the composed view. No tools grab-bag: fullscreen is the
+browser's own affordance, and camera reset is the popover's only momentary action. The popover
+dismisses on outside `pointerdown` **except on the canvas**: dragging or picking a body is stage
+work, never a dismissal, so a layer toggle survives the drag that follows it.
 
 ### Sky index
 
@@ -474,6 +487,8 @@ real assets arrive through the CMS.
 - `H` home · `S` orbit · `G` galaxy · `O` orbit lines · `L` labels · `R` rotation · `T` time
   machine — the same list the about sheet publishes.
 - While a sheet or the mobile folio is open, scene keys are ignored: the dialog owns the keys.
+- Before the scene is ready, view/layer/timeline keys are ignored too (H excepted) so the
+  settings panel and the status line can never desync from the sky.
 - While the **desktop folio** is open, `S/G/O/L/R/T` are guarded — the folio is the active
   context; only `H` and Escape act, both close the folio and restore focus.
 - Escape closes, in order: popover → timeline → folio. From inside the timeline scrubber or a
