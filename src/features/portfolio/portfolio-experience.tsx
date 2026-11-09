@@ -679,7 +679,7 @@ export function PortfolioExperience({
       window.removeEventListener("popstate", onHashChange);
       window.removeEventListener("hashchange", onHashChange);
     };
-  }, [projectBySlug]);
+  }, [projectByBody, projectBySlug]);
 
   // Camera: focus follows the selection, reset returns to the composed system.
   useEffect(() => {
