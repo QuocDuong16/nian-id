@@ -125,8 +125,8 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
     locale === "vi"
       ? {
           meta: isSun
-            ? `${projectTitle} — Mặt Trời và các quỹ đạo hành tinh · tỉ lệ trình bày`
-            : `${projectTitle} — ${bodyName} · ${distanceAu!.toFixed(2)} AU khỏi Mặt Trời`,
+            ? `${projectTitle}: Mặt Trời và các quỹ đạo hành tinh · tỉ lệ trình bày`
+            : `${projectTitle}: ${bodyName} · ${distanceAu!.toFixed(2)} AU khỏi Mặt Trời`,
           caption:
             "Hình học quỹ đạo theo yếu tố Kepler trung bình, vẽ ở tỉ lệ trình bày của trang — không phải tỉ lệ thật.",
           aria: isSun
@@ -135,8 +135,8 @@ export function CaseOrbitPlate({ locale, bodyKey, projectTitle, renderedAt }: Pl
         }
       : {
           meta: isSun
-            ? `${projectTitle} — the Sun and the planetary orbits · presentation scale`
-            : `${projectTitle} — ${bodyName} · ${distanceAu!.toFixed(2)} AU from the Sun`,
+            ? `${projectTitle}: the Sun and the planetary orbits · presentation scale`
+            : `${projectTitle}: ${bodyName} · ${distanceAu!.toFixed(2)} AU from the Sun`,
           caption:
             "Orbit geometry from mean Kepler elements, drawn at the site's presentation scale — not to scale.",
           aria: isSun

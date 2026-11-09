@@ -203,6 +203,47 @@ test("the composed reset view keeps every mapped body inside the frame", async (
   }
 });
 
+test("only one console panel is open at a time", async ({ page }) => {
+  await page.goto("/vi");
+  await waitForScene(page);
+  await page.keyboard.press("t");
+  await expect(page.locator(".timeline-panel")).toBeVisible();
+  await page.locator(".scene-controls .control[aria-controls='settings-popover']").click();
+  await expect(page.locator(".timeline-panel")).toHaveCount(0);
+  await expect(page.locator("#settings-popover")).toBeVisible();
+  await page.keyboard.press("t");
+  await expect(page.locator("#settings-popover")).toHaveCount(0);
+  await expect(page.locator(".timeline-panel")).toBeVisible();
+});
+
+test("browser Back closes the folio and restores focus to its row", async ({ page }) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 1280) < 900,
+    "desktop folio; the mobile dialog has its own trap",
+  );
+  await page.goto("/vi");
+  await waitForScene(page);
+  const row = page.locator(".sky-item").nth(1);
+  const slug = await row.getAttribute("data-slug");
+  await row.click();
+  await expect(page.locator(".project-dossier")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".project-dossier")).toHaveCount(0);
+  await expect(page.locator(`.sky-item[data-slug="${slug}"]`)).toBeFocused();
+});
+
+test("Escape leaves exploration and returns focus to the hero CTA", async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1280) < 900, "desktop keyboard path");
+  await page.goto("/vi");
+  await waitForScene(page);
+  await page.locator(".hero-actions .btn-primary").click();
+  await expect(page.locator(".atlas")).toHaveClass(/is-exploring/);
+  await expect(page.locator(".explore-pill")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".atlas")).not.toHaveClass(/is-exploring/);
+  await expect(page.locator(".hero-actions .btn-primary")).toBeFocused();
+});
+
 test("the explore CTA plays a camera pull-back beat", async ({ page }) => {
   test.skip(
     (page.viewportSize()?.width ?? 1280) < 900,
@@ -271,6 +312,9 @@ test("keeps the typed message when the send fails", async ({ page }) => {
   await page.getByLabel("Message").fill("A message that must survive a failed send.");
   await page.getByRole("button", { name: /Send message/ }).click();
   await expect(page.locator(".form-error")).toBeVisible();
+  // The disabled submit blurred itself; focus must land on the retry action,
+  // not on body.
+  await expect(page.getByRole("button", { name: /Try again/ })).toBeFocused();
   await expect(page.getByLabel("Message")).toHaveValue(
     "A message that must survive a failed send.",
   );

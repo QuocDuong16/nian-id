@@ -58,6 +58,7 @@ export function ContactPanel({
   const attemptedRef = useRef(false);
   const panelRef = useDialog(true, onClose);
   const successRef = useRef<HTMLDivElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
@@ -66,6 +67,9 @@ export function ContactPanel({
 
   useEffect(() => {
     if (status === "sent") successRef.current?.focus();
+    // A failed send must not leave focus on body: the submit button blurs
+    // itself while disabled, so the retry action takes focus back.
+    if (status === "error") retryRef.current?.focus();
   }, [status]);
 
   const copy =
@@ -332,7 +336,12 @@ export function ContactPanel({
               </p>
             ) : null}
             <div className="sheet-actions">
-              <button type="submit" className="btn-primary" disabled={status === "sending"}>
+              <button
+                type="submit"
+                className="btn-primary"
+                ref={retryRef}
+                disabled={status === "sending"}
+              >
                 {status === "sending" ? copy.sending : status === "error" ? copy.retry : copy.send}{" "}
                 <Icon name="send" />
               </button>

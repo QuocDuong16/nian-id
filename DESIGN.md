@@ -352,14 +352,24 @@ AU readouts) — never as a "technical" costume.
   loading and whenever WebGL cannot run); five sky labels (project titles only); the scene status
   (bottom-left); three 44px round controls (sound/time/settings) with popovers (bottom-right).
   Sky labels keep clear of the hero's box while the hero is visible; a label
-  that cannot fit above its dot flips below it before it hides — a named sky
-  beats a quiet one at laptop heights.
+  that cannot fit above its dot flips below it, and one that cannot live on
+  its own dot hides — the sky index carries the name instead. A label is
+  never detached from its body: a detached label is misinformation.
 - **Hero overlay**: upper-left, `top clamp(40px, 9vh, 96px)`, width `min(720px, 56vw)`.
   The hero never blocks the sky: `pointer-events: none` on the container, re-enabled on its
   links and buttons, so a drag started near the headline still rotates the view.
   h1 ≤2 lines at ≤22ch; deck (heroAccent) 24px; intro 17px/52ch; primary "Khám phá quỹ đạo"
   (enters exploration with one gentle camera pull-back — never opens a project) + a text link to
   the first project.
+
+### Exploration mode
+
+Entering exploration closes an open folio first (the mode is a full-stage state, never a layer
+under a dossier). While exploring, an always-visible 44px "Thoát khám phá / Exit exploration"
+pill sits beside the scene controls, the index hint becomes a mode confirmation, and `Escape`
+leaves the mode when no sheet, folio or panel is open. Before the scene is ready the hero keeps
+its pointer events, so the static plate's project links never take clicks through the headline.
+
 - **Sky index**: a bottom legend, five 44px items (dot, title, role · year); the active item gets
   the body-colour underline. It is the keyboard path to project selection; hover/focus lights the
   body's sky label.
@@ -449,7 +459,9 @@ case-study sheet — which drops the shadow below 900px, where it turns full-ble
 - **Inline validation**: the form is `noValidate`; each field carries a `.field-error` line
   (`paper-negative`, 12.5px) wired with `aria-describedby` + `aria-invalid`; errors appear on
   submit, clear as the field is corrected, and the first invalid field receives focus. Server
-  failures keep the generic alert; typed input is never lost.
+  failures keep the generic alert; typed input is never lost. A failed send also returns focus
+  to the retry action (the disabled submit blurs itself while sending), so the high-stakes
+  moment never strands keyboard focus on body.
 
 ### Sheets (about / contact)
 
@@ -466,6 +478,10 @@ that closes the popover and flies home to the composed view. No tools grab-bag: 
 browser's own affordance, and camera reset is the popover's only momentary action. The popover
 dismisses on outside `pointerdown` **except on the canvas**: dragging or picking a body is stage
 work, never a dismissal, so a layer toggle survives the drag that follows it.
+
+**One console panel at a time.** Opening the timeline closes the sound/settings popover; opening
+a popover closes the timeline. Escape closes the panel that owns the focus, never a hidden one
+underneath.
 
 ### Sky index
 
@@ -491,12 +507,13 @@ real assets arrive through the CMS.
   settings panel and the status line can never desync from the sky.
 - While the **desktop folio** is open, `S/G/O/L/R/T` are guarded — the folio is the active
   context; only `H` and Escape act, both close the folio and restore focus.
-- Escape closes, in order: popover → timeline → folio. From inside the timeline scrubber or a
-  slider, Escape closes the owning panel and refocuses its control button instead of being
-  swallowed.
+- Escape closes, in order: popover → timeline → folio → exploration mode. From inside the
+  timeline scrubber or a slider, Escape closes the owning panel and refocuses its control button
+  instead of being swallowed.
 - Closing the folio restores focus to the invoking legend row — or the closed project's own row —
   after the closed state commits (the legend is inert until then; the restore is effect-timed,
-  not frame-timed).
+  not frame-timed). Browser Back is a close too: it restores focus to the row of the project it
+  closed.
 
 ## Do's and Don'ts
 

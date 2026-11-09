@@ -964,7 +964,6 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
     const cssScaleY = options.canvas.clientHeight / Math.max(1, renderHeight);
     type PlacedRect = { left: number; top: number; right: number; bottom: number };
     const placed: PlacedRect[] = [];
-    let heroBox: PlacedRect | null = null;
     // The hero is an editorial layer composed into the same upper-left field
     // the sky labels float over; while it is visible its box counts as
     // occupied so a label never sits on the headline at the reset view.
@@ -978,13 +977,12 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
         const stageRect = options.labelsRoot.getBoundingClientRect();
         const heroRect = hero.getBoundingClientRect();
         if (heroRect.width > 0 && heroRect.height > 0) {
-          heroBox = {
+          placed.push({
             left: heroRect.left - stageRect.left,
             top: heroRect.top - stageRect.top,
             right: heroRect.right - stageRect.left,
             bottom: heroRect.bottom - stageRect.top,
-          };
-          placed.push(heroBox);
+          });
         }
       }
     }
@@ -1047,16 +1045,14 @@ export async function createUniverse(options: UniverseOptions): Promise<Universe
           top + height > options.canvas.clientHeight;
         return !collides && !outOfBounds;
       };
-      // Above the dot first; when the hero box (or another label) occupies
-      // that spot, flip below the dot, then nudge sideways past the hero's
-      // edge, before giving up on the name — a named sky beats a quiet one at
-      // laptop heights.
-      let left = projected.x * cssScaleX - width / 2;
+      // A label always lives on its own dot: above it, or flipped below it.
+      // A detached label is misinformation, so when neither side fits the
+      // name hides and the sky index carries it instead.
+      const left = projected.x * cssScaleX - width / 2;
       let top = projected.y * cssScaleY - height - gap;
       if (!fits(left, top)) {
         const below = projected.y * cssScaleY + gap;
         if (fits(left, below)) top = below;
-        else if (heroBox && fits(heroBox.right + 4, top)) left = heroBox.right + 4;
       }
       const visible = inView && fits(left, top);
       element.style.left = `${left}px`;

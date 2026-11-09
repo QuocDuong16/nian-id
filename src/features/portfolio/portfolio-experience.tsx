@@ -197,6 +197,7 @@ export function PortfolioExperience({
           indexHint: "Mỗi dự án là một hành tinh — chọn một dự án bên dưới.",
           exploreNote:
             "Bạn đang ở chế độ khám phá — tự do xoay và chọn hành tinh, thoát bất cứ lúc nào.",
+          exploreExitPill: "Thoát khám phá",
           secondary: (title: string) => `Xem ${title}`,
           sceneHint: "Kéo để xoay · Chọn một hành tinh",
           projectOrbit: "Quỹ đạo dự án",
@@ -272,6 +273,7 @@ export function PortfolioExperience({
           indexHint: "Every project is a planet — pick one below.",
           exploreNote:
             "You are exploring — rotate freely and pick a planet, leave whenever you like.",
+          exploreExitPill: "Exit exploration",
           secondary: (title: string) => `View ${title}`,
           sceneHint: "Drag to rotate · Pick a planet",
           projectOrbit: "Project orbit",
@@ -407,6 +409,8 @@ export function PortfolioExperience({
   );
 
   function openTimeline(epochMs: number) {
+    // One panel at a time: the timeline owns the console corner while open.
+    setPopover(null);
     setTimelineOpen(true);
     setTimelinePlaying(false);
     setTimelineEpoch(epochMs);
@@ -449,6 +453,12 @@ export function PortfolioExperience({
     showToast(next === "presentation" ? copy.rotationPresentation : copy.rotationRealtime);
   }
 
+  function togglePopover(next: "sound" | "settings") {
+    // One panel at a time: a popover closes the timeline when it opens.
+    if (timelineOpen && popover !== next) closeTimeline(Date.now());
+    setPopover((value) => (value === next ? null : next));
+  }
+
   function setMode(next: UniverseMode) {
     setModeState(next);
     setSelectedBody(null);
@@ -480,6 +490,9 @@ export function PortfolioExperience({
   }
 
   function startExplore() {
+    // Exploration is a full-stage state: a dossier that happens to be open
+    // closes first instead of silently staying open underneath.
+    if (selectedBody) closeFolio();
     setExploreMode(true);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (narrow) {
@@ -646,6 +659,16 @@ export function PortfolioExperience({
       if (selectedBodyRef.current) {
         historyPushedRef.current = false;
         lastTriggerRef.current = null;
+        // Browser Back is still a "close": restore focus to the row of the
+        // project that just closed, after the closed state commits.
+        const closingProject = [...projectByBody.values()].find(
+          (project) => project.bodyKey === selectedBodyRef.current,
+        );
+        pendingFocusRef.current = closingProject
+          ? (indexListRef.current?.querySelector<HTMLElement>(
+              `.sky-item[data-slug="${closingProject.slug}"]`,
+            ) ?? null)
+          : null;
         setSelectedBody(null);
         setSheetExpanded(false);
       }
@@ -778,6 +801,7 @@ export function PortfolioExperience({
         if (popover) setPopover(null);
         else if (timelineOpen) closeTimeline(Date.now());
         else if (selectedBody) closeFolio();
+        else if (exploreMode) exitExplore();
         return;
       }
 
@@ -919,7 +943,7 @@ export function PortfolioExperience({
                 </Link>
               ) : null}
             </div>
-            <p className="hero-hint">{copy.sceneHint}</p>
+            {sceneState === "ready" ? <p className="hero-hint">{copy.sceneHint}</p> : null}
             <button type="button" className="explore-exit" onClick={exitExplore}>
               {copy.exploreExit}
             </button>
@@ -963,12 +987,17 @@ export function PortfolioExperience({
               ref={consoleRef}
               inert={selectedProject && !narrow ? true : undefined}
             >
+              {exploreMode ? (
+                <button type="button" className="control explore-pill" onClick={exitExplore}>
+                  {copy.exploreExitPill}
+                </button>
+              ) : null}
               {sceneState === "ready" ? (
                 <div className="scene-controls">
                   <button
                     type="button"
                     className="control"
-                    onClick={() => setPopover((value) => (value === "sound" ? null : "sound"))}
+                    onClick={() => togglePopover("sound")}
                     aria-expanded={popover === "sound"}
                     aria-controls="sound-popover"
                     aria-label={copy.sound}
@@ -990,9 +1019,7 @@ export function PortfolioExperience({
                   <button
                     type="button"
                     className="control"
-                    onClick={() =>
-                      setPopover((value) => (value === "settings" ? null : "settings"))
-                    }
+                    onClick={() => togglePopover("settings")}
                     aria-expanded={popover === "settings"}
                     aria-controls="settings-popover"
                     aria-label={copy.settings}

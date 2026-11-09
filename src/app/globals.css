@@ -571,8 +571,9 @@ img {
   position: absolute;
   z-index: 4;
   left: var(--gutter);
-  /* Clears the sky index and its hint line (14 + 44 + hint ≈ 82px). */
-  bottom: 94px;
+  /* Clears the sky index and its hint line (14 + 44 + hint ≈ 82px) plus a
+     breathing gap above the hint. */
+  bottom: 100px;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -603,6 +604,17 @@ img {
 .scene-controls {
   display: flex;
   gap: 8px;
+}
+
+/* Explore mode's always-visible exit: one 44px-tall pill beside the controls
+   (compound selector so the 44px square base never wins). */
+.control.explore-pill {
+  width: auto;
+  padding: 0 18px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 .control {
@@ -1254,10 +1266,20 @@ img {
 .atlas[data-view-mode="galaxy"] .sky-item-meta,
 .atlas[data-view-mode="galaxy"] .index-hint,
 .atlas[data-view-mode="galaxy"] .sky-status,
-.atlas[data-view-mode="galaxy"] .hero .btn-text {
+.atlas[data-view-mode="galaxy"] .hero .btn-text,
+.atlas[data-view-mode="galaxy"] .hero h1,
+.atlas[data-view-mode="galaxy"] .hero-deck,
+.atlas[data-view-mode="galaxy"] .hero .intro {
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.95),
     0 0 10px rgba(0, 0, 0, 0.8);
+}
+
+/* Before the scene is alive the static plate shows through: the hero must
+   swallow clicks again, or its headline becomes a hole onto the plate's
+   project links. */
+.atlas:not([data-scene-state="ready"]) .hero {
+  pointer-events: auto;
 }
 
 .ledger-empty {
@@ -2534,6 +2556,7 @@ kbd {
   }
 
   .sky-item .icon {
+    display: block;
     grid-column: 3;
     grid-row: 1 / 3;
     align-self: center;
