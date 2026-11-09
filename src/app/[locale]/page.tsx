@@ -5,6 +5,7 @@ import { StaticSky } from "@/features/portfolio/static-sky";
 import { isLocale } from "@/lib/locales";
 import { getPortfolio } from "@/server/repositories/portfolio";
 import { createContactToken } from "@/server/services/contact-token";
+import { requestEpochMs } from "@/server/services/request-clock";
 
 export const dynamic = "force-dynamic";
 
@@ -36,11 +37,9 @@ export default async function PortfolioPage({ params }: PageProps) {
   if (!isLocale(locale)) notFound();
   const [payload, contactToken] = await Promise.all([getPortfolio(locale), createContactToken()]);
   // One reference epoch shared by the static plate (server) and the scene
-  // (client) so hydration and the first sky frame agree. This is a server
-  // component: the value is computed once per request and serialized into the
-  // RSC payload, so the purity rule's render-time concern does not apply.
-  // eslint-disable-next-line react-hooks/purity
-  const renderedAt = Date.now();
+  // (client) so hydration and the first sky frame agree. The clock read lives
+  // in the server layer; the value is serialized into the RSC payload.
+  const renderedAt = requestEpochMs();
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Person",

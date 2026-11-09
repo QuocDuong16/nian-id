@@ -12,6 +12,7 @@ import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
 import { isLocale } from "@/lib/locales";
 import { getPublishedProject, getPublishedProjectIndex } from "@/server/repositories/portfolio";
 import { createContactToken } from "@/server/services/contact-token";
+import { requestEpochMs } from "@/server/services/request-clock";
 
 export const dynamic = "force-dynamic";
 
@@ -85,10 +86,9 @@ export default async function CaseStudyPage({ params }: PageProps) {
         };
 
   const headings = project.sections.filter((section) => section.heading);
-  // Server component: one epoch per request, serialized into the RSC payload,
-  // so the purity rule's render-time concern does not apply.
-  // eslint-disable-next-line react-hooks/purity
-  const renderedAt = Date.now();
+  // Server component: one epoch per request, read in the server layer and
+  // serialized into the RSC payload.
+  const renderedAt = requestEpochMs();
 
   return (
     <div className="case-shell" {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}>
