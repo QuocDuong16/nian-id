@@ -150,10 +150,10 @@ jobs:
       - name: Set up Node.js
         uses: https://data.forgejo.org/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26.9.0"
+          node-version: "26.13.1"
 
       - name: Install pinned bun
-        run: npm install --global bun@1.4.2
+        run: npm install --global bun@1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -276,10 +276,10 @@ jobs:
       - name: Set up Node.js
         uses: https://data.forgejo.org/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26.9.0"
+          node-version: "26.13.1"
 
       - name: Install pinned bun
-        run: npm install --global bun@1.4.2
+        run: npm install --global bun@1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
