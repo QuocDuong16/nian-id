@@ -343,6 +343,7 @@ export const contactMessages = pgTable(
     spamScore: integer("spam_score").notNull().default(0),
     clientHash: text("client_hash").notNull(),
     sourcePath: text("source_path").notNull(),
+    idempotencyKey: text("idempotency_key"),
     readAt: timestamp("read_at", { withTimezone: true }),
     repliedAt: timestamp("replied_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -351,6 +352,7 @@ export const contactMessages = pgTable(
   (table) => [
     index("contact_messages_status_created_idx").on(table.status, table.createdAt),
     index("contact_messages_client_created_idx").on(table.clientHash, table.createdAt),
+    uniqueIndex("contact_messages_idempotency_key_idx").on(table.idempotencyKey),
   ],
 );
 

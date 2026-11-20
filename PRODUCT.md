@@ -40,8 +40,13 @@ Confirmed public capabilities:
 
 - Bilingual home experience with project selection, orbit and galaxy views, project detail panels, and an about modal.
 - Case study pages with Markdown sections, optional media, and project facts (role, year, focus, status).
+- A project dossier that opens from the ledger or a planet, with direct case-study and prefilled-contact actions; on mobile it is a full-screen sheet.
+- Case-study previous/next navigation within the published project order and a project-specific contact entry point.
+- Accessible about/contact sheets with focus trapping, Escape close, restored focus, and explicit sending/sent/error states.
+- Idempotent contact submissions: a retry of the same payload with the same key never creates a second message, while reusing a key with edited content is rejected.
 - Procedural ambient audio player with track switching and volume control; the tracks are generated in the browser, not streamed files.
 - Timeline scrubber that moves the scene through simulated dates within the current year.
+- WebGL preflight and initialization watchdog: when the scene cannot start, an explicit fallback notice appears and all project content remains available.
 - Locale switching and canonical/hreflang metadata for both languages.
 - Contact form with validation, signed dwell token, same-origin check, honeypot, spam scoring, and rate limits.
 
@@ -86,7 +91,8 @@ Undecided or pending:
 
 ## Accessibility & Inclusion
 
-- Observed public-UI provisions: skip link, visible focus styling, aria labels and live regions, keyboard shortcuts (`H`, `G`, `S`, `L`, `T`), `prefers-reduced-motion` and `prefers-contrast` overrides.
+- Observed public-UI provisions: skip link, visible focus styling, aria labels and live regions, keyboard shortcuts (`H`, `G`, `S`, `L`, `T`), `prefers-reduced-motion` and `prefers-contrast` overrides. Shortcuts are ignored while a sheet or the mobile dossier modal is open.
+- Public sheets trap focus, close on Escape, and restore the original opener even after a nested sheet is opened and closed; every control has an accessible name; audited controls measure at least 44×44px. Document `lang` and the skip link follow client-side locale changes, and admin chrome is English.
 - WebGL failure must degrade to fully available project content with an explicit message, not a blank or blocked page.
 - Vietnamese diacritics must render correctly; the font stack includes a Vietnamese subset.
 - Project identity cannot rely on planet color alone; labels and text must carry the same meaning.

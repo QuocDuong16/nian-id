@@ -63,7 +63,7 @@ export default async function CapabilitiesPage({
 
   return (
     <>
-      <PageHeader eyebrow="Content" title="Skills & technologies" />
+      <PageHeader title="Skills & technologies" />
       <ListFilters
         searchPlaceholder="Search by name or slug…"
         filters={[

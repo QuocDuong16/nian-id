@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
+const port = new URL(baseURL).port || "3000";
+const production = process.env.E2E_PRODUCTION === "1";
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: false,
@@ -7,10 +11,12 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: "http://127.0.0.1:3000", trace: "on-first-retry" },
+  use: { baseURL, trace: "on-first-retry" },
   webServer: {
-    command: "node node_modules/next/dist/bin/next dev --hostname 127.0.0.1",
-    url: "http://127.0.0.1:3000/api/health",
+    command: production
+      ? `PORT=${port} HOSTNAME=localhost node scripts/start-e2e-server.mjs`
+      : `node node_modules/next/dist/bin/next dev --hostname localhost -p ${port}`,
+    url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

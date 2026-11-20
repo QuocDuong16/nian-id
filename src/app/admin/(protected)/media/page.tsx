@@ -45,7 +45,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHeader eyebrow="Object storage" title="Media library" />
+      <PageHeader title="Media library" />
       <FormSection
         title="Upload"
         description="Files go directly to object storage through a short-lived URL, then the server verifies their size and signature."

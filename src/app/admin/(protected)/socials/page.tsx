@@ -38,7 +38,7 @@ export default async function SocialsPage({
 
   return (
     <>
-      <PageHeader eyebrow="Content" title="Social links" />
+      <PageHeader title="Social links" />
       <ListFilters
         searchPlaceholder="Search platform, label or URL…"
         filters={[

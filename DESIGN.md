@@ -1,423 +1,559 @@
 ---
 name: Nian Portfolio
-description: A bilingual orbital atelier for products, systems, and creative technology.
+description: An interactive night sky where every project is a named body in a live Solar System.
 colors:
-  paper: "#040507"
-  glass: "rgba(12, 14, 17, 0.72)"
-  ink: "#f4f1e8"
-  muted: "#9c9b98"
-  quiet: "#6e706f"
-  line: "rgba(255, 255, 255, 0.12)"
-  accent: "#f0c56b"
-  signal-green: "#8ddca5"
-  danger-soft: "#e9a4a4"
-  ink-inverse: "#15120b"
+  bg: "#000000"
+  surface: "#0e0e0f"
+  surface-2: "#171719"
+  ink: "#f4f4f2"
+  muted: "#b4b4b4"
+  faint: "#949494"
+  line: "#232323"
+  control: "#767676"
+  control-edge: "#2a2a2a"
+  control-hover: "#3d3d3d"
+  ink-hover: "#ffffff"
+  paper: "#f1ece3"
+  paper-field: "#e7e0d4"
+  paper-ink: "#17140f"
+  paper-muted: "#5c5347"
+  paper-rule: "#d5ccbd"
+  paper-negative: "#9d2f45"
+  positive: "#3fc07a"
+  positive-bg: "#172a1d"
+  negative: "#e5566f"
+  negative-bg: "#2c1a20"
+  warning: "#e5b85e"
+  warning-bg: "#2c2416"
   body-sun: "#f6b84c"
   body-earth: "#4e89bb"
   body-mars: "#ad5837"
   body-jupiter: "#b99571"
   body-saturn: "#c4aa6b"
-  admin-bg: "#0b0d11"
-  admin-surface: "#12161d"
-  admin-surface-subtle: "#0f1319"
-  admin-surface-raised: "#181d26"
-  admin-border: "#303744"
-  admin-border-soft: "#242b35"
-  admin-text: "#f3f1eb"
-  admin-muted: "#aab0ba"
-  admin-quiet: "#7f8794"
-  admin-accent: "#e3bf78"
-  admin-success: "#75c98e"
-  admin-warning: "#e5b85e"
-  admin-danger: "#eb8585"
+  scene-body-sun: "#ffd36a"
+  scene-body-mercury: "#9d978d"
+  scene-body-venus: "#e3b877"
+  scene-body-earth: "#4b8eea"
+  scene-body-moon: "#c9c9c2"
+  scene-body-mars: "#c76542"
+  scene-body-jupiter: "#d3ad84"
+  scene-body-saturn: "#e2c58f"
+  scene-body-uranus: "#8fdde5"
+  scene-body-neptune: "#426ee8"
+  scene-body-ceres: "#aaa69e"
+  scene-body-pluto: "#c3aa92"
+  atmosphere-earth: "#69b9ff"
+  atmosphere-venus: "#f2c684"
+  atmosphere-neptune: "#4e7dff"
+  sky-orbit: "#2f2f31"
+  admin-danger-edge: "#4a2a31"
+  admin-danger-hover: "#3a2027"
+  og-subtle: "#aaa79f"
+  og-accent: "#5a4520"
 typography:
   display:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "clamp(2.5rem, 4.7vw, 4.5rem)"
-    fontWeight: 600
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2.6rem, 5vw, 4.4rem)"
+    fontWeight: 400
     lineHeight: 0.98
-    letterSpacing: "-0.04em"
-  headline:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "clamp(2.15rem, 4vw, 3.4rem)"
-    fontWeight: 600
-    lineHeight: 1.04
-    letterSpacing: "-0.04em"
-  title:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "clamp(1.75rem, 3vw, 2.25rem)"
-    fontWeight: 600
-    lineHeight: 1.15
-    letterSpacing: "-0.04em"
+    letterSpacing: "-0.03em"
+  folio-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2rem, 2.6vw, 2.75rem)"
+    fontWeight: 400
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+  sheet-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.9rem, 3vw, 2.6rem)"
+    fontWeight: 400
+    lineHeight: 1.08
+    letterSpacing: "-0.02em"
+  deck:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.15rem, 1.5vw, 1.45rem)"
+    fontWeight: 300
+    lineHeight: 1.35
+  section-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.55rem, 2.3vw, 1.95rem)"
+    fontWeight: 400
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   body:
     fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "1rem"
+    fontSize: "17px"
     fontWeight: 400
-    lineHeight: 1.7
-    letterSpacing: "0em"
-  field:
+    lineHeight: 1.6
+  ui:
     fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.5
-    letterSpacing: "0em"
-  button:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "0em"
-  nav:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: "0em"
-  tag:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "11px"
+    fontSize: "13px"
     fontWeight: 500
     lineHeight: 1.2
-    letterSpacing: "0.025em"
-  label:
+  meta:
     fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.055em"
+    fontSize: "12px"
+    fontWeight: 400
+    lineHeight: 1.35
   micro:
     fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "10px"
-    fontWeight: 700
+    fontSize: "11px"
+    fontWeight: 400
+    lineHeight: 1.4
+  label-sm:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "11.5px"
+    fontWeight: 400
+    lineHeight: 1.35
+  meta-strong:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    lineHeight: 1.5
+  control-body:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.55
+  prose:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
+    lineHeight: 1.75
+  numeral:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "22px"
+    fontWeight: 400
     lineHeight: 1.2
-    letterSpacing: "0.055em"
-  control:
+  numeral-lg:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "24px"
+    fontWeight: 500
+    lineHeight: 1.2
+  base:
     fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "0.8125rem"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "0em"
-  metric:
-    fontFamily: "Be Vietnam Pro, sans-serif"
-    fontSize: "42px"
-    fontWeight: 600
-    lineHeight: 1
-    letterSpacing: "-0.04em"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.6
+  timecode:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "10px"
+    fontWeight: 400
+    lineHeight: 1.2
+  wordmark:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "20px"
+    fontWeight: 500
+    lineHeight: 1.2
+  folio-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "21px"
+    fontWeight: 300
+    lineHeight: 1.35
+  prose-h2:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "28px"
+    fontWeight: 400
+    lineHeight: 1.2
+  prose-h3:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "22px"
+    fontWeight: 400
+    lineHeight: 1.2
+  pull-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.3rem, 2vw, 1.7rem)"
+    fontWeight: 300
+    lineHeight: 1.35
+  contact-title:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.35rem, 2vw, 1.7rem)"
+    fontWeight: 400
+    lineHeight: 1.2
+  about-quote:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.2rem"
+    fontWeight: 300
+    lineHeight: 1.45
+  state-display:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(2rem, 5vw, 3.4rem)"
+    fontWeight: 500
+    lineHeight: 1.1
+  display-mobile:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.9rem, 7.2vw, 2.2rem)"
+    fontWeight: 400
+    lineHeight: 0.98
+  display-compact:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.85rem"
+    fontWeight: 400
+    lineHeight: 0.98
+  sheet-head-mobile:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "1.8rem"
+    fontWeight: 400
+    lineHeight: 1.08
+  code:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "0.9em"
 rounded:
-  keyboard: "5px"
-  segmented: "7px"
-  field: "8px"
-  control: "9px"
-  action: "10px"
-  row: "11px"
-  media: "14px"
-  bar: "16px"
-  panel: "18px"
-  modal: "22px"
+  card: "10px"
+  sheet: "12px"
+  control: "6px"
+  chip: "4px"
+  note: "3px"
+  media: "2px"
+  admin: "8px"
   pill: "999px"
-  admin-sm: "8px"
-  admin-md: "12px"
-  admin-lg: "16px"
 spacing:
-  xs: "6px"
-  sm: "10px"
-  md: "18px"
-  lg: "22px"
-  xl: "30px"
-  section: "56px"
-components:
-  button-primary:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.ink-inverse}"
-    typography: "{typography.button}"
-    rounded: "{rounded.action}"
-    padding: "0 17px"
-    height: "42px"
-  button-ghost:
-    backgroundColor: "rgba(8, 9, 11, 0.54)"
-    textColor: "{colors.ink}"
-    typography: "{typography.button}"
-    rounded: "{rounded.action}"
-    padding: "0 17px"
-    height: "42px"
-  nav-item:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
-    typography: "{typography.button}"
-    padding: "8px 12px"
-  mode-switch-active:
-    backgroundColor: "rgba(255, 255, 255, 0.09)"
-    textColor: "{colors.ink}"
-    typography: "{typography.nav}"
-    rounded: "{rounded.segmented}"
-    padding: "7px 10px"
-  icon-button:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
-    rounded: "{rounded.control}"
-    size: "34px"
-    height: "34px"
-  chip:
-    backgroundColor: "transparent"
-    textColor: "{colors.muted}"
-    rounded: "{rounded.control}"
-    size: "32px"
-    height: "32px"
-  chip-active:
-    backgroundColor: "rgba(240, 197, 107, 0.08)"
-    textColor: "{colors.accent}"
-    rounded: "{rounded.control}"
-    size: "32px"
-    height: "32px"
-  glass-panel:
-    backgroundColor: "{colors.glass}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.panel}"
-    padding: "22px"
-  project-tag:
-    backgroundColor: "transparent"
-    textColor: "#bbb8ae"
-    typography: "{typography.tag}"
-    rounded: "{rounded.pill}"
-    padding: "6px 8px"
-  contact-input:
-    backgroundColor: "rgba(255, 255, 255, 0.035)"
-    textColor: "{colors.ink}"
-    typography: "{typography.field}"
-    rounded: "{rounded.field}"
-    padding: "10px 11px"
-  admin-button-primary:
-    backgroundColor: "#dfb469"
-    textColor: "{colors.ink-inverse}"
-    typography: "{typography.control}"
-    rounded: "{rounded.admin-sm}"
-    padding: "0 15px"
-    height: "42px"
-  admin-button-secondary:
-    backgroundColor: "{colors.admin-surface-raised}"
-    textColor: "{colors.admin-text}"
-    typography: "{typography.control}"
-    rounded: "{rounded.admin-sm}"
-    padding: "0 15px"
-    height: "42px"
-  admin-card:
-    backgroundColor: "{colors.admin-surface}"
-    textColor: "{colors.admin-text}"
-    rounded: "{rounded.admin-lg}"
-    padding: "24px"
-  admin-status:
-    backgroundColor: "#202630"
-    textColor: "#bdc3cc"
-    typography: "{typography.button}"
-    rounded: "{rounded.pill}"
-    padding: "3px 9px"
-    height: "26px"
+  gutter: "clamp(20px, 2.6vw, 56px)"
+  rail: "64px desktop / 56px mobile"
+  xs: "4px"
+  sm: "8px"
+  md: "16px"
+  lg: "24px"
 ---
 
-# Design System: Nian Portfolio
+# Design System: Nian Portfolio — Open Sky (v3)
 
 ## Overview
 
-**Creative North Star: "The Orbital Atelier"**
+**North Star: "Open Sky".** The universe _is_ the page. A full-bleed live Solar System fills the
+viewport under a solid 64px rail; the hero copy is an editorial layer composed into the sky's empty
+upper-left field; five project names form a typographic legend along the bottom edge. Selecting a
+project flies the camera to that body and opens the dossier as a bone-paper document laid over the
+night sky.
 
-The public site is a night workshop where each project is placed into orbit. Glass instruments float at the edges of a deep, near-black field; the center belongs to the scene, the planets, and the visitor's hand. It is quiet, technical, and human: warm parchment text, a single brass signal, and measured motion rather than sci-fi chrome. The interface should feel assembled by someone who cares about instruments, not generated by a dashboard theme.
+The design replaces the previous "Night Atlas" split (hero band + ledger column + plate widget).
+The scene is no longer a widget beside content; it is the stage the content floats on.
 
-Components are tactile and confident within that restraint. A button lifts a couple of pixels, a brass gradient catches light on an admin action, a hairline border defines a panel without drawing attention to itself. Depth is literal glass over a real scene: translucent surfaces with magnified blur, an inset highlight, and a deep ambient shadow. The admin surface deliberately trades glass for tonal graphite layers and conventional CMS density so that long editing sessions stay legible.
+**Key characteristics**
 
-The system is bilingual by construction. Vietnamese diacritics are part of the type test, not an afterthought, and every label must survive the uppercase tracking scale without becoming a texture.
+- True black `#000` ground; the interface is a thin editorial layer, not panels.
+- One second material: **A1 warm paper** `#f1ece3` — the dossier, the about/contact sheets, and
+  the full case-study pages all read as documents laid over the sky. A2 dark (`#1a1a1d`) exists as
+  a reference variant, not the default.
+- Display face: **Newsreader** (Latin + Vietnamese, optical size axis), weight 400, tracking
+  −0.03em, leading 0.98 — set large (up to 4.4rem). Text face: **Be Vietnam Pro**, body 17px.
+- Project body colours are data marks only (dots, the highlight mark, the progress line, the orbit
+  plate's body dot). No accent colour exists in the chrome.
+- Motion: one camera flight per selection, 320–700ms (distance-adaptive), `easeInOutCubic`,
+  transform/opacity only, `prefers-reduced-motion` cuts travel and keeps content.
 
-**Key Characteristics:**
+## The two-material rule
 
-- Deep ink field, warm parchment text, one brass accent.
-- Translucent glass panels over a live 3D scene, defined by blur and hairline borders.
-- One sans family; hierarchy comes from weight, scale, and tracking.
-- Rounded instrument geometry: 18px panels, 8–10px controls, pills and circles for celestial or status meaning.
-- Tactile interactions: 1–2px lift, restrained glow, tabular numerals for time and data.
-- A parallel gold-on-graphite admin system with tonal surfaces and conventional CMS patterns.
+The night sky and its chrome are **void**: black, thin, quiet. Anything the visitor _reads for
+long_ — the folio, the about/contact sheets, and the case-study pages — is **paper**: warm bone,
+dark ink, 1px rules. The case study is a paper document floating on the void: the nav and the
+reading-progress bar stay on black, and a shared link opens directly into the material the rest of
+the site promises. Never mix: no paper-coloured text on void, no glass, no gradient, no shadow at
+rest (floating paper keeps exactly one soft shadow).
 
 ## Colors
 
-The palette is **Warm Brass on Ink**: a single warm metallic accent over deep, slightly blue-black ink, with warm parchment text and muted graphite support tones. Project body colors form a separate identification layer; they are not UI accents.
+The palette is two stacked neutrals — void and paper — plus a data-mark set borrowed from the
+bodies themselves. Frontmatter keys are normative; the roles below say where and why.
 
-### Primary
+### Void (the sky and its chrome)
 
-- **Warm Brass** (`{colors.accent}`): The navigational signal. Used for eyebrow labels, the emphasized fragment of the hero headline, active scene chips, the project highlight spine, timeline actions, case-study links and blockquotes, and admin emphasis. It should read as a lit instrument, not a painted surface.
-- **Admin Brass** (`{colors.admin-accent}`): The admin counterpart, slightly deeper and more metallic. Used for the active sidebar rail, section eyebrows, metric icons, focus rings, and the primary action gradient.
+- **Void Ground** (`bg`): the page, the stage behind the canvas, the case-study frame.
+- **Panel** (`surface`, `surface-2`): dark popover fills and code surfaces.
+- **Void Ink** (`ink`): primary text on void; also the selection fill.
+- **Void Muted / Faint** (`muted`, `faint`): secondary text on void.
+- **Hairline** (`line`): 1px separators on void (timeline, popovers, keygrid).
+- **Control** (`control`, `control-edge`): void form edges; hover lifts to `control-hover`
+  #3d3d3d. Ink fills hover one step brighter (`ink-hover` #ffffff).
 
-### Secondary
+### Paper (anything read for long)
 
-- **Quiet Jade** (`{colors.signal-green}` and `{colors.admin-success}`): Availability and success only. The public status dot and admin success states. Its glow is small and local; it never becomes a second brand accent.
+- **Bone Paper** (`paper`): folio, sheets, case-study document ground.
+- **Paper Field** (`paper-field`): inputs, quotes, the observatory plate, panels sunk into the
+  sheet.
+- **Paper Ink** (`paper-ink`): text on paper; the ink button fill (`paper` text).
+- **Paper Muted** (`paper-muted`): secondary text on paper; the plate's context orbit lines.
+- **Paper Rule** (`paper-rule`): 1px document rules — facts tables, field borders, plate frames.
+- **Paper Negative** (`paper-negative`): inline field errors on paper; ≥4.5:1 against `paper`.
 
-### Tertiary
+### Data marks (body colours)
 
-- **Muted Coral** (`{colors.danger-soft}` and `{colors.admin-danger}`): Error copy and destructive admin actions. Never decorative.
-- **Solar Amber** (`{colors.body-sun}`), **Earth Blue** (`{colors.body-earth}`), **Mars Clay** (`{colors.body-mars}`), **Jupiter Sand** (`{colors.body-jupiter}`), **Saturn Brass** (`{colors.body-saturn}`): Project identity colors. They appear in list dots, scene labels, and the atmospheric tint of a case-study page. They identify a mapped body; they do not signal status.
+- **Chrome marks** (`body-sun` #f6b84c, `body-earth` #4e89bb, `body-mars` #ad5837, `body-jupiter`
+  #b99571, `body-saturn` #c4aa6b): the five mapped projects' dots, highlight marks, progress bars.
+- **Scene palette** (`scene-body-*`): the 3D bodies' true colours — sun #ffd36a, mercury #9d978d,
+  venus #e3b877, earth #4b8eea, moon #c9c9c2, mars #c76542, jupiter #d3ad84, saturn #e2c58f,
+  uranus #8fdde5, neptune #426ee8, ceres #aaa69e, pluto #c3aa92. Scene-side only; never chrome.
+- **Atmosphere rims** (`atmosphere-earth` #69b9ff, `atmosphere-venus` #f2c684,
+  `atmosphere-neptune` #4e7dff): shader rim colours for the three gas-shelled bodies.
+- **Sky Orbit** (`sky-orbit` #2f2f31): static-plate orbit guide strokes on void.
 
-### Neutral
+### State and other surfaces
 
-- **Deep Ink** (`{colors.paper}`): The public stage and page background. Slightly blue-black, never pure black.
-- **Smoked Glass** (`{colors.glass}`): The translucent panel fill. It only works over the scene or another real depth source.
-- **Pale Parchment** (`{colors.ink}`): Primary text and the fill of light buttons. Warm off-white, never pure white.
-- **Ink Reverse** (`{colors.ink-inverse}`): Text on light fills and the dark text inside brass admin gradients.
-- **Warm Graphite** (`{colors.muted}`): Secondary body copy, inactive navigation, and metadata.
-- **Quiet Stone** (`{colors.quiet}`): Tertiary labels, captions, and disabled-adjacent copy.
-- **Hairline Ash** (`{colors.line}`): 1px borders, dividers, the 1px gaps in stat grids, and the glass edge.
-- **Admin Ink** (`{colors.admin-bg}`), **Admin Surface** (`{colors.admin-surface}`), **Admin Subtle** (`{colors.admin-surface-subtle}`), **Admin Raised** (`{colors.admin-surface-raised}`), **Admin Border** (`{colors.admin-border}` and `{colors.admin-border-soft}`), **Admin Parchment** (`{colors.admin-text}`), **Admin Graphite** (`{colors.admin-muted}`), **Admin Quiet** (`{colors.admin-quiet}`): The admin tonal ladder. Admin depth comes from these surfaces and their borders, not from glass.
+- **State colours** (`positive`/`negative`/`warning` + their `-bg` wells): void-side status text
+  and the admin workbench wells; the danger zone frames itself in `admin-danger-edge` #4a2a31 and
+  hovers through `admin-danger-hover` #3a2027.
+- **OG Subtle** (`og-subtle` #aaa79f): the social-card image's secondary line; its radial void
+  glow warms through `og-accent` #5a4520.
 
 ### Named Rules
 
-**The Warm Brass Rule.** Brass is a signal, not a surface. It marks orientation, active state, and one emphasis per view; never fill a large panel, card, or page section with it.
+**The Two-Material Rule.** Void and paper never mix inside one component. Long-form reading
+surfaces are paper; everything else stays void.
 
-**The One Signal Rule.** Jade means availability or success; coral means error or destruction; body colors identify projects. Never reuse a status color as decoration or a body color as a status.
+**The Data-Mark Rule.** Body colours mark data — dots, marks, progress, the plate's body dot.
+They are never link, button, or decoration colours.
 
-**The Deep Ink Rule.** Use warm parchment on deep ink. Do not introduce pure white text, pure black backgrounds, or saturated indigo gradients.
+**The Scene-Palette Rule.** `scene-body-*` colours live inside the 3D scene; the chrome uses the
+`body-*` mark set. The two sets are deliberately different values.
 
 ## Typography
 
-**Display Font:** Be Vietnam Pro (with sans-serif fallback; loaded with Latin and Vietnamese subsets, weights 400–700)
-**Body Font:** Be Vietnam Pro (same family)
-**Label/Mono Font:** Be Vietnam Pro for labels; monospace only for inline code and code blocks
-
-**Character:** One humanist sans family carries the whole product. The voice is quiet, technical, and human: tight display tracking for headlines, generous line height for reading, and small uppercase labels that behave like instrument markings. Hierarchy comes from weight and scale, never from a second face.
+**Display font:** Newsreader (variable, opsz axis, Latin + Vietnamese subset), fallback Georgia.
+**Text font:** Be Vietnam Pro (Latin + Vietnamese), fallback system sans.
+**Mono:** ui-monospace, SFMono-Regular, Menlo — for code and measurements only.
 
 ### Hierarchy
 
-- **Display** (600, `clamp(2.5rem, 4.7vw, 4.5rem)`, 0.98, -0.04em): The public hero headline only. The accent fragment may take brass; the rest stays parchment.
-- **Headline** (600, `clamp(2.15rem, 4vw, 3.4rem)`, 1.04, -0.04em): Case-study titles and large page statements.
-- **Title** (600, `clamp(1.75rem, 3vw, 2.25rem)`, 1.15, -0.04em): Project panels, modal headings, and admin page titles. Admin page titles use `clamp(2rem, 3vw, 2.5rem)`.
-- **Body** (400, 1rem, 1.7): Long-form case-study copy. Panel descriptions use 0.875rem at 1.6; admin body copy uses 0.875rem at 1.55–1.65.
-- **Label** (700, 0.75rem, 1.2, 0.055em, uppercase): Navigation, eyebrows, stat labels, tags, and field labels. Do not uppercase sentences or paragraphs.
-- **Control / Button** (600, 12–13px, 1, 0): Public buttons and nav items at 12px; admin buttons at 13px.
-- **Field** (400, 0.875rem, 1.5): Public and admin form values.
-- **Tag** (500, 11px, 1.2, 0.025em, uppercase): Project and capability pills.
-- **Micro** (700, 10px, 1.2, 0.055em, uppercase): Scene captions, telemetry, music time, and the smallest instrument markings.
-- **Metric** (600, 42px, 1, -0.04em, tabular): Admin metric values. Public stats, dates, durations, and orbit numbers also use tabular numerals.
+- **Display** (400, clamp(2.6rem, 5vw, 4.4rem), 0.98, −0.03em): hero and case-study h1.
+- **Folio title** (400, clamp(2rem, 2.6vw, 2.75rem), 1, −0.025em): dossier heading.
+- **Sheet title** (400, clamp(1.9rem, 3vw, 2.6rem), 1.08, −0.02em): about/contact headings.
+- **Deck** (300, clamp(1.15rem, 1.5vw, 1.45rem), 1.35): hero deck, case-study lead, about lead.
+- **Section title** (400, clamp(1.55rem, 2.3vw, 1.95rem), 1.2, −0.02em): case-study sections;
+  prose h2 (28px) / h3 (22px) inside Markdown.
+- **Body** (400, 17px dossier / 16px prose, 1.6–1.75): reading text. The document base is 15px.
+- **UI ladder** (Be Vietnam Pro 400–600): the observed steps are 10, 10.5, 11, 11.5, 12, 12.5, 13,
+  13.5, 14, 15, 15.5, 16, 17px — micro (≤11) only for kbd and hints, meta (12–12.5) for labels and
+  captions, ui (13–14) for controls and facts, 15–16 for mobile body and inputs (16px floor on
+  mobile form fields), 17 for dossier body. The audio track timecode is the one 10px mono
+  measurement (the Code-Mono Rule). The admin workbench keeps its dense chrome: 24px/600 page and
+  login titles, 15px/600 card headings.
+- **Numerals** (Newsreader 400, 20/21/22/24/28/30/32px): quotes, next-titles, stats; tabular-nums
+  where figures align. The timeline date readout is 24px/500; the folio highlight quote 21px/300;
+  the wordmark reads 22px on desktop and 20px at ≤380px.
+- **Prose headings** (Newsreader 400): Markdown h2 28px, h3 22px, line-height 1.2.
+- **Fluid display variants** (Newsreader): pull-quote and about lead clamp(1.3rem, 2vw, 1.7rem)
+  300; case-study contact title clamp(1.35rem, 2vw, 1.7rem) 400; state pages (404/error)
+  clamp(2rem, 5vw, 3.4rem) 500; the mobile hero clamp(1.9rem, 7.2vw, 2.2rem) and 1.85rem at ≤380px;
+  the mobile sheet head 1.8rem; the about quote 1.2rem/300.
 
 ### Named Rules
 
-**The Single Family Rule.** One sans family, Be Vietnam Pro. If hierarchy is unclear, change weight, size, or tracking; do not add a display serif or a second sans.
-
-**The Small Label Rule.** Uppercase labels stay between 10px and 12px with 0.055em tracking. Bigger uppercase type turns the interface into a poster and breaks the instrument voice.
-
-**The Tabular Number Rule.** Stats, dates, durations, orbit indices, and admin metrics use tabular numerals. Proportional digits make live data jump.
+**The Code-Mono Rule.** The mono stack appears only as code, data, or measurement (track times,
+AU readouts) — never as a "technical" costume.
 
 ## Layout
 
-The public experience is a fixed, full-viewport stage. The scene fills the frame; the interface occupies the edges and leaves the center open. The topbar sits 18px from each edge at 62px tall. The project sidebar is 292px wide on the left, 18px from the edge, between 98px from the top and 104px from the bottom. The hero sits at `left: clamp(345px, 26vw, 470px)` with a width of `min(490px, 34vw)`, vertically centered. The info panel is 360px wide on the right, with the same vertical bounds. The bottom control bar spans the remaining width 18px from the edges and is at least 68px tall, laid out as three columns: now-playing, transport, and scene tools. Telemetry sits above the controls on the right.
+### Desktop (≥900px)
 
-The stage adapts by shrinking instrument width, not by reflowing into a conventional page. At 1900px the sidebar grows to 320px and the hero widens. At 1280px the sidebar is 272px. At 1150px the brand subtitle and volume control disappear. At 1000px the sidebar is 240px and music progress hides. At 820px the mode switch and scene tools hide, the info panel moves to 10px insets, and the scene caption disappears. At 720px the sidebar becomes a full-height drawer over the scene, the hero centers and stacks, scene labels hide, and all edge elements respect safe-area insets. At 480px the case-study column narrows and its fact grid collapses to one column.
+- `.atlas` is a fixed viewport grid: `64px` rail + stage.
+- **Rail**: wordmark (Newsreader), three text links (Work/About/Contact), availability, locale.
+  No border; the sky starts below it.
+- **Stage**: the Babylon canvas full-bleed; the SSR **static plate** behind it (visible while
+  loading and whenever WebGL cannot run); five sky labels (project titles only); the scene status
+  (bottom-left); three 44px round controls (sound/time/settings) with popovers (bottom-right).
+  Sky labels keep clear of the hero's box while the hero is visible; a label
+  that cannot fit above its dot flips below it, and one that cannot live on
+  its own dot hides — the sky index carries the name instead. A label is
+  never detached from its body: a detached label is misinformation.
+- **Hero overlay**: upper-left, `top clamp(40px, 9vh, 96px)`, width `min(720px, 56vw)`.
+  The hero never blocks the sky: `pointer-events: none` on the container, re-enabled on its
+  links and buttons, so a drag started near the headline still rotates the view.
+  h1 ≤2 lines at ≤22ch; deck (heroAccent) 24px; intro 17px/52ch; primary "Khám phá quỹ đạo"
+  (enters exploration with one gentle camera pull-back — never opens a project) + a text link to
+  the first project.
 
-Case studies leave the fixed stage for a reading column: content is capped at 820px, with a sticky 2px progress bar and a sticky top navigation. Section rhythm is 56px, the fact grid is four columns divided by 1px hairlines, and the lead blockquote gets 60px of vertical separation. The admin surface is a separate layout: a fixed 248px sidebar, a main column capped at 1480px with `padding: 44px clamp(24px, 4vw, 64px) 112px`, and a sticky in-page nav. At 959px the admin sidebar becomes a drawer and a mobile bar appears; at 680px forms, metrics, and quick cards collapse to one column.
+### Exploration mode
 
-Spacing follows the instrument: 18px gutters, 22px panel padding, 30px internal separation, 56px section breaks, and 1px hairline gaps used as dividers. There is no global 8px spacing scale in the implementation; use these observed values and keep new work on the same rhythm.
+Entering exploration closes an open folio first (the mode is a full-stage state, never a layer
+under a dossier). While exploring, an always-visible 44px "Thoát khám phá / Exit exploration"
+pill sits beside the scene controls, the index hint becomes a mode confirmation, and `Escape`
+leaves the mode when no sheet, folio or panel is open. Before the scene is ready the hero keeps
+its pointer events, so the static plate's project links never take clicks through the headline.
 
-### Named Rules
+- **Sky index**: a bottom legend, five 44px items (dot, title, role · year); the active item gets
+  the body-colour underline. It is the keyboard path to project selection; hover/focus lights the
+  body's sky label.
+- **Folio**: docks right, `clamp(400px, 34vw, 480px)`, full height, paper, header pager
+  (prev/next) + close, scrollable content, actions anchored at the foot. While it is open the
+  hero, index and controls are `inert`.
+- **Case study**: the void shell keeps `case-nav` (back + locale) and the 2px reading-progress
+  bar; the paper document centres at `max-width 1148px` with one soft shadow. Inside: hero
+  (display h1, deck lead, meta with body dot), the full-width observatory plate, a 220px sticky
+  facts rail beside a 600px reading column (≈72 characters; the slack stays right as an outer
+  margin), then the contact panel and prev/next on paper rules.
 
-**The Stage Rule.** On public pages, keep the center of the viewport open. Panels belong to the edges; do not let a new section swallow the scene.
+### Camera contract
 
-**The Content Column Rule.** Case studies stay at or below 820px. Admin content stays at or below 1480px beside its 248px rail. Do not stretch reading measure to fill a wide monitor.
+- The scene exposes `setSafeArea({left,top,right,bottom})`; the folio reserves its width.
+- `focusBody` frames the body's **visual hierarchy bounds** (mesh, rings, corona, atmosphere —
+  the max half-extent, cached) at a projected diameter of `clamp(0.30 × usableMin, 190, 260px)`
+  centred in the usable rect. The screen offset is world-per-pixel-derived; signs verified on
+  screen.
+- The flight is an explicit tween (320–700ms distance-adaptive). **Targets never linger**: any
+  `pointerdown`/`wheel` on the canvas cancels the flight; a new selection replaces it; reset
+  returns to the composed system view. The reset composes the system right/down
+  (≤130px, ≤72px) so the hero owns the upper-left field, and its radius is the framing radius:
+  far enough that the outermost mapped orbit's ellipse (full width, height squashed by the
+  composed pitch) stays inside the viewport once the offset and a 56px sky-label margin are
+  respected — the live counterpart of the static plate's RADIUS 244. Desktop contract only
+  (≥900px): the mobile sky strip keeps its close crop, exactly like the static plate's `slice`.
+  Entering exploration plays one gentle pull-back beat (~560ms) so the mode change is felt;
+  exiting returns to the composed reset.
 
-**The Hairline Grid Rule.** Use 1px gaps and hairline borders to divide facts and stats. Do not box every cell with its own border; the grid reads as one instrument face.
+### Static plate rules
+
+- `preserveAspectRatio="xMidYMid slice"` with `overflow: hidden`; the composition uses
+  `RADIUS 244` so the outermost body's worst-epoch orbit extreme stays inside the viewBox.
+- Marker labels clamp horizontally inside the viewBox (40-unit margin) and flip below the dot
+  near the top edge — the dot stays truthful, no glyph is ever cut at the plate edge, and the
+  legend carries the same names.
+
+### Mobile (<900px)
+
+A scroll document, sky-first visually (the plate ordered above the hero; the DOM keeps the hero
+first for the tab order): sky `clamp(300px, 44svh, 400px)` → hero → index hint + rows (56px).
+The folio is a **bottom sheet at 78svh** (`role=dialog`, focus trap, `useDialog`), expandable to
+full-screen by button, sky strip visible above; nested contact suspends its trap exactly as the
+previous dossier did. The case study becomes a full-bleed paper sheet under a void nav.
+
+## Fallback ladder
+
+1. **JS off**: the SSR static plate renders orbit guides from the same presentation-scale math
+   with five project links; dead client controls are hidden.
+2. **WebGL unavailable / watchdog**: `sceneState=error` — the plate stays, the notice
+   (`.scene-note.is-error`, `role=alert`) shows with "Thử lại" remounting the canvas.
+3. **Context lost**: Babylon restores the GL context; the scene surfaces lost/restored to swap
+   the plate in and out. The status never claims "live" while the plate is up.
+4. **Ephemeris stale**: Kepler approximate positions, labelled "Chế độ gần đúng"; the status
+   line, the mode toast, and the plate all carry the same claim — never a contradiction on screen.
 
 ## Elevation & Depth
 
-Depth is **glass over depth**. Public panels use a translucent smoked fill, `backdrop-filter: blur(22px) saturate(115%)`, a 1px hairline border, an inset top highlight (`inset 0 1px 0 rgba(255, 255, 255, 0.055)`), and an ambient shadow (`0 24px 70px rgba(0, 0, 0, 0.26)`). The effect only works when there is a scene, image, or atmospheric gradient behind it; glass over flat ink is mud.
-
-Lighter depth treatments step down by role: scene labels use `blur(8px)`, the rotation pill `blur(12px)`, the case-study navigation `blur(16px) saturate(120%)`, the admin save bar `blur(18px)`, and the admin sidebar `blur(20px)`. The admin surface is otherwise tonal: Admin Surface over Admin Ink, separated by Admin Border and a 1px inset highlight. Admin shadows are reserved for overlays, the sticky save bar, dialogs, and hover on metric cards.
-
-### Shadow Vocabulary
-
-- **Glass ambient** (`0 24px 70px rgba(0, 0, 0, 0.26)` plus the inset highlight): Public glass panels at rest.
-- **Light-fill hover** (`0 12px 32px rgba(244, 241, 232, 0.16)`): Primary public buttons on hover.
-- **Admin save bar** (`0 18px 45px rgba(0, 0, 0, 0.26)`): The sticky editing bar above the page.
-- **Admin dialog** (`0 24px 80px rgba(0, 0, 0, 0.48)`): Confirmation and destructive dialogs.
-- **Admin metric hover** (`0 16px 40px rgba(0, 0, 0, 0.24)`): Metric cards responding to pointer.
-
-### Named Rules
-
-**The Glass Over Depth Rule.** Translucency must have something real behind it. Never apply the glass recipe to a panel sitting on flat page background.
-
-**The One Layer Rule.** Do not stack glass panels inside glass panels. At most two translucent layers may overlap, and the inner one must be a small control, not another card.
-
-**The Stateful Shadow Rule.** Admin surfaces rest on tone and border. Shadows appear for overlays, sticky bars, dialogs, and hover; they are not the default card decoration.
+Flat by default — depth is composition (void vs paper), not shadow. **The One-Shadow Rule.**
+Exactly one soft shadow per floating paper surface: `0 24px 80px rgba(0,0,0,0.5)` (centred
+sheets), `-24px 0 80px rgba(0,0,0,0.45)` for the right-docked contact sheet, and the same for the
+case-study sheet — which drops the shadow below 900px, where it turns full-bleed.
 
 ## Shapes
 
-The form language is rounded and instrument-like. Panels use an 18px radius, modals 22px, top and bottom bars 16px, media and fact blocks 14px, list rows 11px, action buttons 10px, icon buttons and chips 9px, fields and selects 8px, segmented controls 7px, and keyboard caps 5px. Pills and circles use 999px. There are no sharp corners in the interface.
-
-Borders are hairlines. Public borders use the line token; admin borders use the border and border-soft tokens. Emphasis comes from a 2px brass spine on project highlights and blockquotes, or a 3px brass rail on the active admin navigation item, not from thicker borders everywhere. Celestial forms are circles: planets, avatars, play buttons, status dots, flow-step counters, and icon medallions. Controls remain rounded rectangles; do not turn every button into a pill.
-
-### Named Rules
-
-**The Rounded Instrument Rule.** Default panels to 18px, controls to 8–10px, and pills to 999px. If a new radius is needed, choose the nearest existing step instead of inventing a new scale.
-
-**The Celestial Circle Rule.** Circles mean a body, avatar, play action, or status dot. Do not use circles for ordinary navigation or text buttons.
-
-**The Hairline Border Rule.** Borders are 1px; accent spines are 2px; the admin active rail is 3px. Thick decorative borders are out of system.
+- Radii: cards/popovers 10px, the about sheet 12px, controls 6px, kbd/chips 4px, scene notes 3px,
+  framed media 2px, buttons and round controls pill (999px).
+- Paper documents are square-edged — folio, case-study sheet, contact panel, about quote.
+- 1px rules carry separation (`paper-rule` on paper, `line` on void); no coloured borders above
+  1px — emphasis is the 26×5 body-colour mark, not a border.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** Rounded rectangles, 42px minimum height, 10px radius for public actions and 8px for admin actions. Horizontal padding is 15–17px.
-- **Primary:** Public primary uses the parchment fill with ink-reverse text. Admin primary uses a warm brass gradient (`linear-gradient(135deg, #f2d492, #dfb469)`) with ink-reverse text.
-- **Hover / Focus:** Public buttons lift 2px and may gain a soft parchment glow; admin buttons lift 1px and the primary gains a brass shadow. Focus is a 2px brass outline with a 3px offset, or a brass border plus 3px tinted ring on admin fields.
-- **Secondary / Ghost:** Public ghost uses a translucent near-black fill with a hairline border and parchment text. Admin secondary uses Admin Raised with an Admin Border; admin ghost is transparent and fills with Admin Raised on hover. Destructive admin actions use the coral tint and border.
+- **Primary**: pill, `ui` 13px/500. On void: `ink` fill / `bg` text, hover pure black. On paper:
+  `paper-ink` fill / `paper` text, hover #000. Public controls keep the 44px contract; the admin
+  workbench keeps its dense 36px except the login gate's primary at 44px.
+- **Text button**: 44px min-height, muted → ink on hover, underline offset 4px.
+- **Icon buttons**: 44px round; on paper, hover is `paper-field` with `paper-ink`.
 
-### Chips and Tags
+### Fields (contact sheet)
 
-- **Style:** Scene chips are 32px square with a 9px radius, transparent fill, and hairline border. Active chips take the brass tint and brass icon color. Project tags are pills with 6px × 8px padding, 11px uppercase text, and a hairline border.
-- **State:** Chips toggle scene layers and use `aria-pressed`; tags are informational and never look interactive.
+- Label 12px/500 `paper-muted`; input on `paper-field` with a `paper-rule` border, radius 6px,
+  min-height 44px (16px font on mobile — iOS focus zoom). Focus: `paper-ink` border + 2px outline.
+- **Inline validation**: the form is `noValidate`; each field carries a `.field-error` line
+  (`paper-negative`, 12.5px) wired with `aria-describedby` + `aria-invalid`; errors appear on
+  submit, clear as the field is corrected, and the first invalid field receives focus. Server
+  failures keep the generic alert; typed input is never lost. A failed send also returns focus
+  to the retry action (the disabled submit blurs itself while sending), so the high-stakes
+  moment never strands keyboard focus on body.
 
-### Cards and Containers
+### Sheets (about / contact)
 
-- **Corner Style:** Public glass panels use 18px; the about modal uses 22px; admin cards use 16px, shrinking to 12px on small screens.
-- **Background:** Public glass uses the smoked translucent fill; admin cards use Admin Surface with a subtle top-light gradient (`linear-gradient(180deg, rgba(255,255,255,0.012), transparent)`).
-- **Shadow Strategy:** See Elevation & Depth. Public glass carries ambient shadow at rest; admin cards rest on borders and tonal contrast.
-- **Border:** 1px hairline. Admin uses border-soft for card edges and border for interactive controls.
-- **Internal Padding:** 22px for public panels, 24px for admin cards, 18px on small admin screens.
+Paper material, `sheet-title` heading, `paper-muted` sub, paper icon-buttons, one soft shadow.
+Contact docks right at 440px; about centres at 880px (radius 12px). Escape closes via
+`useDialog`, which owns focus restore; the trap suspends when the other sheet stacks.
 
-### Inputs and Fields
+### Settings popover
 
-- **Style:** Public contact fields use an 8px radius, a 3.5% white fill, a hairline border, and 10px × 11px padding. Admin fields use an 8px radius, a near-black field fill, a stronger Admin Border, 44px minimum height, and 10px × 12px padding.
-- **Focus:** Public fields shift the border to brass at 60% opacity. Admin fields use a solid brass border plus a 3px brass-tinted ring. Public focus-visible uses a 2px brass outline with 3px offset.
-- **Error / Disabled:** Public errors use muted coral copy. Admin errors use a coral border, a coral ring, and inline error text; disabled fields drop to 70% opacity and a not-allowed cursor.
+Pure view configuration in three rows — view mode (orbit/galaxy), a collapsible "Lớp hiển thị"
+disclosure (orbit lines, labels, asteroid belt — collapsed until someone tunes layers), rotation
+speed — plus one separated footer action: "Đặt lại góc nhìn" / "Reset view", a pure camera reset
+that closes the popover and flies home to the composed view. No tools grab-bag: fullscreen is the
+browser's own affordance, and camera reset is the popover's only momentary action. The popover
+dismisses on outside `pointerdown` **except on the canvas**: dragging or picking a body is stage
+work, never a dismissal, so a layer toggle survives the drag that follows it.
 
-### Navigation
+**One console panel at a time.** Opening the timeline closes the sound/settings popover; opening
+a popover closes the timeline. Escape closes the panel that owns the focus, never a hidden one
+underneath.
 
-- **Public topbar:** A 62px glass bar with the brand at left, a text navigation cluster, a segmented Orbit/Galaxy switch, a locale link, and icon buttons. Nav items are 12px/600 muted; hover and active go to parchment. Icon buttons are 34px square with a 9px radius and a transparent border that appears on hover.
-- **Mobile:** Below 720px the sidebar becomes a drawer with a close button; the topbar keeps the brand mark, primary nav, and locale link. Below 820px the segmented mode switch is hidden.
-- **Admin sidebar:** A fixed 248px graphite rail. Items are 44px tall with an 8px radius; the active item gets a brass-tinted gradient, a brass border, and a 3px brass rail at the left edge. Below 959px it becomes an overlay drawer with a backdrop.
+### Sky index
 
-### Signature Components
+Bottom legend, five 44px rows (dot, title, role · year); active row underlined in the body
+colour; hover/focus lights the body's sky label; `aria-expanded`/`aria-controls` tie rows to the
+folio.
 
-**Orbital scene labels.** Small 26px-high pill labels with `blur(8px)`, hairline border, 11px/700 uppercase text, and a 0.055em tracking. They identify bodies without competing with the planets.
+### Observatory plate (case-study figure)
 
-**Timeline scrubber.** A glass panel with a brass title, a large tabular date, a range input using the brass accent, and a speed select. It is an instrument, not a media player: the date is the dominant element, and the play button is a circular parchment control that turns brass while running.
+A geometric SVG drawn from the same mean-Kepler elements and presentation scale as the sky: faint
+context orbits (`paper-muted` at 0.28), the primary orbit at 1.5px, the `sun` dot, a dashed radius
+vector, and the body dot in `--project`. The caption states the AU distance and the honest
+"presentation scale — not to scale" line. It is the case study's imagery: geometry and data, never
+implied photography. Uploaded media (`mediaUrl` sections) renders on the same paper rules when
+real assets arrive through the CMS.
 
-**Project info panel.** A 360px glass panel with a brass kicker, a title, description, pill tags, a brass-spined highlight block, a 2 × 2 stat grid divided by hairlines, and a two-column action row. It appears with a 260ms slide-in from the right and disappears when the selection clears.
+### Keyboard grammar
 
-**Admin save bar.** A sticky bottom bar with a status dot (brass pending, jade saved, warning unsaved), a short status sentence, and a primary save action. It sits above content with a soft shadow and blur so the editing state is always visible.
+- `H` home · `S` orbit · `G` galaxy · `O` orbit lines · `L` labels · `R` rotation · `T` time
+  machine — the same list the about sheet publishes.
+- While a sheet or the mobile folio is open, scene keys are ignored: the dialog owns the keys.
+- Before the scene is ready, view/layer/timeline keys are ignored too (H excepted) so the
+  settings panel and the status line can never desync from the sky.
+- While the **desktop folio** is open, `S/G/O/L/R/T` are guarded — the folio is the active
+  context; only `H` and Escape act, both close the folio and restore focus.
+- Escape closes, in order: popover → timeline → folio → exploration mode. From inside the
+  timeline scrubber or a slider, Escape closes the owning panel and refocuses its control button
+  instead of being swallowed.
+- Closing the folio restores focus to the invoking legend row — or the closed project's own row —
+  after the closed state commits (the legend is inert until then; the restore is effect-timed,
+  not frame-timed). Browser Back is a close too: it restores focus to the row of the project it
+  closed.
 
 ## Do's and Don'ts
 
-### Do:
+### Do
 
-- **Do** keep the center of the public stage open and place panels at the edges.
-- **Do** use glass only over the scene or another real depth source, with the 22px blur recipe and a hairline border.
-- **Do** reserve brass for orientation, active state, and one emphasis per view.
-- **Do** keep uppercase labels at 10–12px with 0.055em tracking.
-- **Do** use tabular numerals for stats, dates, durations, orbit indices, and metrics.
-- **Do** make interactive surfaces lift 1–2px with 140–160ms transitions and settle back.
-- **Do** derive case-study atmosphere from the mapped body color rather than a generic gradient.
-- **Do** preserve the reduced-motion and high-contrast overrides; they are part of the system, not an optional polish.
+- Keep the scene full-bleed; compose type into its void.
+- Use the body colours only as data marks; keep `scene-body-*` inside the scene.
+- Keep every control functional: sound/time/settings populators wire the existing audio, time
+  machine, layer, rotation and view state.
+- Verify camera framing with `data-sky-bounds` + screenshots at 1440/1280/390/320.
+- Keep the toast, the status line, and the plate agreeing about ephemeris state.
 
-### Don't:
+### Don't
 
-- **Don't** use neon cyan or magenta glows, scan lines, dense HUD markings, or sci-fi dashboard decoration.
-- **Don't** apply glassmorphism to every surface; no glass on glass and no blur without depth.
-- **Don't** introduce a second typeface, a display serif, or a decorative mono as a brand voice.
-- **Don't** use pure white text on pure black, saturated indigo gradients, or generic dark-SaaS card stacks.
-- **Don't** use sharp corners or thick decorative borders.
-- **Don't** use jade or coral as decoration, or rely on planet color alone to identify a project.
-- **Don't** uppercase body copy or push labels above 12px.
+- Don't reintroduce the hero band, the ledger column, the glass, gradients, glows, uppercase
+  tracked labels, or icon-topped cards.
+- Don't let the folio cover the framed body or the actions.
+- Don't add a second floating layer over the folio, or scene keys that can unmount it.
+- Don't let a title template re-append "· Nian" — authored `seoTitle` values already carry the
+  brand ("Vọng — Nian").
+- Don't duplicate the summary or the highlight inside case-study section bodies; each appears
+  exactly once per page.
+- Don't report "live" positions from the static plate or imply scientific scale.
+
+## A11y contract
+
+- Focus order: skip link → rail → hero → scene controls → sky index → folio; the folio heading
+  receives focus on open/switch; closing returns focus to the invoking legend row.
+- All interactive targets ≥44×44 (the admin workbench keeps its dense 36px chrome by exception);
+  visible 2px focus; outline and selection colours flip to `paper-ink`/`paper` on paper surfaces.
+- The scene canvas is `tabIndex=-1` with `role=img`; the index is the keyboard object model for
+  the sky.
+- Sky text carries a 0.9 text-shadow and the status a flat scrim for contrast over stars.
+- `prefers-reduced-motion`: camera cut, no entrance animations, ambient scene frozen.
+- `prefers-contrast: more`: raises muted/faint, `line`, `paper-muted` and `paper-rule` tokens.
+- Vietnamese diacritics render via the Vietnamese subsets of both faces.
+
+## Motion
+
+One authored moment per interaction: the camera flight (or a cut under reduced motion), the folio
+dock-in (380ms `--ease-flight`), the sheet slides. Ambient scene drift freezes under
+`prefers-reduced-motion` while camera drag and a user-started timeline remain available. Entrance
+animations never repeat per-section.

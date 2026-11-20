@@ -4,12 +4,10 @@ import { AdminIcon, type AdminIconName } from "./icons";
 
 export function PageHeader({
   title,
-  eyebrow,
   breadcrumbs,
   actions,
 }: {
   title: string;
-  eyebrow?: string;
   breadcrumbs?: Array<{ label: string; href?: string }>;
   actions?: ReactNode;
 }) {
@@ -30,8 +28,6 @@ export function PageHeader({
               ))}
             </ol>
           </nav>
-        ) : eyebrow ? (
-          <p className="admin-eyebrow">{eyebrow}</p>
         ) : null}
         <h1>{title}</h1>
       </div>

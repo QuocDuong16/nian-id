@@ -150,10 +150,10 @@ jobs:
       - name: Set up Node.js
         uses: https://data.forgejo.org/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26.9.0"
+          node-version: "26.13.1"
 
       - name: Install pinned bun
-        run: npm install --global bun@1.4.2
+        run: npm install --global bun@1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -226,7 +226,7 @@ jobs:
           project_name="nianid-ci-${FORGEJO_RUN_ID}"
 
           # The Playwright web server runs the Next.js dev server on the runner.
-          sed -i 's|^APP_URL=.*|APP_URL=http://127.0.0.1:3000|' .env
+          sed -i 's|^APP_URL=.*|APP_URL=http://localhost:3000|' .env
           sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id|" .env
           sed -i "s|^S3_ENDPOINT=.*|S3_ENDPOINT=http://${dind_host}:29000|" .env
           sed -i "s|^S3_BROWSER_ENDPOINT=.*|S3_BROWSER_ENDPOINT=http://${dind_host}:29000|" .env
@@ -276,10 +276,10 @@ jobs:
       - name: Set up Node.js
         uses: https://data.forgejo.org/actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26.9.0"
+          node-version: "26.13.1"
 
       - name: Install pinned bun
-        run: npm install --global bun@1.4.2
+        run: npm install --global bun@1.4.4
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -290,11 +290,19 @@ jobs:
       - name: Seed the isolated database
         run: bun run db:seed
 
+      - name: Production build
+        run: bun run build
+
       - name: Install Playwright browsers
         run: bunx playwright install --with-deps chromium
 
       - name: Run browser journeys
-        run: CI=true bun run test:e2e
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          dind_host="${DOCKER_HOST#tcp://}"
+          dind_host="${dind_host%%:*}"
+          E2E_DATABASE_URL="postgresql://nian_id:nian_id_dev@${dind_host}:25432/nian_id" E2E_PRODUCTION=1 CI=true bun run test:e2e
 
       - name: Upload browser report
         if: always()

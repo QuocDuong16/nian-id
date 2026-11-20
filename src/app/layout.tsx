@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Be_Vietnam_Pro } from "next/font/google";
+import { Be_Vietnam_Pro, Newsreader } from "next/font/google";
 import Script from "next/script";
 import { headers } from "next/headers";
 import type { ReactNode } from "react";
+import { DocumentChrome } from "@/features/portfolio/document-chrome";
 import { env } from "@/server/env";
 import "./globals.css";
 
@@ -13,9 +14,19 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-sans",
 });
 
+const newsreader = Newsreader({
+  subsets: ["latin", "vietnamese"],
+  style: ["normal", "italic"],
+  display: "swap",
+  variable: "--font-display",
+  axes: ["opsz"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: "Nian — Creative Developer", template: "%s · Nian" },
+  // Authored seoTitle values already carry the brand ("Vọng — Nian"), so a
+  // "%s · Nian" template here doubled every title into "Vọng — Nian · Nian".
+  title: "Nian — Creative Developer",
   description: "A spatial portfolio of digital products, systems and experiences.",
   applicationName: "Nian Portfolio",
   authors: [{ name: "Nian" }],
@@ -27,7 +38,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#040507",
+  themeColor: "#000000",
   colorScheme: "dark",
 };
 
@@ -40,11 +51,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const umamiWebsiteId = env().UMAMI_WEBSITE_ID;
 
   return (
-    <html className={beVietnamPro.variable} lang={locale} data-scroll-behavior="smooth">
+    <html
+      className={`${beVietnamPro.variable} ${newsreader.variable}`}
+      lang={isAdmin ? "en" : locale}
+      data-scroll-behavior="smooth"
+    >
       <body>
-        <a className="skip-link" href="#main-content">
-          {locale === "vi" ? "Bỏ qua đến nội dung" : "Skip to content"}
-        </a>
+        <DocumentChrome locale={locale} isAdmin={isAdmin} />
         {children}
         {umamiScript && umamiWebsiteId ? (
           <>

@@ -15,28 +15,24 @@ export default async function AdminDashboard() {
 
   const metrics: Array<{
     href: string;
-    icon: AdminIconName;
     label: string;
     value: number;
     hint: string;
   }> = [
     {
       href: "/admin/projects",
-      icon: "projects",
       label: "Projects",
       value: projectCount?.value ?? 0,
       hint: `${draftCount?.value ?? 0} in draft`,
     },
     {
       href: "/admin/messages?status=new",
-      icon: "inbox",
       label: "New messages",
       value: messageCount?.value ?? 0,
       hint: "waiting for a reply",
     },
     {
       href: "/admin/media?status=ready",
-      icon: "media",
       label: "Ready assets",
       value: mediaCount?.value ?? 0,
       hint: "safe to embed",
@@ -72,7 +68,6 @@ export default async function AdminDashboard() {
   return (
     <>
       <PageHeader
-        eyebrow="Control room"
         title="Overview"
         actions={
           <AdminLinkButton href="/vi" icon="external" newTab>
@@ -80,28 +75,24 @@ export default async function AdminDashboard() {
           </AdminLinkButton>
         }
       />
-      <section className="admin-metrics">
+      <section className="admin-metrics" aria-label="At a glance">
         {metrics.map((metric) => (
-          <Link className="admin-metric-card" href={metric.href} key={metric.label}>
-            <div className="admin-metric-top">
-              <span className="admin-metric-icon">
-                <AdminIcon name={metric.icon} />
-              </span>
-              <span className="admin-metric-label">{metric.label}</span>
-            </div>
+          <Link className="admin-metric" href={metric.href} key={metric.label}>
+            <span className="admin-metric-label">{metric.label}</span>
             <strong>{metric.value}</strong>
             <small>{metric.hint}</small>
           </Link>
         ))}
       </section>
-      <section className="admin-quick-grid" aria-label="Quick actions">
+      <section className="admin-quick-list" aria-label="Quick actions">
         {quickActions.map((action) => (
-          <Link className="admin-quick-card" href={action.href} key={action.href}>
-            <span className="admin-quick-icon">
-              <AdminIcon name={action.icon} />
+          <Link className="admin-quick-row" href={action.href} key={action.href}>
+            <AdminIcon name={action.icon} />
+            <span>
+              <strong>{action.title}</strong>
+              <span>{action.description}</span>
             </span>
-            <strong>{action.title}</strong>
-            <span>{action.description}</span>
+            <AdminIcon name="arrow" />
           </Link>
         ))}
       </section>

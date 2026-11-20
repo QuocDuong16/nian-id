@@ -15,14 +15,17 @@ export default async function LoginPage({
   const configured = Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
 
   return (
-    <main className="admin-login" id="main-content">
+    <main className="admin-login" id="main-content" tabIndex={-1}>
       <section className="admin-login-card">
-        <p className="admin-eyebrow">NIAN / CONTROL ROOM</p>
+        <Link className="admin-brand" href="/">
+          <span className="admin-brand-mark" aria-hidden="true" />
+          <span>NIAN / CMS</span>
+        </Link>
         <h1>Portfolio CMS</h1>
-        <p>Đăng nhập bằng tài khoản GitHub đã được thêm vào allowlist numeric ID.</p>
-        {error ? <p className="admin-alert">GitHub account này không có quyền truy cập.</p> : null}
+        <p>Sign in with your GitHub account to manage the portfolio.</p>
+        {error ? <p className="admin-alert">This GitHub account is not authorized.</p> : null}
         {!configured ? (
-          <p className="admin-alert">OAuth chưa được cấu hình trong môi trường hiện tại.</p>
+          <p className="admin-alert">OAuth is not configured in this environment.</p>
         ) : null}
         <form
           action={async () => {
@@ -34,7 +37,7 @@ export default async function LoginPage({
             Continue with GitHub
           </SubmitButton>
         </form>
-        <Link href="/vi">← Trở về portfolio</Link>
+        <Link href="/">← Back to portfolio</Link>
       </section>
     </main>
   );
