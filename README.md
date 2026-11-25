@@ -5,13 +5,13 @@ Portfolio song ngữ với trải nghiệm Hệ Mặt Trời 3D bằng Babylon.j
 ## Vì sao stack này
 
 - **Next.js 16 + React 19** thay cho Vite: dự án cần server-rendered metadata/case studies, route API, OAuth và server-side CMS. Vite sẽ cho client shell nhẹ hơn nhưng buộc bổ sung một backend riêng; Next gom đúng các nhu cầu này trong một deployable app. Babylon vẫn chỉ được dynamic-import trong client effect nên không chạm SSR/WebGL.
-- **Bun 1.4.4** là package manager và runtime cho dev, build, migration, seed, test và maintenance scripts.
+- **Bun 1.4.5** là package manager và runtime cho dev, build, migration, seed, test và maintenance scripts.
 - **Drizzle ORM** thay cho Prisma: schema TypeScript và SQL migration minh bạch, runtime mỏng, khớp cách query có kiểm soát của portfolio. Không cần generator/runtime engine riêng cho một CMS quy mô nhỏ.
 - **PostgreSQL 18**, **RustFS S3-compatible storage**, và **Caddy** chạy bằng Compose. Umami analytics được host trên server riêng, app chỉ inject tracker của nó. RustFS được pin bản 1.0.6; adapter ứng dụng chỉ dùng S3 API để có thể đổi backend mà không sửa domain/UI.
 
 ## Chạy local
 
-Yêu cầu Bun 1.4.4+ và Docker Compose.
+Yêu cầu Bun 1.4.5+ và Docker Compose.
 
 ```bash
 cp .env.example .env
