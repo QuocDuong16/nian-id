@@ -9,5 +9,5 @@
 - Tests: Bun unit tests; Playwright E2E (Chromium and Pixel 7 profile).
 - Ops: Docker Compose, Caddy 2, Prometheus client metrics, external Umami 3 analytics.
 - ESLint uses flat config; wrap imported Next.js presets with `@eslint/compat`'s `fixupConfigRules()` while their plugins need legacy rule API shims.
-- Node runtime pins are manually synchronized across `mise.toml`, Dockerfile stages, and Forgejo workflow `setup-node` inputs. Renovate disables `node` updates from the `mise`, `dockerfile`, and `github-actions` managers; the workflow `node-version` input must be matched by package `actions/node-versions` (its Renovate packageName), since `matchPackageNames` only compares packageName, not the `node` depName. Setup-node action ref updates remain independent.
+- Node/Bun runtime pins live in `mise.toml` and the Dockerfile stages; keep them in sync manually. The repo has no CI workflow or Renovate config, so dependency and image updates are manual.
 - Read `mem:core` for component boundaries and `mem:task_completion` for quality gates.

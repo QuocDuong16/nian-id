@@ -33,7 +33,6 @@ quality-check: ## Run the CI quality checks
 		--exclude-dir=coverage \
 		--exclude-dir=playwright-report \
 		--exclude-dir=test-results \
-		--exclude-dir=.forgejo \
 		--exclude-dir=.zcode \
 		--exclude=Makefile \
 		--exclude="*.yml" \
