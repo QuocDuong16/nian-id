@@ -598,7 +598,7 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
 test("has no horizontal overflow from 320 to 1440", async ({ page }) => {
   for (const width of [320, 360, 390, 430, 768, 1024, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const url of ["/vi", "/vi/work/nian-home"]) {
+    for (const url of ["/vi", "/vi/work/nian-home", "/admin/login"]) {
       await page.goto(url);
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

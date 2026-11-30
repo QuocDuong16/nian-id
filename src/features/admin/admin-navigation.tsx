@@ -66,8 +66,9 @@ export function AdminNavigation({
       <header className="admin-mobile-bar">
         <div className="admin-mobile-ident">
           <Link className="admin-brand" href="/admin">
-            <span className="admin-brand-mark" aria-hidden="true" />
-            <span>NIAN / CMS</span>
+            <span className="admin-brand-wordmark">Nian</span>
+            <span className="admin-brand-dot" aria-hidden="true" />
+            <span className="admin-brand-tag">CMS</span>
           </Link>
           <span className="admin-mobile-page-label">{adminPageLabel(pathname)}</span>
         </div>
@@ -92,8 +93,9 @@ export function AdminNavigation({
       >
         <div className="admin-sidebar-head">
           <Link className="admin-brand" href="/admin">
-            <span className="admin-brand-mark" aria-hidden="true" />
-            <span>NIAN / CMS</span>
+            <span className="admin-brand-wordmark">Nian</span>
+            <span className="admin-brand-dot" aria-hidden="true" />
+            <span className="admin-brand-tag">CMS</span>
           </Link>
           <Button
             ref={closeButtonRef}

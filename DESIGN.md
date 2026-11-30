@@ -14,21 +14,23 @@ colors:
   mark-mars: "#ad5837"
   mark-jupiter: "#b99571"
   mark-saturn: "#c4aa6b"
-  admin-bg: "#000000"
-  admin-surface: "#0e0e0f"
-  admin-surface-2: "#171719"
-  admin-ink: "#f4f4f2"
-  admin-muted: "#b4b4b4"
-  admin-faint: "#949494"
-  admin-line: "#232323"
-  admin-control: "#767676"
-  admin-control-edge: "#2a2a2a"
-  positive: "#3fc07a"
-  positive-bg: "#172a1d"
-  negative: "#e5566f"
-  negative-bg: "#2c1a20"
-  warning: "#e5b85e"
-  warning-bg: "#2c2416"
+  admin-bg: "#f1ece3"
+  admin-surface: "#f7f3eb"
+  admin-surface-2: "#e7e0d4"
+  admin-ink: "#17140f"
+  admin-muted: "#5c5347"
+  admin-faint: "#5c5347"
+  admin-line: "#d5ccbd"
+  admin-control: "#5c5347"
+  admin-control-edge: "#bdb29f"
+  positive: "#1f5c3a"
+  positive-bg: "#dcebe1"
+  negative: "#9d2f45"
+  negative-bg: "#f2dce0"
+  warning: "#7a4f0b"
+  warning-bg: "#f2e4c7"
+  danger-edge: "#c998a1"
+  danger-hover: "#ebd0d5"
 typography:
   display:
     fontFamily: "Newsreader, Georgia, serif"
@@ -135,6 +137,42 @@ typography:
     fontSize: "clamp(2rem, 5vw, 3.4rem)"
     fontWeight: 400
     lineHeight: 1.1
+  admin-h1:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "clamp(1.75rem, 2.6vw, 2.35rem)"
+    fontWeight: 400
+    lineHeight: 1.08
+    letterSpacing: "-0.025em"
+  admin-brand:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "21px"
+    fontWeight: 500
+    lineHeight: 1
+  admin-metric-mobile:
+    fontFamily: "Newsreader, Georgia, serif"
+    fontSize: "24px"
+    fontWeight: 400
+    lineHeight: 1.1
+  lead-sm:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "13.5px"
+    fontWeight: 400
+    lineHeight: 1.5
+  meta-strong:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 500
+    lineHeight: 1.4
+  caption-sm:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "11.5px"
+    fontWeight: 400
+    lineHeight: 1.45
+  micro:
+    fontFamily: "Be Vietnam Pro, sans-serif"
+    fontSize: "11px"
+    fontWeight: 500
+    lineHeight: 1.2
   meta:
     fontFamily: "Be Vietnam Pro, sans-serif"
     fontSize: "12px"
@@ -174,7 +212,7 @@ The design replaces the retired "Open Sky (v3)" black-void / Babylon.js 3D syste
 - **Display face:** **Newsreader** (Latin + Vietnamese, optical size axis), weights 300–500, tracking −0.03em on display titles. **Text face:** **Be Vietnam Pro** (300–700, Latin + Vietnamese), base 15px / essay prose 16px.
 - **Data marks:** Five body-borrowed muted tones (`#f6b84c`, `#4e89bb`, `#ad5837`, `#b99571`, `#c4aa6b`) used strictly as 8px row dots, 26×4 plate mark bars, the essay highlight accent border, and the reading progress bar. Never used as decoration or link color.
 - **Pure CSS `:has()` preview stage:** Hovering or Tab-focusing any index ledger row swaps the sticky 4:3 editorial plate preview on desktop with zero JS event handlers.
-- **Admin exception:** `/admin/*` preserves its dense dark workbench (`#000000` ground, `#0e0e0f` surface) scoped cleanly under `.admin-root`.
+- **Unified Editorial Paper Workbench (`/admin/*`):** Shares the same warm bone paper ground (`#f1ece3`), sunken fields (`#e7e0d4`), archival card surfaces (`#f7f3eb`), 1px `#d5ccbd` rules, Newsreader headings, and `Nian · CMS` colophon identity while preserving dense Operate ergonomics.
 
 ## Colors
 

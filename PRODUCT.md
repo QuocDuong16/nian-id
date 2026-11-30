@@ -26,7 +26,7 @@ Instead of heavy WebGL scenes or generic SaaS-style cards, nian.id behaves like 
 
 - Public experience is web-only, warm bone paper, designed for desktop and mobile browsers with zero GPU/WebGL dependencies.
 - Visitors can switch between Vietnamese and English at any point (`VI` is the default routing language); both locales are equal content surfaces.
-- Nian manages content through a dark-themed admin CMS at `/admin`, authorized by GitHub OAuth plus a numeric GitHub ID allowlist.
+- Nian manages content through an editorial paper admin CMS at `/admin`, authorized by GitHub OAuth plus a numeric GitHub ID allowlist.
 - Media is uploaded through the app to S3-compatible storage; metadata and publication state live in PostgreSQL.
 - Contact happens through the on-site drawer form, with an optional Telegram notification to the operator.
 

@@ -10,6 +10,7 @@ import {
   PageHeader,
   StatusBadge,
 } from "@/features/admin/ui";
+import { projectMarkColor } from "@/features/portfolio/editorial-meta";
 import { db } from "@/server/db/client";
 
 const statuses = ["all", "draft", "published", "archived"] as const;
@@ -85,7 +86,7 @@ export default async function ProjectsAdminPage({
       />
       <div className="admin-list admin-list--projects">
         {rows.length ? (
-          rows.map((row) => (
+          rows.map((row, index) => (
             <article className="admin-list-row" key={row.id}>
               <div className="admin-list-row-main">
                 <Link className="admin-row-link" href={`/admin/projects/${row.id}`}>
@@ -95,7 +96,14 @@ export default async function ProjectsAdminPage({
               </div>
               <div className="admin-list-row-meta">
                 <span>{row.year}</span>
-                <span>{row.bodyKey ?? "Auto palette"}</span>
+                <span className="admin-project-mark">
+                  <span
+                    className="admin-project-mark-dot"
+                    style={{ backgroundColor: projectMarkColor(row.bodyKey, index) }}
+                    aria-hidden="true"
+                  />
+                  {row.bodyKey ?? "Auto palette"}
+                </span>
                 <span>Updated {row.updatedAt.toLocaleDateString("vi-VN")}</span>
                 {row.featured ? <StatusBadge status="featured" /> : null}
                 <StatusBadge status={row.status} />

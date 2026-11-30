@@ -255,7 +255,7 @@ const projectTranslationSchema = z.object({
   role: shortText("Role", 180),
   focus: shortText("Focus", 180),
   statusLabel: shortText("Status label", 120),
-  orbitLabel: shortText("Orbit label", 120),
+  orbitLabel: shortText("Plate note", 120),
   seoTitle: shortText("SEO title", 180),
   seoDescription: shortText("SEO description", 500),
 });

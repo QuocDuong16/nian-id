@@ -65,7 +65,7 @@ const constraintFields: Record<string, ConstraintField> = {
   tracks_slug_unique: { field: "slug", message: "This slug is already in use." },
   project_planet_mappings_body_unique: {
     field: "bodyKey",
-    message: "This planet is already mapped to another project.",
+    message: "This data mark is already assigned to another project.",
   },
 };
 

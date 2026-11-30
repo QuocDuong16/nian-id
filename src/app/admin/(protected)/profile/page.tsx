@@ -100,7 +100,7 @@ export default async function ProfileAdminPage() {
                       defaultValue={t[locale]?.availabilityLabel}
                     />
                     <TextField
-                      label="Hero eyebrow"
+                      label="Colophon tag"
                       name={`${locale}.heroEyebrow`}
                       defaultValue={t[locale]?.heroEyebrow}
                     />
@@ -153,7 +153,7 @@ export default async function ProfileAdminPage() {
                   <h3>{locale === "vi" ? "Vietnamese" : "English"}</h3>
                   <div className="admin-form-grid">
                     <TextField
-                      label="Eyebrow"
+                      label="Subtitle"
                       name={`${locale}.eyebrow`}
                       defaultValue={a[locale]?.eyebrow}
                     />

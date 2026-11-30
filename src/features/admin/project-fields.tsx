@@ -155,7 +155,7 @@ export function ProjectLocaleFields({
         defaultValue={values.statusLabel}
       />
       <TextField
-        label="Orbit label"
+        label="Plate note"
         name={`${locale}.orbitLabel`}
         defaultValue={values.orbitLabel}
       />

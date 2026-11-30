@@ -18,8 +18,9 @@ export default async function LoginPage({
     <main className="admin-login" id="main-content" tabIndex={-1}>
       <section className="admin-login-card">
         <Link className="admin-brand" href="/">
-          <span className="admin-brand-mark" aria-hidden="true" />
-          <span>NIAN / CMS</span>
+          <span className="admin-brand-wordmark">Nian</span>
+          <span className="admin-brand-dot" aria-hidden="true" />
+          <span className="admin-brand-tag">CMS</span>
         </Link>
         <h1>Portfolio CMS</h1>
         <p>Sign in with your GitHub account to manage the portfolio.</p>

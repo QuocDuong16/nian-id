@@ -1,8 +1,8 @@
 # Project core
 
-- Nian ID is a bilingual (vi/en) Next.js editorial portfolio ("Editorial Dossier & Paper Index") with a GitHub-authorized dark admin CMS, PostgreSQL content, S3-compatible media storage, procedural Web Audio, and a public contact drawer.
+- Nian ID is a bilingual (vi/en) Next.js editorial portfolio ("Editorial Dossier & Paper Index") with a GitHub-authorized editorial-paper admin CMS, PostgreSQL content, S3-compatible media storage, procedural Web Audio, and a public contact drawer.
 - Product truth (audiences, positioning, durable capabilities/constraints) lives in `PRODUCT.md`.
-- Visual authority lives in `DESIGN.md`: **Editorial Dossier & Paper Index (v4)** — warm bone paper `#f1ece3` with subtle CSS grain overlay, deep ink `#17140f`, `#e7e0d4` sunken paper fields, 1px hairline `#d5ccbd` rules, Newsreader display + Be Vietnam Pro UI/prose, pure CSS `:has()` plate previews on desktop, and muted data-mark dots/bars (`#f6b84c`, `#4e89bb`, `#ad5837`, `#b99571`, `#c4aa6b`). Zero WebGL/Babylon overhead. `/admin/*` retains its dark workbench theme scoped under `.admin-root`.
+- Visual authority lives in `DESIGN.md`: **Editorial Dossier & Paper Index (v4)** — warm bone paper `#f1ece3` with subtle CSS grain overlay, deep ink `#17140f`, `#e7e0d4` sunken paper fields, 1px hairline `#d5ccbd` rules, Newsreader display + Be Vietnam Pro UI/prose, pure CSS `:has()` plate previews on desktop, and muted data-mark dots/bars (`#f6b84c`, `#4e89bb`, `#ad5837`, `#b99571`, `#c4aa6b`). Zero WebGL/Babylon overhead. `/admin/*` shares the same warm bone-paper ground with `#f7f3eb` archival card surfaces and `#e7e0d4` sunken sidebar/fields scoped under `.admin-root`.
 - Main source map:
   - Locale routing: `src/proxy.ts`, `src/lib/detect-locale.ts`, `src/lib/locales.ts`; root route `src/app/page.tsx`.
   - Public layout & pages: `src/app/[locale]/layout.tsx` (`EditorialShell` persistent masthead, procedural Web Audio popover, footer, About modal & Contact drawer), `src/app/[locale]/page.tsx` (index ledger), `src/app/[locale]/work/[slug]/page.tsx` (case study essay).
