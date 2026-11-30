@@ -92,24 +92,6 @@ services:
       observability.metrics.port: "3000"
       observability.metrics.path: "/metrics"
 
-  ephemeris:
-    profiles: ["ops"]
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      target: operations
-    env_file: ${ENV_FILE:-.env.production}
-    command: ["bun", "scripts/sync-ephemeris.ts"]
-    depends_on:
-      postgres:
-        condition: service_healthy
-    restart: "no"
-    labels:
-      observability.enabled: "true"
-      observability.project: nian-id
-      observability.service: ephemeris
-      observability.component: background
-
   caddy:
     # The Caddyfile is baked into the image (infra/caddy/Dockerfile) instead
     # of bind-mounted: file bind mounts resolve on the Docker daemon host and

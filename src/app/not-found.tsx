@@ -13,14 +13,14 @@ export default async function NotFound() {
       }
     : locale === "en"
       ? {
-          title: "This orbit does not exist.",
-          back: "Back to the Solar System",
-          href: `/en`,
+          title: "This dossier does not exist.",
+          back: "Back to the index",
+          href: "/en",
         }
       : {
-          title: "Không tìm thấy quỹ đạo này.",
-          back: "Trở về Hệ Mặt Trời",
-          href: `/vi`,
+          title: "Không tìm thấy hồ sơ này.",
+          back: "Về bảng chỉ mục",
+          href: "/vi",
         };
 
   return (

@@ -93,6 +93,7 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
   );
   const assetMap = new Map(assets.map((asset) => [asset.id, asset]));
   const readyAssets = assets.filter((asset) => asset.status === "ready");
+  const readyImageAssets = readyAssets.filter((asset) => asset.mimeType.startsWith("image/"));
   const assigned = new Set(assignedRows.map((row) => row.capabilityId));
   const title = localized.vi?.title ?? localized.en?.title ?? project.slug;
 
@@ -134,13 +135,15 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
         <FormSection
           id="overview"
           title="Overview"
-          description="Core publishing state, ordering and universe mapping."
+          description="Core publishing state, ordering, cover plate, and data mark."
         >
           <ProjectCoreFields
             slug={project.slug}
             year={project.year}
             status={project.status}
             bodyKey={mappingRows[0]?.bodyKey ?? "none"}
+            heroAssetId={project.heroAssetId ?? ""}
+            assets={readyImageAssets}
             sortOrder={project.sortOrder}
             featured={project.featured}
           />

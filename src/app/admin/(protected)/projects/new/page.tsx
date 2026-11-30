@@ -1,5 +1,5 @@
-import { count } from "drizzle-orm";
-import { projects } from "@/db/schema";
+import { and, asc, count, eq, like } from "drizzle-orm";
+import { mediaAssets, projects } from "@/db/schema";
 import { ActionForm, StickySaveBar } from "@/features/admin/action-form";
 import { ProjectCoreFields, ProjectLocaleFields } from "@/features/admin/project-fields";
 import { FormSection, PageHeader } from "@/features/admin/ui";
@@ -21,7 +21,14 @@ const emptyLocale = {
 };
 
 export default async function NewProjectPage() {
-  const [row] = await db.select({ value: count() }).from(projects);
+  const [[row], imageAssets] = await Promise.all([
+    db.select({ value: count() }).from(projects),
+    db
+      .select({ id: mediaAssets.id, originalName: mediaAssets.originalName })
+      .from(mediaAssets)
+      .where(and(eq(mediaAssets.status, "ready"), like(mediaAssets.mimeType, "image/%")))
+      .orderBy(asc(mediaAssets.originalName)),
+  ]);
   return (
     <>
       <PageHeader
@@ -38,9 +45,9 @@ export default async function NewProjectPage() {
         <FormSection
           id="overview"
           title="Overview"
-          description="Create the project record and choose how it appears in the portfolio universe."
+          description="Create the project record and choose how it appears in the editorial portfolio."
         >
-          <ProjectCoreFields sortOrder={(row?.value ?? 0) + 1} />
+          <ProjectCoreFields sortOrder={(row?.value ?? 0) + 1} assets={imageAssets} />
         </FormSection>
         <FormSection
           id="vietnamese"

@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/locales";
 type ContactPanelProps = {
   locale: Locale;
   formToken: string;
+  profileEmail?: string;
   projectId?: string;
   projectTitle?: string;
   onClose: () => void;
@@ -40,6 +41,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function ContactPanel({
   locale,
   formToken,
+  profileEmail = "hello@nian.id",
   projectId,
   projectTitle,
   onClose,
@@ -83,13 +85,16 @@ export function ContactPanel({
           message: "Lời nhắn",
           send: "Gửi lời nhắn",
           sending: "Đang gửi…",
-          sent: "Đã nhận được lời nhắn. Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
+          sentTitle: "Đã nhận được lời nhắn.",
+          sent: "Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
           error:
             "Chưa thể gửi lúc này. Nếu bạn vừa gửi liên tiếp, hãy chờ vài giây rồi thử lại — nội dung vẫn còn nguyên.",
           retry: "Gửi lại",
           close: "Đóng",
+          sendAnother: "Gửi ghi chú khác",
           browseProjects: "Xem lại các dự án",
           cancel: "Để sau",
+          directPrefix: "Hoặc gửi trực tiếp tới ",
           privacy: "Chỉ dùng để trả lời bạn. Địa chỉ IP thô không được lưu.",
           nameRequired: "Cho mình biết tên của bạn.",
           nameShort: "Tên cần ít nhất 2 ký tự.",
@@ -107,13 +112,16 @@ export function ContactPanel({
           message: "Message",
           send: "Send message",
           sending: "Sending…",
-          sent: "Message received. Thanks for stopping by — I will get back to you soon.",
+          sentTitle: "Message received.",
+          sent: "Thanks for stopping by — I will get back to you soon.",
           error:
             "The message could not be sent just now. If you just sent another one, wait a few seconds and try again — your text is still here.",
           retry: "Try again",
           close: "Close",
+          sendAnother: "Write another note",
           browseProjects: "Browse the projects",
           cancel: "Not now",
+          directPrefix: "Or write directly to ",
           privacy: "Used only to reply. Raw IP addresses are not stored.",
           nameRequired: "Please add your name.",
           nameShort: "Your name needs at least 2 characters.",
@@ -158,6 +166,16 @@ export function ContactPanel({
   function onMessageChange(event: ChangeEvent<HTMLTextAreaElement>) {
     setPrefill(event.target.value);
     revalidateField("message", event.target.value);
+  }
+
+  function handleSendAnother() {
+    attemptedRef.current = false;
+    setErrors({});
+    setName("");
+    setEmail("");
+    setPrefill("");
+    setStatus("idle");
+    window.setTimeout(() => nameRef.current?.focus(), 0);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -234,11 +252,11 @@ export function ContactPanel({
 
   return (
     <div
-      className="sheet-backdrop"
+      className="sheet-backdrop is-drawer"
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
     >
       <section
-        className="sheet contact-sheet"
+        className="sheet-panel contact-sheet"
         role="dialog"
         aria-modal="true"
         aria-labelledby="contact-title"
@@ -247,21 +265,26 @@ export function ContactPanel({
       >
         <div className="sheet-head">
           <div>
-            <h2 id="contact-title">{copy.heading}</h2>
-            <p className="sheet-sub">{copy.note}</p>
+            <h2 className="sheet-title" id="contact-title">
+              {copy.heading}
+            </h2>
+            <p className="sheet-eyebrow">{copy.note}</p>
           </div>
-          <button className="icon-btn sheet-close" onClick={onClose} aria-label={copy.close}>
+          <button type="button" className="icon-close" onClick={onClose} aria-label={copy.close}>
             <Icon name="close" />
           </button>
         </div>
         {status === "sent" ? (
           <div className="contact-success" role="status" tabIndex={-1} ref={successRef}>
-            <p>{copy.sent}</p>
+            <strong className="contact-success-title">{copy.sentTitle}</strong>
+            <p className="contact-success-desc">{copy.sent}</p>
             <div className="contact-success-actions">
-              <button className="btn-primary" onClick={onClose}>
+              <button type="button" className="btn-primary" onClick={onClose}>
                 {copy.close}
               </button>
-              {/* One quiet step after the moment: back to the work itself. */}
+              <button type="button" className="btn-text" onClick={handleSendAnother}>
+                {copy.sendAnother}
+              </button>
               <Link className="btn-text" href={`/${locale}#projects`} onClick={onClose}>
                 {copy.browseProjects}
               </Link>
@@ -349,6 +372,10 @@ export function ContactPanel({
                 {copy.cancel}
               </button>
             </div>
+            <p className="contact-direct-note">
+              {copy.directPrefix}
+              <strong>{profileEmail}</strong>
+            </p>
             <p className="contact-privacy">{copy.privacy}</p>
           </form>
         )}

@@ -1,14 +1,13 @@
 import { cache } from "react";
-import { and, asc, desc, eq, gt, inArray, lt } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   aboutPages,
   aboutStats,
   aboutTranslations,
   capabilities,
   capabilityTranslations,
-  ephemerisRuns,
-  ephemerisSamples,
   mediaAssets,
+  mediaAssetTranslations,
   profileTranslations,
   profiles,
   projectCapabilities,
@@ -20,19 +19,25 @@ import {
   socialLinks,
   tracks,
 } from "@/db/schema";
+import { deriveProjectGroup, projectMarkColor, toRoman } from "@/features/portfolio/editorial-meta";
 import type {
   PortfolioExperiencePayload,
-  PublicEphemerisSample,
   PublicProject,
+  PublishedProjectIndexItem,
 } from "@/features/portfolio/types";
 import type { Locale } from "@/lib/locales";
 import { db } from "@/server/db/client";
-import { env } from "@/server/env";
 
 async function projectTags(projectIds: string[], locale: Locale) {
-  if (projectIds.length === 0) return new Map<string, string[]>();
+  if (projectIds.length === 0) {
+    return new Map<string, { names: string[]; slugs: string[] }>();
+  }
   const rows = await db
-    .select({ projectId: projectCapabilities.projectId, name: capabilityTranslations.name })
+    .select({
+      projectId: projectCapabilities.projectId,
+      slug: capabilities.slug,
+      name: capabilityTranslations.name,
+    })
     .from(projectCapabilities)
     .innerJoin(capabilities, eq(capabilities.id, projectCapabilities.capabilityId))
     .innerJoin(
@@ -47,9 +52,13 @@ async function projectTags(projectIds: string[], locale: Locale) {
     )
     .orderBy(asc(capabilities.sortOrder));
 
-  const result = new Map<string, string[]>();
-  for (const row of rows)
-    result.set(row.projectId, [...(result.get(row.projectId) ?? []), row.name]);
+  const result = new Map<string, { names: string[]; slugs: string[] }>();
+  for (const row of rows) {
+    const existing = result.get(row.projectId) ?? { names: [], slugs: [] };
+    existing.names.push(row.name);
+    existing.slugs.push(row.slug);
+    result.set(row.projectId, existing);
+  }
   return result;
 }
 
@@ -105,6 +114,9 @@ async function publishedProjects(locale: Locale, includeSections = false) {
       orbitLabel: projectTranslations.orbitLabel,
       seoTitle: projectTranslations.seoTitle,
       seoDescription: projectTranslations.seoDescription,
+      heroMediaStatus: mediaAssets.status,
+      heroMediaUrl: mediaAssets.publicUrl,
+      heroCaption: mediaAssetTranslations.caption,
     })
     .from(projects)
     .innerJoin(
@@ -112,78 +124,64 @@ async function publishedProjects(locale: Locale, includeSections = false) {
       and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, locale)),
     )
     .leftJoin(projectPlanetMappings, eq(projectPlanetMappings.projectId, projects.id))
+    .leftJoin(mediaAssets, eq(mediaAssets.id, projects.heroAssetId))
+    .leftJoin(
+      mediaAssetTranslations,
+      and(
+        eq(mediaAssetTranslations.mediaAssetId, mediaAssets.id),
+        eq(mediaAssetTranslations.locale, locale),
+      ),
+    )
     .where(eq(projects.status, "published"))
     .orderBy(asc(projects.sortOrder), asc(projects.id));
 
   const ids = rows.map((row) => row.id);
-  const [tags, sections] = await Promise.all([
+  const [tagsMap, sectionsMap] = await Promise.all([
     projectTags(ids, locale),
     includeSections
       ? projectSectionsFor(ids, locale)
       : Promise.resolve(new Map<string, PublicProject["sections"]>()),
   ]);
-  return rows.map((row, index): PublicProject => ({
-    ...row,
-    index: String(index + 1).padStart(2, "0"),
-    tags: tags.get(row.id) ?? [],
-    sections: sections.get(row.id) ?? [],
-  }));
-}
 
-async function currentEphemeris(): Promise<PortfolioExperiencePayload["ephemeris"]> {
-  const now = new Date();
-  const freshnessCutoff = new Date(
-    now.getTime() - env().EPHEMERIS_MAX_STALE_HOURS * 60 * 60 * 1000,
-  );
-  const run = await db
-    .select({ id: ephemerisRuns.id, windowEnd: ephemerisRuns.windowEnd })
-    .from(ephemerisRuns)
-    .where(
-      and(
-        eq(ephemerisRuns.status, "succeeded"),
-        gt(ephemerisRuns.finishedAt, freshnessCutoff),
-        lt(ephemerisRuns.windowStart, now),
-        gt(ephemerisRuns.windowEnd, now),
-      ),
-    )
-    .orderBy(desc(ephemerisRuns.finishedAt))
-    .limit(1);
-
-  const active = run[0];
-  if (!active) return { status: "approximate", validUntil: null, samples: [] };
-
-  const start = new Date(now.getTime() - 60 * 60 * 1000);
-  const end = new Date(now.getTime() + 25 * 60 * 60 * 1000);
-  const rows = await db
-    .select()
-    .from(ephemerisSamples)
-    .where(
-      and(
-        eq(ephemerisSamples.runId, active.id),
-        gt(ephemerisSamples.epochUtc, start),
-        lt(ephemerisSamples.epochUtc, end),
-      ),
-    )
-    .orderBy(asc(ephemerisSamples.bodyKey), asc(ephemerisSamples.epochUtc));
-
-  const samples: PublicEphemerisSample[] = rows.map((row) => ({
-    bodyKey: row.bodyKey,
-    originBodyKey: row.originBodyKey,
-    epochMs: row.epochUtc.getTime(),
-    julianDayTdb: row.julianDayTdb,
-    positionAu: [row.xAu, row.yAu, row.zAu],
-    velocityAuPerDay: [row.vxAuPerDay, row.vyAuPerDay, row.vzAuPerDay],
-  }));
-
-  return {
-    status: samples.length > 0 ? "live" : "approximate",
-    validUntil: active.windowEnd.toISOString(),
-    samples,
-  };
+  return rows.map((row, index): PublicProject => {
+    const tagInfo = tagsMap.get(row.id) ?? { names: [], slugs: [] };
+    const heroImageUrl =
+      row.heroMediaStatus === "ready" && row.heroMediaUrl ? row.heroMediaUrl : null;
+    return {
+      id: row.id,
+      slug: row.slug,
+      year: row.year,
+      bodyKey: row.bodyKey,
+      index: String(index + 1).padStart(2, "0"),
+      plateLabel: `PLATE ${toRoman(index + 1)}`,
+      markColor: projectMarkColor(row.bodyKey, index),
+      group: deriveProjectGroup({
+        capabilitySlugs: tagInfo.slugs,
+        category: row.category,
+        role: row.role,
+      }),
+      title: row.title,
+      shortSummary: row.shortSummary,
+      category: row.category,
+      description: row.description,
+      highlight: row.highlight,
+      role: row.role,
+      focus: row.focus,
+      statusLabel: row.statusLabel,
+      orbitLabel: row.orbitLabel,
+      seoTitle: row.seoTitle,
+      seoDescription: row.seoDescription,
+      heroImageUrl,
+      heroCaption: row.heroCaption ?? null,
+      tags: tagInfo.names,
+      capabilitySlugs: tagInfo.slugs,
+      sections: sectionsMap.get(row.id) ?? [],
+    };
+  });
 }
 
 export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExperiencePayload> => {
-  const [profileRows, aboutRows, statRows, projectRows, trackRows, socialRows, ephemeris] =
+  const [profileRows, aboutRows, statRows, capabilityRows, projectRows, trackRows, socialRows] =
     await Promise.all([
       db
         .select({
@@ -228,6 +226,18 @@ export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExper
         )
         .limit(1),
       db.select().from(aboutStats).orderBy(asc(aboutStats.sortOrder)),
+      db
+        .select({ name: capabilityTranslations.name })
+        .from(capabilities)
+        .innerJoin(
+          capabilityTranslations,
+          and(
+            eq(capabilityTranslations.capabilityId, capabilities.id),
+            eq(capabilityTranslations.locale, locale),
+          ),
+        )
+        .where(eq(capabilities.published, true))
+        .orderBy(asc(capabilities.sortOrder)),
       publishedProjects(locale),
       db
         .select({
@@ -254,7 +264,6 @@ export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExper
         .from(socialLinks)
         .where(eq(socialLinks.published, true))
         .orderBy(asc(socialLinks.sortOrder)),
-      currentEphemeris(),
     ]);
 
   const profile = profileRows[0];
@@ -272,10 +281,10 @@ export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExper
         label: locale === "vi" ? stat.labelVi : stat.labelEn,
       })),
     },
+    capabilities: capabilityRows.map((row) => row.name),
     projects: projectRows,
     tracks: trackRows,
     socialLinks: socialRows,
-    ephemeris,
   };
 });
 
@@ -284,18 +293,27 @@ export const getPublishedProject = cache(async (locale: Locale, slug: string) =>
   return projectRows.find((project) => project.slug === slug) ?? null;
 });
 
-export const getPublishedProjectIndex = cache(async (locale: Locale) => {
-  return db
-    .select({
-      id: projects.id,
-      slug: projects.slug,
-      title: projectTranslations.title,
-    })
-    .from(projects)
-    .innerJoin(
-      projectTranslations,
-      and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, locale)),
-    )
-    .where(eq(projects.status, "published"))
-    .orderBy(asc(projects.sortOrder), asc(projects.id));
-});
+export const getPublishedProjectIndex = cache(
+  async (locale: Locale): Promise<PublishedProjectIndexItem[]> => {
+    const rows = await db
+      .select({
+        id: projects.id,
+        slug: projects.slug,
+        title: projectTranslations.title,
+        bodyKey: projectPlanetMappings.bodyKey,
+      })
+      .from(projects)
+      .innerJoin(
+        projectTranslations,
+        and(eq(projectTranslations.projectId, projects.id), eq(projectTranslations.locale, locale)),
+      )
+      .leftJoin(projectPlanetMappings, eq(projectPlanetMappings.projectId, projects.id))
+      .where(eq(projects.status, "published"))
+      .orderBy(asc(projects.sortOrder), asc(projects.id));
+
+    return rows.map((row, index) => ({
+      ...row,
+      markColor: projectMarkColor(row.bodyKey, index),
+    }));
+  },
+);

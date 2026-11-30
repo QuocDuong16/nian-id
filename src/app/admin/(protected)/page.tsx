@@ -49,7 +49,7 @@ export default async function AdminDashboard() {
       href: "/admin/projects/new",
       icon: "plus",
       title: "Create a project",
-      description: "Draft a bilingual case study and map it to a celestial body.",
+      description: "Draft a bilingual case study and assign a cover plate and data mark.",
     },
     {
       href: "/admin/media",
@@ -110,8 +110,8 @@ export default async function AdminDashboard() {
             sitemap, so the public site is never stale.
           </li>
           <li>
-            <strong>Verify on the live site.</strong> Open the portfolio and confirm; the Babylon
-            scene keeps running fully client-side with JPL ephemeris positions.
+            <strong>Verify on the live site.</strong> Open the editorial index and confirm the
+            case-study plates, copy, and ambient audio tracks render as intended.
           </li>
         </ol>
       </FormSection>

@@ -3,12 +3,6 @@ import { expect, test, type Page } from "@playwright/test";
 
 type AxeViolation = { id: string; impact: string | null; targets: string[] };
 
-async function waitForScene(page: Page) {
-  await expect(page.locator(".atlas")).toHaveAttribute("data-scene-state", "ready", {
-    timeout: 30_000,
-  });
-}
-
 async function runAxe(page: Page): Promise<AxeViolation[]> {
   await page.addScriptTag({ path: join(process.cwd(), "node_modules/axe-core/axe.min.js") });
   return page.evaluate(async () => {
@@ -60,217 +54,76 @@ async function controlContrast(page: Page, selector: string) {
     });
 }
 
-test("renders the database-backed atlas and project ledger", async ({ page }) => {
+test("renders the editorial paper index ledger, filters rows, and swaps preview plate", async ({
+  page,
+}) => {
   await page.goto("/vi");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await waitForScene(page);
-  await expect(page.locator(".sky-item")).toHaveCount(5);
-  await expect(page.locator(".sky-item").first()).toContainText("Nian Home");
-  await expect(page.getByRole("link", { name: "EN" })).toBeVisible();
-  await expect(page.locator(".console")).toHaveAttribute("aria-label", "Điều khiển cảnh và nhạc");
-});
+  await expect(page.getByRole("heading", { name: /Bảng chỉ mục dự án/ })).toBeVisible();
+  await expect(page.locator(".ledger-count")).toHaveText("05 HỒ SƠ");
+  await expect(page.locator(".ledger-row")).toHaveCount(5);
+  await expect(page.locator(".ledger-row").first()).toContainText("Nian Home");
+  await expect(page.locator(".locale-switch").getByRole("link", { name: "EN" })).toBeVisible();
 
-test("selects the first and second project rows, then closes with Escape", async ({ page }) => {
-  await page.goto("/vi");
-  await waitForScene(page);
-  const rows = page.locator(".sky-item");
-  const dossier = page.locator(".project-dossier");
-  for (const index of [0, 1]) {
-    const row = rows.nth(index);
-    const title = (await row.locator(".sky-item-name").textContent())?.trim();
-    await row.click();
-    await expect(dossier).toBeVisible();
-    await expect(dossier.locator("h2")).toHaveText(title ?? "");
-    if (index === 0) {
-      await expect(dossier.getByRole("link", { name: /Xem case study/ })).toHaveAttribute(
-        "href",
-        "/vi/work/nian-home",
-      );
-    }
-    await page.keyboard.press("Escape");
-    await expect(dossier).toHaveCount(0);
+  // Desktop pure-CSS :has() plate preview swap on row hover
+  if ((page.viewportSize()?.width ?? 1280) > 960) {
+    const firstPlate = page.locator('.preview-card[data-slug="nian-home"]');
+    const secondPlate = page.locator('.preview-card[data-slug="vong"]');
+    await expect(firstPlate).toHaveCSS("opacity", "1");
+    await page.locator('.ledger-row[data-slug="vong"]').hover();
+    await expect(secondPlate).toHaveCSS("opacity", "1");
+    await expect(firstPlate).toHaveCSS("opacity", "0");
   }
+
+  // Filter chips update visible rows and dossier count
+  await page.getByRole("button", { name: "Sản phẩm", exact: true }).click();
+  await expect(page.locator(".ledger-row")).toHaveCount(2);
+  await expect(page.locator(".ledger-count")).toHaveText("02 HỒ SƠ");
+
+  await page.getByRole("button", { name: "Tất cả", exact: true }).click();
+  await expect(page.locator(".ledger-row")).toHaveCount(5);
+  await expect(page.locator(".ledger-count")).toHaveText("05 HỒ SƠ");
 });
 
-test("the desktop keyboard model guards an open folio and restores focus to its legend row", async ({
-  page,
-}) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 1280) < 900,
-    "desktop folio behaviour; on mobile the dialog owns the keys",
-  );
-  await page.goto("/vi");
-  await waitForScene(page);
-  const dossier = page.locator(".project-dossier");
-  const row = page.locator(".sky-item").nth(1);
-  await row.click();
-  await expect(dossier).toBeVisible();
-
-  // View, layer and rotation keys must not unmount the folio behind the
-  // reader's back; H stays the deliberate exit.
-  await page.keyboard.press("g");
-  await expect(dossier).toBeVisible();
-  await expect(page.locator(".atlas")).toHaveAttribute("data-view-mode", "solar");
-  await page.keyboard.press("o");
-  await expect(dossier).toBeVisible();
-  await page.keyboard.press("h");
-  await expect(dossier).toHaveCount(0);
-
-  // Escape (and H) return focus to the row whose project was closed.
-  await expect(row).toBeFocused();
-  await expect(page).toHaveURL(/\/vi$/);
-});
-
-test("Escape inside the timeline scrubber closes it and refocuses the time control", async ({
+test("navigates from index ledger to case study essay with TOC, project contact, and pager", async ({
   page,
 }) => {
   await page.goto("/vi");
-  await waitForScene(page);
-  await page.keyboard.press("t");
-  const panel = page.locator(".timeline-panel");
-  await expect(panel).toBeVisible();
-  await page.locator(".timeline-scrub").focus();
+  await page.locator(".ledger-row").first().click();
+  await expect(page).toHaveURL(/\/vi\/work\/nian-home$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nian Home");
+  await expect(page.locator(".essay-progress-readout")).toBeVisible();
+  await expect(page.locator(".facts-list .fact-row")).toHaveCount(4);
+  await expect(page.getByRole("heading", { name: "Bối cảnh" })).toBeVisible();
+  await expect(page.locator(".case-index a")).toHaveCount(3);
+  await expect(page.locator(".essay-highlight-box")).toBeVisible();
+
+  const next = page.locator(".essay-pager a.is-next");
+  await expect(next).toBeVisible();
+  const nextTitle = (await next.locator(".pager-title").textContent())?.trim();
+
+  await page.getByRole("button", { name: /Trao đổi về dự án này/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel("Lời nhắn")).toHaveValue(/Nian Home/);
   await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
-  await expect(page.locator('button[aria-controls="timeline-panel"]')).toBeFocused();
-});
+  await expect(dialog).toHaveCount(0);
 
-test("the solar toast agrees with the sky status line", async ({ page }) => {
-  await page.goto("/vi");
-  await waitForScene(page);
-  await page.keyboard.press("g");
-  await page.keyboard.press("s");
-  const toast = (await page.locator(".toast").textContent())?.trim() ?? "";
-  const status = (await page.locator(".sky-status").textContent())?.trim() ?? "";
-  expect(toastAgreesWithStatus(toast, status)).toBe(true);
-});
-
-function toastAgreesWithStatus(toast: string, status: string) {
-  if (toast.includes("gần đúng") || toast.includes("Approximate")) {
-    return status.includes("gần đúng") || status.includes("Approximate");
-  }
-  if (toast.includes("trực tiếp") || toast.includes("Live")) {
-    return status.includes("trực tiếp") || status.includes("Live");
-  }
-  return false;
-}
-
-test("dragging the sky never selects overlay text", async ({ page }) => {
-  await page.goto("/vi");
-  await waitForScene(page);
-  const canvas = page.locator(".render-canvas");
-  const box = await canvas.boundingBox();
-  expect(box).toBeTruthy();
-  const centerX = box!.x + box!.width / 2;
-  const centerY = box!.y + box!.height / 2;
-  await page.mouse.move(centerX, centerY);
-  await page.mouse.down();
-  await page.mouse.move(centerX + 220, centerY + 90, { steps: 10 });
-  await page.mouse.up();
-  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
-  // The hero is a pointer pass-through: a drag starting on the headline is
-  // still a sky drag, not a text selection.
-  const headline = page.locator(".hero h1");
-  const heroBox = await headline.boundingBox();
-  expect(heroBox).toBeTruthy();
-  await page.mouse.move(heroBox!.x + heroBox!.width / 2, heroBox!.y + heroBox!.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(heroBox!.x + heroBox!.width / 2 + 160, heroBox!.y + heroBox!.height / 2, {
-    steps: 8,
-  });
-  await page.mouse.up();
-  expect(await page.evaluate(() => String(window.getSelection()))).toBe("");
-});
-
-test("the composed reset view keeps every mapped body inside the frame", async ({ page }) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 1280) < 900,
-    "desktop composition contract; the mobile strip is an intentional crop",
-  );
-  await page.goto("/vi");
-  await waitForScene(page);
-  // The first paint reports the composed framing through the settle callback.
-  const raw = await page.locator(".atlas-stage").getAttribute("data-sky-bounds");
-  expect(raw).toBeTruthy();
-  const bounds = JSON.parse(raw!) as Record<string, { cx: number; cy: number; r: number }>;
-  const viewport = page.viewportSize()!;
-  expect(Object.keys(bounds)).toHaveLength(5);
-  for (const [slug, probe] of Object.entries(bounds)) {
-    expect(probe.cx - probe.r, `${slug} left edge`).toBeGreaterThanOrEqual(-1);
-    expect(probe.cx + probe.r, `${slug} right edge`).toBeLessThanOrEqual(viewport.width + 1);
-    expect(probe.cy - probe.r, `${slug} top edge`).toBeGreaterThanOrEqual(-1);
-    expect(probe.cy + probe.r, `${slug} bottom edge`).toBeLessThanOrEqual(viewport.height + 1);
-  }
-});
-
-test("only one console panel is open at a time", async ({ page }) => {
-  await page.goto("/vi");
-  await waitForScene(page);
-  await page.keyboard.press("t");
-  await expect(page.locator(".timeline-panel")).toBeVisible();
-  await page.locator(".scene-controls .control[aria-controls='settings-popover']").click();
-  await expect(page.locator(".timeline-panel")).toHaveCount(0);
-  await expect(page.locator("#settings-popover")).toBeVisible();
-  await page.keyboard.press("t");
-  await expect(page.locator("#settings-popover")).toHaveCount(0);
-  await expect(page.locator(".timeline-panel")).toBeVisible();
-});
-
-test("browser Back closes the folio and restores focus to its row", async ({ page }) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 1280) < 900,
-    "desktop folio; the mobile dialog has its own trap",
-  );
-  await page.goto("/vi");
-  await waitForScene(page);
-  const row = page.locator(".sky-item").nth(1);
-  const slug = await row.getAttribute("data-slug");
-  await row.click();
-  await expect(page.locator(".project-dossier")).toBeVisible();
-  await page.goBack();
-  await expect(page.locator(".project-dossier")).toHaveCount(0);
-  await expect(page.locator(`.sky-item[data-slug="${slug}"]`)).toBeFocused();
-});
-
-test("Escape leaves exploration and returns focus to the hero CTA", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 1280) < 900, "desktop keyboard path");
-  await page.goto("/vi");
-  await waitForScene(page);
-  await page.locator(".hero-actions .btn-primary").click();
-  await expect(page.locator(".atlas")).toHaveClass(/is-exploring/);
-  await expect(page.locator(".explore-pill")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".atlas")).not.toHaveClass(/is-exploring/);
-  await expect(page.locator(".hero-actions .btn-primary")).toBeFocused();
-});
-
-test("the explore CTA plays a camera pull-back beat", async ({ page }) => {
-  test.skip(
-    (page.viewportSize()?.width ?? 1280) < 900,
-    "desktop beat; mobile enters explore by scrolling to the index",
-  );
-  await page.goto("/vi");
-  await waitForScene(page);
-  await page.locator(".hero-actions .btn-primary").click();
-  await expect(page.locator(".atlas")).toHaveClass(/is-exploring/);
-  await expect(page.locator(".atlas-stage")).toHaveAttribute("data-flight-ms", /5[0-9]\d/);
-  await page.locator(".explore-exit").click();
-  await expect(page.locator(".atlas")).not.toHaveClass(/is-exploring/);
-  // Exiting must not drop focus onto body: the hero is hidden while
-  // exploring, so the restore waits for the state to commit.
-  await expect(page.locator(".hero-actions .btn-primary")).toBeFocused();
+  await next.click();
+  await expect(page).toHaveURL(/\/vi\/work\/.+/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(nextTitle ?? "");
 });
 
 test("keeps document language and skip link in sync across locale changes", async ({ page }) => {
   await page.goto("/vi");
-  await page.getByRole("link", { name: "EN", exact: true }).click();
+  await page.locator(".locale-switch").getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en$/);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Ideas");
-  await expect(page.getByRole("heading", { name: /Selected work/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Project Index Ledger/ })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator(".skip-link")).toHaveText("Skip to content");
 
-  await page.getByRole("link", { name: "VI", exact: true }).click();
+  await page.locator(".locale-switch").getByRole("link", { name: "VI", exact: true }).click();
   await expect(page).toHaveURL(/\/vi$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "vi");
   await expect(page.locator(".skip-link")).toHaveText("Bỏ qua đến nội dung");
@@ -280,7 +133,7 @@ test("keeps document language and skip link in sync across locale changes", asyn
   await expect(page.locator(".skip-link")).toHaveText("Bỏ qua đến nội dung");
 
   await page.goto("/vi/work/nian-home");
-  await page.getByRole("link", { name: "EN" }).click();
+  await page.locator(".locale-switch").getByRole("link", { name: "EN", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/work\/nian-home$/);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator(".skip-link")).toHaveText("Skip to content");
@@ -288,14 +141,88 @@ test("keeps document language and skip link in sync across locale changes", asyn
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
-test("opens the contact sheet, traps focus and restores it on Escape", async ({ page }) => {
+test("opens ambient audio popover, closes on Escape, and reports blocked audio cleanly", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.addInitScript(() => {
+    const Blocked = class {
+      constructor() {
+        throw new Error("AUDIO_BLOCKED");
+      }
+    };
+    Object.defineProperty(window, "AudioContext", { value: Blocked, configurable: true });
+    Object.defineProperty(window, "webkitAudioContext", { value: Blocked, configurable: true });
+  });
+
+  await page.goto("/vi");
+  const toggle = page.locator('.rail-controls .pill-control[aria-controls="audio-popover"]');
+  await toggle.click();
+  const popover = page.locator("#audio-popover");
+  await expect(popover).toBeVisible();
+  await expect(popover.locator(".track-item")).toHaveCount(3);
+
+  await popover.locator(".btn-ink-sm").click();
+  await expect(page.locator(".editorial-toast")).toContainText("chặn âm thanh");
+  await expect(popover.locator(".btn-ink-sm")).toHaveAttribute("aria-pressed", "false");
+
+  await page.keyboard.press("Escape");
+  await expect(popover).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("opens the about sheet, verifies stats order, transitions to contact, and restores focus", async ({
+  page,
+}) => {
+  await page.goto("/vi");
+  const aboutBtn = page.locator(".nav-links").getByRole("button", { name: "Hồ sơ" });
+  await aboutBtn.click();
+  const aboutDialog = page.locator(".about-sheet");
+  await expect(aboutDialog).toBeVisible();
+  await expect(aboutDialog).toBeFocused();
+
+  const stats = await aboutDialog.locator(".about-stats > div").evaluateAll((nodes) =>
+    nodes.map((node) => ({
+      tags: Array.from(node.children).map((child) => child.tagName),
+      termTop: node.querySelector("dt")?.getBoundingClientRect().top,
+      valueTop: node.querySelector("dd")?.getBoundingClientRect().top,
+    })),
+  );
+  expect(stats.length).toBeGreaterThan(0);
+  for (const stat of stats) {
+    expect(stat.tags).toEqual(["DT", "DD"]);
+    expect(stat.valueTop).toBeLessThan(stat.termTop ?? 0);
+  }
+
+  await aboutDialog.getByRole("button", { name: /Bắt đầu trò chuyện/ }).click();
+  await expect(aboutDialog).toHaveCount(0);
+  const contactDialog = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
+  await expect(contactDialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(contactDialog).toHaveCount(0);
+  await expect(aboutBtn).toBeFocused();
+});
+
+test("opens the contact sheet, traps focus, validates inline, and restores focus on Escape", async ({
+  page,
+}) => {
   await page.goto("/en");
-  const contactButton = page.locator(".atlas-nav").getByRole("button", { name: "Contact" });
+  const contactButton = page.locator(".nav-links").getByRole("button", { name: "Contact" });
   await contactButton.click();
   const dialog = page.getByRole("dialog", { name: "Talk to Nian" });
   await expect(dialog).toBeVisible();
   await expect(dialog).toContainText("not a chatbot");
   await expect(dialog).toBeFocused();
+
+  await dialog.getByRole("button", { name: /Send message/ }).click();
+  await expect(dialog.locator(".field-error")).toHaveCount(3);
+  await expect(dialog.getByLabel("Your name")).toBeFocused();
+
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await expect(contactButton).toBeFocused();
@@ -306,14 +233,12 @@ test("keeps the typed message when the send fails", async ({ page }) => {
     route.fulfill({ status: 500, contentType: "application/json", body: '{"ok":false}' }),
   );
   await page.goto("/en");
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   await page.getByLabel("Your name").fill("Test sender");
   await page.getByLabel("Email").fill("test@example.com");
   await page.getByLabel("Message").fill("A message that must survive a failed send.");
   await page.getByRole("button", { name: /Send message/ }).click();
   await expect(page.locator(".form-error")).toBeVisible();
-  // The disabled submit blurred itself; focus must land on the retry action,
-  // not on body.
   await expect(page.getByRole("button", { name: /Try again/ })).toBeFocused();
   await expect(page.getByLabel("Message")).toHaveValue(
     "A message that must survive a failed send.",
@@ -330,55 +255,16 @@ test("keeps the typed message when rate limited", async ({ page }) => {
     }),
   );
   await page.goto("/en");
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   await page.getByLabel("Your name").fill("Rate Limited");
   await page.getByLabel("Email").fill("limited@example.com");
   await page.getByLabel("Message").fill("A rate-limited message must stay editable.");
   await page.getByRole("button", { name: /Send message/ }).click();
   await expect(page.locator(".form-error")).toBeVisible();
-  // The primary action becomes an explicit retry once sending fails.
   await expect(page.getByRole("button", { name: /Try again/ })).toBeEnabled();
   await expect(page.getByLabel("Message")).toHaveValue(
     "A rate-limited message must stay editable.",
   );
-});
-
-test("case study keeps its facts, sections, neighbours and project contact", async ({ page }) => {
-  await page.goto("/vi/work/nian-home");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nian Home");
-  // "Bối cảnh" appears twice now: as the on-page index link and the section h2.
-  await expect(page.getByRole("heading", { name: "Bối cảnh" })).toBeVisible();
-  await expect(page.locator(".case-index a")).toHaveCount(3);
-  const next = page.locator(".case-next a.is-next");
-  await expect(next).toBeVisible();
-  const nextTitle = (await next.locator("strong").textContent())?.trim();
-  await page.getByRole("button", { name: "Bắt đầu trò chuyện" }).click();
-  const dialog = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Lời nhắn")).toHaveValue(/Nian Home/);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await next.click();
-  await expect(page).toHaveURL(/\/vi\/work\/.+/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(nextTitle ?? "");
-});
-
-test("the project content remains usable without WebGL", async ({ page }) => {
-  await page.addInitScript(() => {
-    const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (
-      this: HTMLCanvasElement,
-      type: string,
-      ...args: unknown[]
-    ) {
-      if (String(type).startsWith("webgl")) return null;
-      return original.call(this, type, ...args);
-    } as typeof original;
-  });
-  await page.goto("/vi");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.locator(".sky-item")).toHaveCount(5);
-  await expect(page.locator(".scene-note.is-error")).toBeVisible({ timeout: 30_000 });
 });
 
 test("real backend accepts the contact message, deduplicates a replay and rejects key reuse", async ({
@@ -397,7 +283,7 @@ test("real backend accepts the contact message, deduplicates a replay and reject
   await page.setExtraHTTPHeaders({ "x-forwarded-for": forwardedFor });
   await page.goto("/en");
   await page.waitForTimeout(3200);
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   await page.getByLabel("Your name").fill("E2E sender");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Message").fill(message);
@@ -453,7 +339,7 @@ test("concurrent contact retries persist one message and consume one quota slot"
   });
 
   await page.goto("/en");
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   await page.getByLabel("Your name").fill("Concurrent Sender");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Message").fill("A concurrent replay must use only one quota slot.");
@@ -502,19 +388,11 @@ test("concurrent contact retries persist one message and consume one quota slot"
 
 test("control boundaries meet non-text contrast on public and admin", async ({ page }) => {
   await page.goto("/en");
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   for (const selector of [".contact-form .field input", ".contact-form .field textarea"]) {
     expect(await controlContrast(page, selector), selector).toBeGreaterThanOrEqual(3);
   }
-  await page.evaluate(() => {
-    const fixture = document.createElement("label");
-    fixture.className = "timeline-speed";
-    fixture.innerHTML = '<select aria-label="Speed probe"><option>1x</option></select>';
-    document.body.appendChild(fixture);
-  });
-  expect(await controlContrast(page, ".timeline-speed select")).toBeGreaterThanOrEqual(3);
-  // The login page hydrates and prefetches its portfolio link; injecting
-  // the probe fixture before that settles gets the nodes wiped.
+
   await page.goto("/admin/login", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fixture = document.createElement("div");
@@ -536,8 +414,6 @@ test("control boundaries meet non-text contrast on public and admin", async ({ p
 
 test("admin mobile controls use 16px text to prevent iOS input zoom", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // The login page hydrates and prefetches its portfolio link; injecting
-  // the probe fixture before that settles gets the nodes wiped.
   await page.goto("/admin/login", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const fixture = document.createElement("div");
@@ -596,34 +472,11 @@ test("localizes the public 404 page", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.locator(".skip-link")).toHaveText("Skip to content");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This orbit does not exist.");
-  await expect(page.getByRole("link", { name: "Back to the Solar System" })).toHaveAttribute(
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This dossier does not exist.");
+  await expect(page.getByRole("link", { name: "Back to the index" })).toHaveAttribute(
     "href",
     "/en",
   );
-});
-
-test("reports a blocked audio context without a page error", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") errors.push(message.text());
-  });
-  await page.addInitScript(() => {
-    const Blocked = class {
-      constructor() {
-        throw new Error("AUDIO_BLOCKED");
-      }
-    };
-    Object.defineProperty(window, "AudioContext", { value: Blocked, configurable: true });
-    Object.defineProperty(window, "webkitAudioContext", { value: Blocked, configurable: true });
-  });
-  await page.goto("/vi");
-  await page.locator(".scene-controls .control[aria-controls='sound-popover']").click();
-  await page.locator(".transport-btn.is-primary").click();
-  await expect(page.locator(".toast.is-visible")).toContainText("chặn âm thanh");
-  await expect(page.locator(".transport-btn.is-primary")).toHaveAttribute("aria-pressed", "false");
-  expect(errors).toEqual([]);
 });
 
 test("a synchronous double submit sends one request", async ({ page }) => {
@@ -637,7 +490,7 @@ test("a synchronous double submit sends one request", async ({ page }) => {
     });
   });
   await page.goto("/en");
-  await page.locator(".atlas-nav").getByRole("button", { name: "Contact" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Contact" }).click();
   await page.getByLabel("Your name").fill("Double Submit");
   await page.getByLabel("Email").fill("double@example.com");
   await page.getByLabel("Message").fill("Only one request should be sent.");
@@ -650,76 +503,15 @@ test("a synchronous double submit sends one request", async ({ page }) => {
   await expect(page.locator(".contact-success")).toBeFocused();
   expect(requests).toBe(1);
   await page.keyboard.press("Escape");
-  await expect(page.locator(".atlas-nav").getByRole("button", { name: "Contact" })).toBeFocused();
+  await expect(page.locator(".nav-links").getByRole("button", { name: "Contact" })).toBeFocused();
 });
 
-test.describe("mobile dossier and contact", () => {
+test.describe("mobile contact form", () => {
   test.use({ viewport: { width: 390, height: 844 } });
-
-  test("keeps one modal and restores the original opener after nested sheets", async ({ page }) => {
-    const errors: string[] = [];
-    page.on("pageerror", (error) => errors.push(error.message));
-    page.on("console", (message) => {
-      if (message.type() === "error") errors.push(message.text());
-    });
-    await page.goto("/vi");
-    await waitForScene(page);
-    const row = page.locator(".sky-item").first();
-    const dossier = page.locator(".project-dossier");
-    await row.click();
-    await expect(dossier).toBeVisible();
-    const ask = dossier.getByRole("button", { name: "Trao đổi về dự án" });
-    await ask.click();
-    const contact = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
-    await expect(contact).toBeVisible();
-    await expect(dossier).not.toHaveAttribute("role", "dialog");
-    await page.keyboard.press("Tab");
-    const focusInside = await page.evaluate(() => {
-      const panel = document.querySelector(".contact-sheet");
-      return !!panel && panel.contains(document.activeElement);
-    });
-    expect(focusInside).toBe(true);
-    await page.keyboard.press("Escape");
-    await expect(contact).toHaveCount(0);
-    await expect(dossier).toBeVisible();
-    await expect(ask).toBeFocused();
-    expect(await page.evaluate(() => document.body.style.overflow)).toBe("hidden");
-    await page.keyboard.press("Escape");
-    await expect(dossier).toHaveCount(0);
-    await expect(row).toBeFocused();
-    expect(await page.evaluate(() => document.body.style.overflow)).toBe("");
-
-    await row.click();
-    await expect(dossier).toBeVisible();
-    await ask.click();
-    await expect(contact).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(ask).toBeFocused();
-    await page.locator(".dossier-close").click();
-    await expect(dossier).toHaveCount(0);
-    await expect(row).toBeFocused();
-    expect(errors).toEqual([]);
-  });
-
-  test("ignores scene shortcuts while the dossier modal is open", async ({ page }) => {
-    await page.goto("/vi");
-    await waitForScene(page);
-    await page.locator(".sky-item").first().click();
-    const dossier = page.locator(".project-dossier");
-    await expect(dossier).toBeVisible();
-    await page.keyboard.press("g");
-    await page.keyboard.press("t");
-    await page.keyboard.press("h");
-    await expect(dossier).toBeVisible();
-    await expect(page.locator(".timeline-panel")).toHaveCount(0);
-    await expect(page.locator(".atlas")).toHaveAttribute("data-view-mode", "solar");
-    await page.keyboard.press("Escape");
-    await expect(dossier).toHaveCount(0);
-  });
 
   test("uses 16px form controls to avoid iOS focus zoom", async ({ page }) => {
     await page.goto("/vi");
-    await page.locator(".atlas-nav").getByRole("button", { name: "Liên hệ" }).click();
+    await page.locator(".nav-links").getByRole("button", { name: "Liên hệ" }).click();
     await expect(page.getByRole("dialog", { name: "Trò chuyện với Nian" })).toBeVisible();
     const sizes = await page
       .locator(".contact-form .field input, .contact-form .field textarea")
@@ -732,15 +524,13 @@ test.describe("mobile dossier and contact", () => {
 test.describe("reduced motion", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("freezes the ambient scene", async ({ page }) => {
+  test("reduces motion durations across interactive controls", async ({ page }) => {
     await page.goto("/vi");
-    await waitForScene(page);
-    await expect(page.locator(".render-canvas")).toHaveAttribute("data-reduced-motion", "true");
-    await page.waitForTimeout(2_500);
-    const first = await page.locator(".plate-scene").screenshot();
-    await page.waitForTimeout(1_200);
-    const second = await page.locator(".plate-scene").screenshot();
-    expect(first.equals(second)).toBe(true);
+    const duration = await page
+      .locator(".ledger-row")
+      .first()
+      .evaluate((el) => getComputedStyle(el).transitionDuration);
+    expect(parseFloat(duration)).toBeLessThanOrEqual(0.01);
   });
 });
 
@@ -748,31 +538,23 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/vi");
-    await page.locator(".sky-item").first().click();
-    await expect(page.locator(".project-dossier")).toBeVisible();
-    const folioSelectors = [".dossier-close", ".dossier-nav .icon-btn"];
-    for (const selector of folioSelectors) {
-      const sizes = await page.locator(selector).evaluateAll((nodes) =>
-        nodes.map((node) => {
-          const rect = node.getBoundingClientRect();
-          return { width: rect.width, height: rect.height };
-        }),
-      );
-      expect(sizes.length, `${selector} at ${width}px`).toBeGreaterThan(0);
-      for (const size of sizes) {
-        expect(size.width, `${selector} width at ${width}px`).toBeGreaterThanOrEqual(44);
-        expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
-      }
-    }
-    await page.keyboard.press("Escape");
-    await page.locator(".scene-controls .control[aria-controls='sound-popover']").click();
-    const selectors = [
+    await page.locator('.rail-controls .pill-control[aria-controls="audio-popover"]').click();
+
+    const homeSelectors = [
+      ".wordmark",
+      ".nav-btn",
+      ".pill-control",
+      ".locale-btn",
       ".hero-actions .btn-primary",
-      ".sky-item",
-      ".scene-controls .control",
-      ".sound-popover .transport-btn",
+      ".hero-actions .btn-text",
+      ".filter-chip",
+      ".ledger-row",
+      "#audio-popover .track-item",
+      "#audio-popover .btn-ink-sm",
+      ".footer-links a",
+      ".footer-links button",
     ];
-    for (const selector of selectors) {
+    for (const selector of homeSelectors) {
       const sizes = await page.locator(selector).evaluateAll((nodes) =>
         nodes.map((node) => {
           const rect = node.getBoundingClientRect();
@@ -785,19 +567,31 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
         expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
       }
     }
-    // Social links live in the about sheet.
+
     await page.keyboard.press("Escape");
-    await page.locator(".atlas-nav").getByRole("button", { name: "Giới thiệu" }).click();
+    await page.locator(".nav-links").getByRole("button", { name: "Hồ sơ" }).click();
     await expect(page.locator(".about-sheet")).toBeVisible();
-    const socialSize = await page.locator(".about-social .social-link").first().boundingBox();
-    expect(socialSize?.width ?? 0, `social width at ${width}px`).toBeGreaterThanOrEqual(44);
-    expect(socialSize?.height ?? 0, `social height at ${width}px`).toBeGreaterThanOrEqual(44);
+    for (const selector of [".about-sheet .icon-close", ".about-social .social-link"]) {
+      const box = await page.locator(selector).first().boundingBox();
+      expect(box?.width ?? 0, `${selector} width at ${width}px`).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
+    }
     await page.keyboard.press("Escape");
 
     await page.goto("/vi/work/nian-home");
-    const localeSize = await page.locator(".case-nav .locale-link").boundingBox();
-    expect(localeSize?.width ?? 0, `locale width at ${width}px`).toBeGreaterThanOrEqual(44);
-    expect(localeSize?.height ?? 0, `locale height at ${width}px`).toBeGreaterThanOrEqual(44);
+    for (const selector of [".back-btn", ".pager-card"]) {
+      const sizes = await page.locator(selector).evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { width: rect.width, height: rect.height };
+        }),
+      );
+      expect(sizes.length, `${selector} at ${width}px`).toBeGreaterThan(0);
+      for (const size of sizes) {
+        expect(size.width, `${selector} width at ${width}px`).toBeGreaterThanOrEqual(44);
+        expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
+      }
+    }
   }
 });
 
@@ -822,33 +616,15 @@ test("has no horizontal overflow from 320 to 1440", async ({ page }) => {
 
 test("core public states have no automated WCAG A/AA violations", async ({ page }) => {
   await page.goto("/vi");
-  await waitForScene(page);
   expect(await runAxe(page), "home").toEqual([]);
 
-  await page.locator(".sky-item").first().click();
-  await expect(page.locator(".project-dossier")).toBeVisible();
-  expect(await runAxe(page), "dossier").toEqual([]);
-  await page.keyboard.press("Escape");
-
-  await page.locator(".atlas-nav").getByRole("button", { name: "Liên hệ" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Liên hệ" }).click();
   await expect(page.getByRole("dialog", { name: "Trò chuyện với Nian" })).toBeVisible();
   expect(await runAxe(page), "contact").toEqual([]);
   await page.keyboard.press("Escape");
 
-  await page.locator(".atlas-nav").getByRole("button", { name: "Giới thiệu" }).click();
+  await page.locator(".nav-links").getByRole("button", { name: "Hồ sơ" }).click();
   await expect(page.locator(".about-sheet")).toBeVisible();
-  const stats = await page.locator(".about-stats > div").evaluateAll((nodes) =>
-    nodes.map((node) => ({
-      tags: Array.from(node.children).map((child) => child.tagName),
-      termTop: node.querySelector("dt")?.getBoundingClientRect().top,
-      valueTop: node.querySelector("dd")?.getBoundingClientRect().top,
-    })),
-  );
-  expect(stats.length).toBeGreaterThan(0);
-  for (const stat of stats) {
-    expect(stat.tags).toEqual(["DT", "DD"]);
-    expect(stat.valueTop).toBeLessThan(stat.termTop ?? 0);
-  }
   expect(await runAxe(page), "about").toEqual([]);
 });
 

@@ -10,7 +10,17 @@ export class AudioController {
   private volume = 0.35;
 
   private ensureContext() {
-    this.context ??= new AudioContext();
+    if (!this.context) {
+      const win = window as unknown as {
+        AudioContext?: typeof AudioContext;
+        webkitAudioContext?: typeof AudioContext;
+      };
+      const AudioContextCtor = win.AudioContext ?? win.webkitAudioContext;
+      if (!AudioContextCtor) {
+        throw new Error("AudioContext unavailable");
+      }
+      this.context = new AudioContextCtor();
+    }
     if (!this.masterGain) {
       this.masterGain = this.context.createGain();
       this.masterGain.gain.value = this.volume * 0.42;

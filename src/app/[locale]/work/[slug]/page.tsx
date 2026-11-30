@@ -2,17 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { CSSProperties } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Icon } from "@/components/icon";
-import { CaseOrbitPlate } from "@/features/portfolio/case-orbit-plate";
 import { CaseStudyContact } from "@/features/portfolio/case-study-contact";
 import { CaseStudyProgress } from "@/features/portfolio/case-study-progress";
-import { LocaleSwitchLink } from "@/features/portfolio/locale-switch-link";
+import { resolveProjectPlate } from "@/features/portfolio/editorial-meta";
 import { isLocale } from "@/lib/locales";
 import { getPublishedProject, getPublishedProjectIndex } from "@/server/repositories/portfolio";
-import { createContactToken } from "@/server/services/contact-token";
-import { requestEpochMs } from "@/server/services/request-clock";
 
 export const dynamic = "force-dynamic";
 
@@ -37,126 +34,132 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function CaseStudyPage({ params }: PageProps) {
   const { locale, slug } = await params;
   if (!isLocale(locale)) notFound();
-  const [project, index, contactToken] = await Promise.all([
+  const [project, index] = await Promise.all([
     getPublishedProject(locale, slug),
     getPublishedProjectIndex(locale),
-    createContactToken(),
   ]);
   if (!project) notFound();
 
   const position = index.findIndex((item) => item.id === project.id);
   const previous = position > 0 ? index[position - 1] : null;
   const next = position >= 0 && position < index.length - 1 ? index[position + 1] : null;
+  const plate = resolveProjectPlate(project, locale);
 
   const copy =
     locale === "vi"
       ? {
-          back: "Trở lại vũ trụ",
-          overview: "Tổng quan dự án",
-          onPage: "Trong trang này",
+          overview: "Thông tin hồ sơ",
+          onPage: "Trong bài viết",
           role: "Vai trò",
           year: "Năm",
           focus: "Trọng tâm",
           status: "Trạng thái",
-          orbit: "Quỹ đạo",
-          contactTitle: "Bắt đầu một cuộc trò chuyện",
-          contactBody: "Một lời nhắn thật về điều bạn đang nghĩ gì.",
+          contactTitle: "Quan tâm đến cách tiếp cận này?",
+          contactBody: "Nhắn vài dòng để cùng trao đổi về dự án hoặc bài toán bạn đang theo đuổi.",
           draftNote: "Case study này đang được viết thêm — ghé lại sau để đọc phần tiếp theo.",
-          previous: "Dự án trước",
-          next: "Dự án tiếp",
-          projects: "Danh sách dự án",
-          nav: "Điều hướng case study",
+          previous: "← Hồ sơ trước",
+          next: "Hồ sơ tiếp theo →",
+          projects: "Chuyển bài case study",
         }
       : {
-          back: "Back to the universe",
-          overview: "Project overview",
-          onPage: "On this page",
+          overview: "Project facts",
+          onPage: "In this essay",
           role: "Role",
           year: "Year",
           focus: "Focus",
           status: "Status",
-          orbit: "Orbit",
-          contactTitle: "Start a conversation",
-          contactBody: "A real message about what you are thinking.",
+          contactTitle: "Interested in this approach?",
+          contactBody: "Send a short note to discuss a project or system you are working on.",
           draftNote: "This case study is still being written — check back for the next part.",
-          previous: "Previous project",
-          next: "Next project",
-          projects: "Project index",
-          nav: "Case study navigation",
+          previous: "← Previous dossier",
+          next: "Next dossier →",
+          projects: "Case study pagination",
         };
 
   const headings = project.sections.filter((section) => section.heading);
-  // Server component: one epoch per request, read in the server layer and
-  // serialized into the RSC payload.
-  const renderedAt = requestEpochMs();
 
   return (
-    <div className="case-shell" {...(project.bodyKey ? { "data-theme": project.bodyKey } : {})}>
-      <CaseStudyProgress />
-      <nav className="case-nav" aria-label={copy.nav}>
-        <Link href={`/${locale}`}>
-          <Icon name="arrow" /> {copy.back}
-        </Link>
-        <LocaleSwitchLink
-          className="locale-link"
-          locale={locale}
-          href={`/${locale === "vi" ? "en" : "vi"}/work/${slug}`}
-        />
-      </nav>
-
+    <div
+      className="container essay-shell"
+      style={{ "--active-mark": project.markColor } as CSSProperties}
+    >
       <main id="main-content" tabIndex={-1}>
-        <article className="case-study">
-          <header className="case-hero">
-            <h1>{project.title}</h1>
-            <p className="case-lead">{project.description}</p>
-            <p className="case-meta">
-              <span className={`body-mark body-${project.bodyKey ?? "sun"}`} aria-hidden="true" />
+        <article className="essay-article">
+          <CaseStudyProgress locale={locale} />
+
+          <header className="essay-hero">
+            <h1 className="essay-h1">{project.title}</h1>
+            <p className="essay-deck">{project.description}</p>
+            <p className="essay-kicker">
+              <span
+                className="body-dot"
+                style={{ "--dot-color": project.markColor } as CSSProperties}
+                aria-hidden="true"
+              />
+              <span className="essay-plate-num">
+                {project.plateLabel} · {project.index}
+              </span>
+              <span>·</span>
               <span>{project.category}</span>
-              {project.tags.length ? <span>· {project.tags.join(" · ")}</span> : null}
+              {project.tags.length > 0 ? <span>· {project.tags.join(" · ")}</span> : null}
             </p>
+
+            <figure className="essay-figure">
+              <div className="essay-figure-frame">
+                {plate.url ? (
+                  <Image
+                    src={plate.url}
+                    alt={project.title}
+                    width={1600}
+                    height={900}
+                    unoptimized
+                  />
+                ) : (
+                  <div className="plate-placeholder">
+                    <span className="plate-placeholder-code">{project.plateLabel}</span>
+                    <span className="plate-placeholder-title">{project.title}</span>
+                  </div>
+                )}
+              </div>
+              <figcaption className="essay-figcaption">
+                <span>{plate.caption}</span>
+                <span className="essay-figcaption-meta">
+                  {project.year} · {project.statusLabel}
+                </span>
+              </figcaption>
+            </figure>
           </header>
 
-          {project.bodyKey ? (
-            <CaseOrbitPlate
-              locale={locale}
-              bodyKey={project.bodyKey}
-              projectTitle={project.title}
-              renderedAt={renderedAt}
-            />
-          ) : null}
-
-          <div className="case-layout">
-            <aside className="case-rail">
-              <dl className="case-facts" aria-label={copy.overview}>
-                <div>
+          <div className="essay-grid">
+            <aside className="facts-rail" aria-label={copy.overview}>
+              <dl className="facts-list">
+                <div className="fact-row">
                   <dt>{copy.role}</dt>
                   <dd>{project.role}</dd>
                 </div>
-                <div>
+                <div className="fact-row">
                   <dt>{copy.year}</dt>
                   <dd>{project.year}</dd>
                 </div>
-                <div>
+                <div className="fact-row">
                   <dt>{copy.focus}</dt>
                   <dd>{project.focus}</dd>
                 </div>
-                <div>
+                <div className="fact-row">
                   <dt>{copy.status}</dt>
                   <dd>{project.statusLabel}</dd>
-                </div>
-                <div>
-                  <dt>{copy.orbit}</dt>
-                  <dd>{project.orbitLabel}</dd>
                 </div>
               </dl>
 
               {headings.length > 1 ? (
                 <nav className="case-index" aria-label={copy.onPage}>
-                  <h2>{copy.onPage}</h2>
-                  <ul>
-                    {headings.map((section) => (
+                  <p className="toc-title">{copy.onPage}</p>
+                  <ul className="toc-list">
+                    {headings.map((section, idx) => (
                       <li key={section.id}>
-                        <a href={`#section-${section.id}`}>{section.heading}</a>
+                        <a className="toc-link" href={`#section-${section.id}`}>
+                          {String(idx + 1).padStart(2, "0")}. {section.heading}
+                        </a>
                       </li>
                     ))}
                   </ul>
@@ -164,11 +167,14 @@ export default async function CaseStudyPage({ params }: PageProps) {
               ) : null}
             </aside>
 
-            <div className="case-body">
-              <blockquote className="case-quote">{project.highlight}</blockquote>
+            <div className="essay-prose">
+              <blockquote className="essay-highlight-box">
+                <p>{project.highlight}</p>
+              </blockquote>
+
               {project.sections.map((section) => (
                 <section
-                  className="case-section"
+                  className="essay-section"
                   id={`section-${section.id}`}
                   data-kind={section.kind}
                   key={section.id}
@@ -178,14 +184,14 @@ export default async function CaseStudyPage({ params }: PageProps) {
                     <figure>
                       <Image
                         src={section.mediaUrl}
-                        alt={section.caption}
+                        alt={section.caption || section.heading || project.title}
                         width={section.mediaWidth ?? 1600}
                         height={section.mediaHeight ?? 900}
                         sizes="(max-width: 900px) 100vw, 760px"
                         unoptimized
                       />
                       {section.caption ? (
-                        <figcaption className="case-caption">{section.caption}</figcaption>
+                        <figcaption className="essay-caption">{section.caption}</figcaption>
                       ) : null}
                     </figure>
                   ) : null}
@@ -197,51 +203,57 @@ export default async function CaseStudyPage({ params }: PageProps) {
                     </div>
                   ) : null}
                   {section.caption && !section.mediaUrl ? (
-                    <p className="case-caption">{section.caption}</p>
+                    <p className="essay-caption">{section.caption}</p>
                   ) : null}
                 </section>
               ))}
-              {/* A thin reading body must say so honestly instead of looking
-                  like the whole story: one quiet status line under one or zero
-                  written sections. */}
+
               {project.sections.length < 2 ? (
-                <p className="case-draft-note" role="note">
+                <p className="essay-draft-note" role="note">
                   {copy.draftNote}
                 </p>
               ) : null}
             </div>
           </div>
 
-          <footer className="case-foot">
-            <div className="case-contact">
-              <div>
-                <h2>{copy.contactTitle}</h2>
-                <p>{copy.contactBody}</p>
-              </div>
-              <CaseStudyContact
-                locale={locale}
-                formToken={contactToken}
-                projectId={project.id}
-                projectTitle={project.title}
-              />
+          <section className="essay-contact-panel" aria-labelledby="essay-contact-heading">
+            <div>
+              <h2 id="essay-contact-heading">{copy.contactTitle}</h2>
+              <p>{copy.contactBody}</p>
             </div>
-            {previous || next ? (
-              <nav className="case-next" aria-label={copy.projects}>
-                {previous ? (
-                  <Link href={`/${locale}/work/${previous.slug}`}>
-                    <span>{copy.previous}</span>
-                    <strong>{previous.title}</strong>
-                  </Link>
-                ) : null}
-                {next ? (
-                  <Link className="is-next" href={`/${locale}/work/${next.slug}`}>
-                    <span>{copy.next}</span>
-                    <strong>{next.title}</strong>
-                  </Link>
-                ) : null}
-              </nav>
-            ) : null}
-          </footer>
+            <CaseStudyContact locale={locale} projectId={project.id} projectTitle={project.title} />
+          </section>
+
+          {previous || next ? (
+            <nav className="essay-pager" aria-label={copy.projects}>
+              {previous ? (
+                <Link className="pager-card" href={`/${locale}/work/${previous.slug}`}>
+                  <span className="pager-dir">{copy.previous}</span>
+                  <span className="pager-title">
+                    <span
+                      className="body-dot"
+                      style={{ "--dot-color": previous.markColor } as CSSProperties}
+                      aria-hidden="true"
+                    />
+                    {previous.title}
+                  </span>
+                </Link>
+              ) : null}
+              {next ? (
+                <Link className="pager-card is-next" href={`/${locale}/work/${next.slug}`}>
+                  <span className="pager-dir">{copy.next}</span>
+                  <span className="pager-title">
+                    {next.title}
+                    <span
+                      className="body-dot"
+                      style={{ "--dot-color": next.markColor } as CSSProperties}
+                      aria-hidden="true"
+                    />
+                  </span>
+                </Link>
+              ) : null}
+            </nav>
+          ) : null}
         </article>
       </main>
     </div>

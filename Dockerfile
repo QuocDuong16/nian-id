@@ -38,7 +38,6 @@ COPY --from=dependencies --chown=app:app /app/node_modules/postgres ./node_modul
 COPY --from=dependencies --chown=app:app /app/node_modules/zod ./node_modules/zod
 COPY --chown=app:app package.json tsconfig.json ./
 COPY --chown=app:app src ./src
-COPY --chown=app:app scripts/sync-ephemeris.ts ./scripts/sync-ephemeris.ts
 USER app
 
 FROM node:26.13.1-alpine AS production

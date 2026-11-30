@@ -95,7 +95,7 @@ export default async function ProjectsAdminPage({
               </div>
               <div className="admin-list-row-meta">
                 <span>{row.year}</span>
-                <span>{row.bodyKey ?? "No planet mapping"}</span>
+                <span>{row.bodyKey ?? "Auto palette"}</span>
                 <span>Updated {row.updatedAt.toLocaleDateString("vi-VN")}</span>
                 {row.featured ? <StatusBadge status="featured" /> : null}
                 <StatusBadge status={row.status} />

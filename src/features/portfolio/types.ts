@@ -1,4 +1,5 @@
 import type { BodyKey, ProceduralTrackRecipe } from "@/db/schema";
+import type { ProjectGroup } from "@/features/portfolio/editorial-meta";
 import type { Locale } from "@/lib/locales";
 
 export type PublicProfile = {
@@ -31,6 +32,9 @@ export type PublicProject = {
   slug: string;
   bodyKey: BodyKey | null;
   index: string;
+  plateLabel: string;
+  markColor: string;
+  group: ProjectGroup;
   year: string;
   title: string;
   shortSummary: string;
@@ -43,7 +47,10 @@ export type PublicProject = {
   orbitLabel: string;
   seoTitle: string;
   seoDescription: string;
+  heroImageUrl: string | null;
+  heroCaption: string | null;
   tags: string[];
+  capabilitySlugs: string[];
   sections: Array<{
     id: string;
     kind: "text" | "media" | "gallery" | "quote" | "metrics" | "link";
@@ -54,6 +61,14 @@ export type PublicProject = {
     mediaWidth: number | null;
     mediaHeight: number | null;
   }>;
+};
+
+export type PublishedProjectIndexItem = {
+  id: string;
+  slug: string;
+  title: string;
+  bodyKey: BodyKey | null;
+  markColor: string;
 };
 
 export type PublicTrack = {
@@ -74,26 +89,13 @@ export type PublicSocialLink = {
   platform: string;
 };
 
-export type PublicEphemerisSample = {
-  bodyKey: BodyKey;
-  originBodyKey: BodyKey;
-  epochMs: number;
-  julianDayTdb: number;
-  positionAu: [number, number, number];
-  velocityAuPerDay: [number, number, number];
-};
-
 export type PortfolioExperiencePayload = {
   locale: Locale;
   generatedAt: string;
   profile: PublicProfile;
   about: PublicAbout;
+  capabilities: string[];
   projects: PublicProject[];
   tracks: PublicTrack[];
   socialLinks: PublicSocialLink[];
-  ephemeris: {
-    status: "live" | "approximate";
-    validUntil: string | null;
-    samples: PublicEphemerisSample[];
-  };
 };

@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
+import type { Locale } from "@/lib/locales";
 
-/** Thin reading-progress bar for the case study page. */
-export function CaseStudyProgress() {
+/** Thin reading-progress bar and essay topbar readout for the case study page. */
+export function CaseStudyProgress({ locale }: { locale: Locale }) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -22,9 +24,22 @@ export function CaseStudyProgress() {
     };
   }, []);
 
+  const pct = Math.round(progress * 100);
+  const backLabel = locale === "vi" ? "← Quay lại bảng chỉ mục" : "← Back to index ledger";
+
   return (
-    <div className="case-progress" aria-hidden="true">
-      <span style={{ transform: `scaleX(${progress})` }} />
-    </div>
+    <>
+      <div
+        className="progress-bar"
+        aria-hidden="true"
+        style={{ transform: `scaleX(${progress})` }}
+      />
+      <div className="essay-topbar">
+        <Link href={`/${locale}`} className="back-btn">
+          {backLabel}
+        </Link>
+        <span className="essay-progress-readout">{pct}%</span>
+      </div>
+    </>
   );
 }

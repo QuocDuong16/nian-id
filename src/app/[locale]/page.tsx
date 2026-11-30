@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioExperience } from "@/features/portfolio/portfolio-experience";
-import { StaticSky } from "@/features/portfolio/static-sky";
 import { isLocale } from "@/lib/locales";
 import { getPortfolio } from "@/server/repositories/portfolio";
-import { createContactToken } from "@/server/services/contact-token";
-import { requestEpochMs } from "@/server/services/request-clock";
 
 export const dynamic = "force-dynamic";
 
@@ -35,11 +32,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function PortfolioPage({ params }: PageProps) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const [payload, contactToken] = await Promise.all([getPortfolio(locale), createContactToken()]);
-  // One reference epoch shared by the static plate (server) and the scene
-  // (client) so hydration and the first sky frame agree. The clock read lives
-  // in the server layer; the value is serialized into the RSC payload.
-  const renderedAt = requestEpochMs();
+  const payload = await getPortfolio(locale);
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "Person",
@@ -60,19 +53,7 @@ export default async function PortfolioPage({ params }: PageProps) {
           __html: JSON.stringify(structuredData).replaceAll("<", "\\u003c"),
         }}
       />
-      <PortfolioExperience
-        payload={payload}
-        contactToken={contactToken}
-        renderedAt={renderedAt}
-        staticSky={
-          <StaticSky
-            locale={payload.locale}
-            projects={payload.projects}
-            samples={payload.ephemeris.samples}
-            renderedAt={renderedAt}
-          />
-        }
-      />
+      <PortfolioExperience payload={payload} />
     </>
   );
 }

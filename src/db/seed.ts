@@ -175,57 +175,57 @@ const projectSeed = [
     bodyKey: "mars" as BodyKey,
     vi: {
       title: "Nian ID",
-      shortSummary: "Một danh tính số vận hành như một nơi chốn",
+      shortSummary: "Một danh tính số vận hành như một ấn phẩm",
       category: "Danh tính số · Creative code",
       description:
-        "Portfolio thử nghiệm biến hồ sơ cá nhân thành một không gian có thể khám phá, nơi dự án, sở thích và tính cách cùng tồn tại trên một quỹ đạo.",
+        "Portfolio thử nghiệm kết hợp hệ thống CMS tự quản, song ngữ VI/EN, âm thanh ambient sinh trực tiếp và ngôn ngữ biên tập lấy cảm hứng từ ấn phẩm in.",
       highlight:
-        "Dùng chuyển động, âm thanh và dữ liệu quỹ đạo như một phần của câu chuyện — không chỉ là lớp trang trí cho landing page.",
+        "Giữ trọn tinh thần “calm over spectacle”: loại bỏ gánh nặng WebGL để trang mở tức thì trên mọi thiết bị mà vẫn giữ nguyên chiều sâu nghề.",
       role: "Creative developer",
       focus: "Interaction",
       statusLabel: "Live concept",
-      orbitLabel: "Bạn đang ở đây",
+      orbitLabel: "Bản in III",
     },
     en: {
       title: "Nian ID",
-      shortSummary: "An identity that behaves like a place",
+      shortSummary: "A digital identity that behaves like a print edition",
       category: "Digital identity · Creative code",
       description:
-        "An experimental portfolio that turns a profile into an explorable place where projects, interests, and personality share an orbit.",
+        "An experimental portfolio combining a self-hosted CMS, bilingual VI/EN content, live procedural ambient audio, and print-inspired editorial restraint.",
       highlight:
-        "Uses motion, sound, and orbital data as part of the story rather than decorative effects on a landing page.",
+        "Honors “calm over spectacle”: drops WebGL weight so pages open instantly on any device while keeping full craft depth.",
       role: "Creative developer",
       focus: "Interaction",
       statusLabel: "Live concept",
-      orbitLabel: "You are here",
+      orbitLabel: "Plate III",
     },
     context: {
-      vi: "Trang này tồn tại vì một sự bất mãn cụ thể: hầu hết portfolio là một trang dài để cuộn, còn bản thân cách làm việc — thứ tạo nên chất lượng của công việc — lại vắng mặt hoàn toàn. Nian ID thử làm điều ngược lại: biến chính trang giới thiệu thành một sản phẩm có thể khám phá, nơi mỗi dự án là một thiên thể trên một quỹ đạo có thật.\n\nVị trí các hành tinh tính từ dữ liệu thiên văn công khai, bản nhạc được sinh ra ngay trong trình duyệt, và thời gian có thể được vặn chậm lại một cách chủ đích. Không có gì ở đây là trang trí: mỗi chi tiết tương tác cũng là một bằng chứng cho cách mình làm việc.",
-      en: "This site exists because of one specific frustration: most portfolios are a long page to scroll, while the way the work actually gets made — the part that gives it quality — is entirely absent. Nian ID tries the opposite: it turns the introduction into a product you can explore, where every project is a body on a real orbit.\n\nPlanet positions are computed from public astronomical data, the music is generated inside the browser, and time can be slowed down on purpose. Nothing here is decoration: every interactive detail doubles as evidence of how I work.",
+      vi: "Trang này tồn tại vì một sự bất mãn cụ thể: hầu hết portfolio là một trang dài để cuộn, còn bản thân cách làm việc — thứ tạo nên chất lượng của công việc — lại vắng mặt hoàn toàn. Nian ID biến hồ sơ cá nhân thành một ấn phẩm có thể lật giở, nơi mỗi dự án là một mục lục rõ ràng dẫn thẳng vào bài tiểu luận.\n\nBản nhạc được sinh ra ngay trong trình duyệt từ Web Audio API, hai ngôn ngữ Việt — Anh ngang hàng nhau ngay từ lớp dữ liệu, và không có chi tiết nào tồn tại chỉ để phô diễn kỹ xảo.",
+      en: "This site exists because of one specific frustration: most portfolios are a long page to scroll, while the way the work actually gets made is entirely absent. Nian ID turns the profile into a calm editorial dossier where every project opens directly into an essay.\n\nAmbient music is synthesized live in the browser via Web Audio, Vietnamese and English stand as equal content surfaces, and nothing exists purely for visual spectacle.",
     },
     sections: [
       {
         vi: {
-          heading: "Trung thực về mô hình",
+          heading: "Bình tĩnh hơn là phô diễn",
           bodyMarkdown:
-            "Một trang dùng dữ liệu thiên văn làm ngôn ngữ thiết kế thì phải trung thực về mức độ trung thực của chính nó. Vị trí các hành tinh nội suy từ dữ liệu ephemeris công khai, nhưng toàn bộ kích thước và khoảng cách được nén về một tỉ lệ trình bày, và trang nói thẳng điều đó ngay dưới mỗi sơ đồ. Khi dữ liệu cũ, chế độ gần đúng hiện lên thay vì giả vờ còn chính xác.\n\nSự trung thực ấy không phải giới hạn mà là chất liệu. Caption “không phải tỉ lệ thật”, dòng trạng thái “chế độ gần đúng”, và các quỹ đạo vẽ từ yếu tố Kepler trung bình cùng kể một câu chuyện: đây là một mô hình đẹp được nhìn thẳng vào mặt, không phải một ảo giác về độ chính xác.",
+            "Sau nhiều vòng lặp, quyết định rõ ràng nhất là tách trải nghiệm đọc khỏi gánh nặng dựng hình 3D. Khi bỏ WebGL, trang mở gần như tức thì trên cả điện thoại cấu hình thấp, pin không nóng, và người đọc đến thẳng với chữ, ảnh và lập luận thiết kế.\n\nNền giấy ấm `#f1ece3`, mực trầm `#17140f`, thước kẻ 1px và cặp chữ Newsreader + Be Vietnam Pro đủ sức mang lại bản sắc riêng mà không cần một cảnh quay nào chiếm chỗ của nội dung.",
         },
         en: {
-          heading: "Honest about the model",
+          heading: "Calm over spectacle",
           bodyMarkdown:
-            "A site that uses astronomical data as a design language owes the visitor an honest account of its own accuracy. Planet positions interpolate from public ephemeris data, but every size and distance is compressed into a presentation scale, and the page says so right under each diagram. When the data goes stale, an approximate mode appears instead of pretending nothing changed.\n\nThat honesty is not a constraint; it is a material. The “not to scale” caption, the “approximate mode” status line, and orbits drawn from mean Kepler elements all tell one story: this is a beautiful model looked at straight on, not an illusion of precision.",
+            "After several iterations, the clearest architectural cut was removing the 3D WebGL overhead. Without GPU weight, the site opens immediately even on low-end phones, bringing visitors straight to typography, imagery, and design reasoning.\n\nWarm bone paper `#f1ece3`, deep ink `#17140f`, 1px hairline rules, and Newsreader paired with Be Vietnam Pro carry the entire identity without competing with the writing.",
         },
       },
       {
         vi: {
           heading: "Mỗi chi tiết là một bằng chứng",
           bodyMarkdown:
-            "Nian ID tự đặt một tiêu chí kỳ khôi: không được có chi tiết nào chỉ để trang trí. Bộ máy thời gian vặn chậm theo dữ liệu thật; bản nhạc sinh ngay trong trình duyệt từ một vài tần số; và toàn bộ keyboard grammar (từ chuỗi Escape đến cách focus trở về đúng nơi nó rời đi) được viết thành hợp đồng rồi được kiểm thử tự động.\n\nTrang này cũng chịu một quy trình ít portfolio nào tự áp: nó được critique có hệ thống, sửa, rồi critique lại bởi những bộ mắt độc lập, nhiều lần trong một tuần. Những gì bạn đang đọc là lần lặp gần nhất. Nếu một portfolio nói rằng nó cẩn thận với chi tiết, thì chính trang đó phải là bằng chứng đầu tiên.",
+            "Nian ID tự đặt một tiêu chí hẹp: không có chi tiết nào chỉ để trang trí. Bảng chỉ mục cho xem trước bằng CSS thuần không cần JavaScript nặng; trình phát âm thanh sinh trực tiếp từ vài tần số sine và triangle; và toàn bộ hộp thoại giữ chuẩn focus cùng phím Escape.\n\nNếu một portfolio nói rằng nó cẩn thận với chi tiết và tôn trọng thời gian của người đọc, thì chính trang đó phải là bằng chứng đầu tiên.",
         },
         en: {
           heading: "Every detail is evidence",
           bodyMarkdown:
-            "Nian ID holds itself to a slightly unreasonable standard: no detail may exist purely as decoration. The time machine slows real data down; the music is generated in the browser from a handful of frequencies; and the entire keyboard grammar (from the Escape chain to the way focus returns to where it left) is written down as a contract and covered by automated tests.\n\nThe site also puts itself through a process few portfolios would volunteer for: it gets systematically critiqued, fixed, and critiqued again by independent eyes, several times in one week. What you are reading is the latest iteration. If a portfolio claims it cares about details, the site itself should be the first piece of evidence.",
+            "Nian ID holds itself to a narrow standard: no detail exists purely as decoration. The index ledger previews plates via pure CSS; ambient tracks generate from simple oscillator recipes; and every sheet honors Escape and keyboard focus.\n\nIf a portfolio claims to care about craft and respect the reader's time, the site itself must be the first piece of evidence.",
         },
       },
     ],
@@ -382,41 +382,56 @@ await db.transaction(async (tx) => {
       set: { email: "hello@nian.id", location: "Vietnam", timezone: "UTC+7" },
     });
 
-  await tx
-    .insert(profileTranslations)
-    .values([
-      {
-        profileId: PROFILE_ID,
-        locale: "vi",
-        displayName: "Nian Nguyen",
-        professionalTitle: "Creative technologist",
-        availabilityLabel: "Sẵn sàng cho những hợp tác có chiều sâu",
-        heroEyebrow: "Xin chào từ một góc yên tĩnh của internet",
-        heroTitle: "Ý tưởng, hệ thống & những chi tiết nhỏ",
-        heroAccent: "đều ở trên quỹ đạo.",
-        heroIntro:
-          "Mình thiết kế và xây dựng những sản phẩm số rõ ràng, có chiều sâu — nơi công nghệ phức tạp trở nên gần gũi và thú vị hơn.",
-        seoTitle: "Nian — Portfolio tương tác trên quỹ đạo",
-        seoDescription:
-          "Portfolio của Nian Nguyen, nơi sản phẩm, thiết kế và creative technology cùng tồn tại trong một Hệ Mặt Trời tương tác.",
-      },
-      {
-        profileId: PROFILE_ID,
-        locale: "en",
-        displayName: "Nian Nguyen",
-        professionalTitle: "Creative technologist",
-        availabilityLabel: "Available for thoughtful collaborations",
-        heroEyebrow: "Hello from a quiet corner of the web",
-        heroTitle: "Ideas, systems & tiny details",
-        heroAccent: "all in orbit.",
-        heroIntro:
-          "I design and build clear, thoughtful digital products where complex technology becomes more approachable and memorable.",
-        seoTitle: "Nian — Interactive portfolio in orbit",
-        seoDescription:
-          "Nian Nguyen's portfolio, where products, design, and creative technology share an interactive Solar System.",
-      },
-    ])
-    .onConflictDoNothing();
+  for (const translation of [
+    {
+      profileId: PROFILE_ID,
+      locale: "vi" as const,
+      displayName: "Nian Nguyen",
+      professionalTitle: "Creative technologist",
+      availabilityLabel: "Sẵn sàng cho những hợp tác có chiều sâu",
+      heroEyebrow: "№ 04 · BẢN GIẤY 2026",
+      heroTitle: "Ý tưởng, hệ thống & những chi tiết nhỏ",
+      heroAccent: "trên nền giấy tĩnh lặng.",
+      heroIntro:
+        "Mình thiết kế và xây dựng những sản phẩm số rõ ràng, có chiều sâu — nơi công nghệ phức tạp trở nên gần gũi và đáng tin cậy hơn.",
+      seoTitle: "Nian — Hồ sơ biên tập & Mục lục dự án",
+      seoDescription:
+        "Portfolio biên tập của Nian Nguyen — nơi sản phẩm, hệ thống thiết kế và creative code được trình bày trên nền giấy tĩnh lặng.",
+    },
+    {
+      profileId: PROFILE_ID,
+      locale: "en" as const,
+      displayName: "Nian Nguyen",
+      professionalTitle: "Creative technologist",
+      availabilityLabel: "Available for thoughtful collaborations",
+      heroEyebrow: "№ 04 · PAPER EDITION 2026",
+      heroTitle: "Ideas, systems & tiny details",
+      heroAccent: "set on quiet paper.",
+      heroIntro:
+        "I design and build clear, thoughtful digital products where complex technology becomes more approachable and dependable.",
+      seoTitle: "Nian — Editorial Dossier & Paper Index",
+      seoDescription:
+        "Nian Nguyen's editorial portfolio of digital products, design systems, and creative code set on quiet paper.",
+    },
+  ]) {
+    await tx
+      .insert(profileTranslations)
+      .values(translation)
+      .onConflictDoUpdate({
+        target: [profileTranslations.profileId, profileTranslations.locale],
+        set: {
+          displayName: translation.displayName,
+          professionalTitle: translation.professionalTitle,
+          availabilityLabel: translation.availabilityLabel,
+          heroEyebrow: translation.heroEyebrow,
+          heroTitle: translation.heroTitle,
+          heroAccent: translation.heroAccent,
+          heroIntro: translation.heroIntro,
+          seoTitle: translation.seoTitle,
+          seoDescription: translation.seoDescription,
+        },
+      });
+  }
 
   await tx.insert(aboutPages).values({ id: ABOUT_ID, profileId: PROFILE_ID }).onConflictDoNothing();
   await tx

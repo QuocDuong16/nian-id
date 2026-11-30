@@ -36,6 +36,8 @@ export function ProjectCoreFields({
   year = new Date().getFullYear(),
   status = "draft",
   bodyKey = "none",
+  heroAssetId = "",
+  assets = [],
   sortOrder,
   featured = false,
 }: {
@@ -43,6 +45,8 @@ export function ProjectCoreFields({
   year?: string | number;
   status?: "draft" | "published" | "archived";
   bodyKey?: string;
+  heroAssetId?: string;
+  assets?: Array<{ id: string; originalName: string }>;
   sortOrder: number;
   featured?: boolean;
 }) {
@@ -63,14 +67,28 @@ export function ProjectCoreFields({
         <option value="archived">Archived</option>
       </SelectField>
       <SelectField
-        label="Planet mapping"
+        label="Data mark"
         name="bodyKey"
-        description="Each celestial body can map to only one project."
+        description="Color mark assigned to this project in the index and essay."
         defaultValue={bodyKey}
       >
         {bodies.map((body) => (
           <option value={body} key={body}>
-            {body === "none" ? "No mapping" : body}
+            {body === "none" ? "Auto palette" : body}
+          </option>
+        ))}
+      </SelectField>
+      <SelectField
+        label="Cover image"
+        name="heroAssetId"
+        description="Optional ready image for the index preview plate and essay hero."
+        required={false}
+        defaultValue={heroAssetId}
+      >
+        <option value="">Default editorial plate</option>
+        {assets.map((asset) => (
+          <option value={asset.id} key={asset.id}>
+            {asset.originalName}
           </option>
         ))}
       </SelectField>

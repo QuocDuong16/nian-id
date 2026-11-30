@@ -297,7 +297,8 @@ const projectBaseSchema = z.object({
   slug: slugSchema,
   year: shortText("Year", 20).refine((value) => value.length >= 2, "Enter a valid year."),
   status: z.enum(["draft", "published", "archived"], "Choose a valid status."),
-  bodyKey: z.enum(bodyKeys, "Choose a valid planet mapping."),
+  bodyKey: z.enum(bodyKeys, "Choose a valid data mark."),
+  heroAssetId: idSchema.nullable(),
   sortOrder: wholeNumber,
   featured: z.boolean(),
   vi: projectTranslationSchema,
@@ -307,11 +308,13 @@ const createProjectSchema = projectBaseSchema;
 const updateProjectSchema = projectBaseSchema.extend({ id: idSchema });
 
 function projectFormValues(form: FormData) {
+  const heroAssetId = text(form, "heroAssetId");
   return {
     slug: text(form, "slug"),
     year: text(form, "year"),
     status: text(form, "status"),
     bodyKey: text(form, "bodyKey"),
+    heroAssetId: heroAssetId ? heroAssetId : null,
     sortOrder: text(form, "sortOrder"),
     featured: checked(form, "featured"),
     vi: projectTranslation(form, "vi"),
@@ -345,6 +348,7 @@ export async function createProject(
           slug: values.slug,
           year: values.year,
           status: values.status,
+          heroAssetId: values.heroAssetId,
           sortOrder: values.sortOrder,
           featured: values.featured,
           publishedAt: values.status === "published" ? new Date() : null,
@@ -379,6 +383,7 @@ export async function updateProject(
           slug: values.slug,
           year: values.year,
           status: values.status,
+          heroAssetId: values.heroAssetId,
           sortOrder: values.sortOrder,
           featured: values.featured,
           publishedAt: values.status === "published" ? new Date() : null,
@@ -399,6 +404,8 @@ export async function updateProject(
       await setProjectMapping(tx, values.id, values.bodyKey);
     });
     refreshPublic();
+    revalidatePath(`/vi/work/${values.slug}`);
+    revalidatePath(`/en/work/${values.slug}`);
     revalidatePath("/admin/projects");
     revalidatePath(`/admin/projects/${values.id}`);
   });

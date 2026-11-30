@@ -9,7 +9,7 @@ import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   display: "swap",
   variable: "--font-sans",
 });
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
   // Authored seoTitle values already carry the brand ("Vọng — Nian"), so a
   // "%s · Nian" template here doubled every title into "Vọng — Nian · Nian".
-  title: "Nian — Creative Developer",
-  description: "A spatial portfolio of digital products, systems and experiences.",
+  title: "Nian — Editorial Dossier & Paper Index",
+  description: "An editorial portfolio of digital products, systems, and creative code.",
   applicationName: "Nian Portfolio",
   authors: [{ name: "Nian" }],
   creator: "Nian",
@@ -38,8 +38,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#000000",
-  colorScheme: "dark",
+  themeColor: "#f1ece3",
+  colorScheme: "light",
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

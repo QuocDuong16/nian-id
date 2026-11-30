@@ -1,40 +1,26 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEditorialShell } from "@/features/portfolio/editorial-shell";
 import type { Locale } from "@/lib/locales";
-
-const ContactPanel = dynamic(
-  () => import("@/features/contact/contact-panel").then((module) => module.ContactPanel),
-  { ssr: false },
-);
 
 export function CaseStudyContact({
   locale,
-  formToken,
   projectId,
   projectTitle,
 }: {
   locale: Locale;
-  formToken: string;
   projectId: string;
   projectTitle: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const { openContact } = useEditorialShell();
+
   return (
-    <>
-      <button className="btn-primary" onClick={() => setOpen(true)}>
-        {locale === "vi" ? "Bắt đầu trò chuyện" : "Start a conversation"}
-      </button>
-      {open ? (
-        <ContactPanel
-          locale={locale}
-          formToken={formToken}
-          projectId={projectId}
-          projectTitle={projectTitle}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </>
+    <button
+      type="button"
+      className="btn-primary"
+      onClick={() => openContact({ id: projectId, title: projectTitle })}
+    >
+      {locale === "vi" ? "Trao đổi về dự án này →" : "Discuss this project →"}
+    </button>
   );
 }
