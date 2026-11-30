@@ -49,7 +49,7 @@ export default function OpenGraphImage() {
         >
           <div>Ideas, systems &amp; tiny details</div>
           <div style={{ color: "#5c5347", fontStyle: "italic", fontWeight: 400 }}>
-            set on quiet paper.
+            set on bone paper.
           </div>
         </div>
         <div style={{ marginTop: 28, color: "#5c5347", fontSize: 25, fontWeight: 400 }}>

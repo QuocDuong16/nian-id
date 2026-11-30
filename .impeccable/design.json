@@ -1,36 +1,21 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-08T07:20:00.000Z",
-  "title": "Design System: Nian Portfolio — Open Sky (v3)",
+  "generatedAt": "2026-11-30T10:40:00.000Z",
+  "title": "Design System: Nian Portfolio — Editorial Dossier & Paper Index (v4)",
   "extensions": {
     "colorMeta": {
-      "bg": {
-        "role": "neutral",
-        "displayName": "Void Ground",
-        "canonical": "#000000",
-        "tonalRamp": [
-          "#000000",
-          "#0a0a0b",
-          "#0e0e0f",
-          "#171719",
-          "#232323",
-          "#2a2a2a",
-          "#4a4a4c",
-          "#6a6a6d"
-        ]
-      },
       "paper": {
         "role": "primary",
         "displayName": "Bone Paper",
         "canonical": "#f1ece3",
         "tonalRamp": [
-          "#17140f",
-          "#3a332a",
-          "#5c5347",
-          "#857767",
-          "#a89a88",
-          "#c8bba9",
-          "#ddd4c4",
+          "#2d2822",
+          "#4a4238",
+          "#6b6052",
+          "#8f8271",
+          "#b3a695",
+          "#d1c6b6",
+          "#e5ddd0",
           "#f1ece3"
         ]
       },
@@ -39,14 +24,14 @@
         "displayName": "Paper Field",
         "canonical": "#e7e0d4",
         "tonalRamp": [
-          "#4a4238",
-          "#6b6153",
-          "#8c8070",
-          "#a99d8b",
-          "#c2b7a5",
-          "#d5ccbd",
-          "#e7e0d4",
-          "#efe9de"
+          "#2c2721",
+          "#494137",
+          "#6a6052",
+          "#8d8070",
+          "#afa391",
+          "#ccc1af",
+          "#ded6c8",
+          "#e7e0d4"
         ]
       },
       "paper-ink": {
@@ -64,6 +49,36 @@
           "#e7e0d4"
         ]
       },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Paper Muted",
+        "canonical": "#5c5347",
+        "tonalRamp": [
+          "#1d1914",
+          "#332d26",
+          "#473f35",
+          "#5c5347",
+          "#786d5f",
+          "#978c7d",
+          "#bcb2a4",
+          "#e2dbd0"
+        ]
+      },
+      "paper-rule": {
+        "role": "neutral",
+        "displayName": "Paper Rule",
+        "canonical": "#d5ccbd",
+        "tonalRamp": [
+          "#2c2720",
+          "#494238",
+          "#685f51",
+          "#897f6f",
+          "#aba08e",
+          "#c5baaa",
+          "#d5ccbd",
+          "#ebe4d9"
+        ]
+      },
       "paper-negative": {
         "role": "semantic",
         "displayName": "Paper Negative",
@@ -76,10 +91,25 @@
           "#b3526a",
           "#c47b8d",
           "#d5a7b3",
-          "#e8d0d7"
+          "#f2dce0"
         ]
       },
-      "body-sun": {
+      "avail-dot": {
+        "role": "semantic",
+        "displayName": "Availability Dot",
+        "canonical": "#3d7a55",
+        "tonalRamp": [
+          "#142b1d",
+          "#1f442e",
+          "#2e6042",
+          "#3d7a55",
+          "#5a9671",
+          "#81b394",
+          "#aed0bb",
+          "#dcebe1"
+        ]
+      },
+      "mark-sun": {
         "role": "mark",
         "displayName": "Sun Mark",
         "canonical": "#f6b84c",
@@ -94,7 +124,7 @@
           "#fef0d8"
         ]
       },
-      "body-earth": {
+      "mark-earth": {
         "role": "mark",
         "displayName": "Earth Mark",
         "canonical": "#4e89bb",
@@ -109,7 +139,7 @@
           "#e0ebf3"
         ]
       },
-      "body-mars": {
+      "mark-mars": {
         "role": "mark",
         "displayName": "Mars Mark",
         "canonical": "#ad5837",
@@ -124,7 +154,7 @@
           "#edc8b9"
         ]
       },
-      "body-jupiter": {
+      "mark-jupiter": {
         "role": "mark",
         "displayName": "Jupiter Mark",
         "canonical": "#b99571",
@@ -139,7 +169,7 @@
           "#f1e4d3"
         ]
       },
-      "body-saturn": {
+      "mark-saturn": {
         "role": "mark",
         "displayName": "Saturn Mark",
         "canonical": "#c4aa6b",
@@ -154,198 +184,530 @@
           "#f3ecd9"
         ]
       },
-      "sky-orbit": {
+      "admin-bg": {
         "role": "neutral",
-        "displayName": "Sky Orbit Stroke",
-        "canonical": "#2f2f31",
+        "displayName": "Admin Paper Ground",
+        "canonical": "#f1ece3",
         "tonalRamp": [
-          "#0e0e0f",
-          "#171719",
-          "#1f1f21",
-          "#2f2f31",
-          "#45454a",
-          "#5e5e64",
-          "#8a8a90",
-          "#bcbcc1"
+          "#2d2822",
+          "#4a4238",
+          "#6b6052",
+          "#8f8271",
+          "#b3a695",
+          "#d1c6b6",
+          "#e5ddd0",
+          "#f1ece3"
+        ]
+      },
+      "admin-surface": {
+        "role": "neutral",
+        "displayName": "Admin Paper Surface",
+        "canonical": "#f7f3eb",
+        "tonalRamp": [
+          "#302b24",
+          "#4e463b",
+          "#706556",
+          "#948776",
+          "#b7aa99",
+          "#d5cab9",
+          "#ebe4d9",
+          "#f7f3eb"
+        ]
+      },
+      "admin-surface-2": {
+        "role": "neutral",
+        "displayName": "Admin Paper Well",
+        "canonical": "#e7e0d4",
+        "tonalRamp": [
+          "#2c2721",
+          "#494137",
+          "#6a6052",
+          "#8d8070",
+          "#afa391",
+          "#ccc1af",
+          "#ded6c8",
+          "#e7e0d4"
+        ]
+      },
+      "admin-ink": {
+        "role": "neutral",
+        "displayName": "Admin Ink",
+        "canonical": "#17140f",
+        "tonalRamp": [
+          "#17140f",
+          "#2b2620",
+          "#403a31",
+          "#5c5347",
+          "#7a7060",
+          "#9a9080",
+          "#c0b7a8",
+          "#e7e0d4"
+        ]
+      },
+      "admin-muted": {
+        "role": "neutral",
+        "displayName": "Admin Muted",
+        "canonical": "#5c5347",
+        "tonalRamp": [
+          "#1d1914",
+          "#332d26",
+          "#473f35",
+          "#5c5347",
+          "#786d5f",
+          "#978c7d",
+          "#bcb2a4",
+          "#e2dbd0"
+        ]
+      },
+      "admin-faint": {
+        "role": "neutral",
+        "displayName": "Admin Faint",
+        "canonical": "#5c5347",
+        "tonalRamp": [
+          "#1d1914",
+          "#332d26",
+          "#473f35",
+          "#5c5347",
+          "#786d5f",
+          "#978c7d",
+          "#bcb2a4",
+          "#e2dbd0"
+        ]
+      },
+      "admin-line": {
+        "role": "neutral",
+        "displayName": "Admin Rule",
+        "canonical": "#d5ccbd",
+        "tonalRamp": [
+          "#2c2720",
+          "#494238",
+          "#685f51",
+          "#897f6f",
+          "#aba08e",
+          "#c5baaa",
+          "#d5ccbd",
+          "#ebe4d9"
+        ]
+      },
+      "admin-control": {
+        "role": "neutral",
+        "displayName": "Admin Control",
+        "canonical": "#5c5347",
+        "tonalRamp": [
+          "#1d1914",
+          "#332d26",
+          "#473f35",
+          "#5c5347",
+          "#786d5f",
+          "#978c7d",
+          "#bcb2a4",
+          "#e2dbd0"
+        ]
+      },
+      "admin-control-edge": {
+        "role": "neutral",
+        "displayName": "Admin Control Edge",
+        "canonical": "#bdb29f",
+        "tonalRamp": [
+          "#26221c",
+          "#403a30",
+          "#5d5446",
+          "#7d7261",
+          "#9d9280",
+          "#bdb29f",
+          "#d7cebe",
+          "#ece6da"
+        ]
+      },
+      "positive": {
+        "role": "semantic",
+        "displayName": "Positive Ink",
+        "canonical": "#1f5c3a",
+        "tonalRamp": [
+          "#0d291a",
+          "#153f28",
+          "#1f5c3a",
+          "#2f7a50",
+          "#4d966d",
+          "#76b491",
+          "#a8d1ba",
+          "#dcebe1"
+        ]
+      },
+      "positive-bg": {
+        "role": "semantic",
+        "displayName": "Positive Wash",
+        "canonical": "#dcebe1",
+        "tonalRamp": [
+          "#163121",
+          "#254d35",
+          "#386d4d",
+          "#548f6c",
+          "#7bb090",
+          "#a4cbb3",
+          "#c7e0d0",
+          "#dcebe1"
+        ]
+      },
+      "negative": {
+        "role": "semantic",
+        "displayName": "Negative Ink",
+        "canonical": "#9d2f45",
+        "tonalRamp": [
+          "#3d121d",
+          "#5c1a2c",
+          "#7c2439",
+          "#9d2f45",
+          "#b3526a",
+          "#c47b8d",
+          "#d5a7b3",
+          "#f2dce0"
+        ]
+      },
+      "negative-bg": {
+        "role": "semantic",
+        "displayName": "Negative Wash",
+        "canonical": "#f2dce0",
+        "tonalRamp": [
+          "#451721",
+          "#662533",
+          "#89384a",
+          "#ab5669",
+          "#c77b8c",
+          "#dca3af",
+          "#ebc5cd",
+          "#f2dce0"
+        ]
+      },
+      "warning": {
+        "role": "semantic",
+        "displayName": "Warning Ink",
+        "canonical": "#7a4f0b",
+        "tonalRamp": [
+          "#2d1c03",
+          "#492e06",
+          "#613e08",
+          "#7a4f0b",
+          "#9c6b1c",
+          "#be8c3c",
+          "#dab478",
+          "#f2e4c7"
+        ]
+      },
+      "warning-bg": {
+        "role": "semantic",
+        "displayName": "Warning Wash",
+        "canonical": "#f2e4c7",
+        "tonalRamp": [
+          "#3b2809",
+          "#5b3f11",
+          "#7d581b",
+          "#a17631",
+          "#c29855",
+          "#dab980",
+          "#ead4aa",
+          "#f2e4c7"
+        ]
+      },
+      "danger-edge": {
+        "role": "semantic",
+        "displayName": "Danger Edge",
+        "canonical": "#c998a1",
+        "tonalRamp": [
+          "#421c24",
+          "#612c37",
+          "#82404e",
+          "#a15b6a",
+          "#b87a87",
+          "#c998a1",
+          "#dfbdc3",
+          "#f2e2e5"
+        ]
+      },
+      "danger-hover": {
+        "role": "semantic",
+        "displayName": "Danger Hover",
+        "canonical": "#ebd0d5",
+        "tonalRamp": [
+          "#451a23",
+          "#652936",
+          "#863d4c",
+          "#a75b6a",
+          "#c27f8d",
+          "#d7a4af",
+          "#e5bfc7",
+          "#ebd0d5"
         ]
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Hero and case-study h1 — Newsreader 400, set large into the void or the paper header."
+        "purpose": "Homepage editorial hero h1 — Newsreader 400 with italic muted accent."
       },
-      "folio-title": {
-        "displayName": "Folio Title",
-        "purpose": "Dossier heading; focuses on open."
+      "essay-h1": {
+        "displayName": "Essay Title",
+        "purpose": "Case study essay page h1."
       },
       "sheet-title": {
         "displayName": "Sheet Title",
-        "purpose": "About/contact sheet headings."
+        "purpose": "About modal and Contact drawer headings."
       },
       "deck": {
-        "displayName": "Deck",
-        "purpose": "Newsreader 300 lead lines — hero deck, case-study lead, about lead."
+        "displayName": "Essay Deck",
+        "purpose": "Case study summary deck beneath the essay h1."
       },
-      "section-title": {
-        "displayName": "Section Title",
-        "purpose": "Case-study section headings and prose h2/h3."
+      "row-title": {
+        "displayName": "Ledger Row Title",
+        "purpose": "Project title inside each index ledger row."
       },
-      "body": {
-        "displayName": "Body",
-        "purpose": "Reading text — 17px in the dossier, 16px prose on paper."
+      "prose-h2": {
+        "displayName": "Prose H2",
+        "purpose": "Case study section headings."
+      },
+      "prose-h3": {
+        "displayName": "Prose H3",
+        "purpose": "Markdown subsection headings inside case study prose."
+      },
+      "prose": {
+        "displayName": "Essay Prose",
+        "purpose": "Long-form case study reading copy at 1.78 line-height."
+      },
+      "base": {
+        "displayName": "Base Body",
+        "purpose": "Document default UI and body text."
       },
       "ui": {
-        "displayName": "UI",
-        "purpose": "13px controls, facts, buttons."
+        "displayName": "UI Control",
+        "purpose": "Masthead navigation, primary buttons, and text actions."
+      },
+      "ui-md": {
+        "displayName": "UI Medium",
+        "purpose": "Secondary descriptions, empty states, and draft notices."
+      },
+      "year-numeral": {
+        "displayName": "Year Numeral",
+        "purpose": "Tabular-numeral year column in the index ledger."
+      },
+      "ledger-heading": {
+        "displayName": "Ledger Heading",
+        "purpose": "Project Index Ledger toolbar heading."
+      },
+      "toast-title": {
+        "displayName": "Toast / Success Title",
+        "purpose": "Contact confirmation heading."
+      },
+      "stat-val": {
+        "displayName": "Stat Value",
+        "purpose": "Tabular-numeral metric values in the About sheet."
+      },
+      "placeholder-title": {
+        "displayName": "Plate Placeholder Title",
+        "purpose": "Fallback title inside an un-imaged plate frame."
+      },
+      "highlight-quote": {
+        "displayName": "Highlight Callout",
+        "purpose": "Essay highlight summary box topped by the 26x4 data mark bar."
+      },
+      "about-lead": {
+        "displayName": "About Lead",
+        "purpose": "Opening Newsreader 300 statement in the About sheet."
+      },
+      "contact-title": {
+        "displayName": "Essay Contact Title",
+        "purpose": "Case-study bottom contact CTA heading."
+      },
+      "state-display": {
+        "displayName": "State Page Display",
+        "purpose": "404 and simple system state headings."
+      },
+      "admin-h1": {
+        "displayName": "Admin Heading",
+        "purpose": "Admin CMS page title."
+      },
+      "admin-brand": {
+        "displayName": "Admin Brand",
+        "purpose": "Admin CMS masthead wordmark."
+      },
+      "admin-metric-mobile": {
+        "displayName": "Admin Mobile Metric",
+        "purpose": "Compact dashboard metric value on narrow viewports."
+      },
+      "lead-sm": {
+        "displayName": "Lead Small",
+        "purpose": "Compact descriptions and facts rail values."
+      },
+      "meta-strong": {
+        "displayName": "Meta Strong",
+        "purpose": "Issue meta strip, essay metadata line, and inline error text."
+      },
+      "caption-sm": {
+        "displayName": "Caption Small",
+        "purpose": "Track subtitles, capability chips, and fact labels."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Monospace ledger counts, plate numbers, and small badges."
       },
       "meta": {
         "displayName": "Meta",
-        "purpose": "12px labels, captions, hints."
+        "purpose": "Table headers, captions, form labels, and footer text."
       },
-      "code": {
-        "displayName": "Code",
-        "purpose": "ui-monospace for code and measurements only."
+      "timecode": {
+        "displayName": "Timecode",
+        "purpose": "Monospace colophon tag, plate metadata, and audio elapsed counter."
       }
     },
     "shadows": [
       {
-        "name": "paper-float",
-        "value": "0 24px 80px rgba(0,0,0,0.5)",
-        "purpose": "The one soft shadow a floating paper surface may carry."
+        "name": "shadow-sheet",
+        "value": "0 24px 80px rgba(23, 20, 15, 0.16)",
+        "purpose": "Soft warm-ink elevation for centered About modal, audio popover, and toast."
       },
       {
-        "name": "paper-float-right",
-        "value": "-24px 0 80px rgba(0,0,0,0.45)",
-        "purpose": "Right-docked contact sheet variant."
+        "name": "shadow-drawer",
+        "value": "-24px 0 80px rgba(23, 20, 15, 0.14)",
+        "purpose": "Directional elevation for the right-docked Contact drawer."
       }
     ],
     "motion": [
       {
-        "name": "ease-flight",
-        "value": "cubic-bezier(0.65, 0, 0.35, 1)",
-        "purpose": "Camera flights and folio/sheet dock-ins (380ms)."
+        "name": "ease",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Decelerating ease-out for ledger row shift, arrow nudge, and pure-CSS plate preview swap."
       },
       {
-        "name": "flight-duration",
-        "value": "320–700ms distance-adaptive; 0 under prefers-reduced-motion",
-        "purpose": "One camera moment per selection; targets never linger."
+        "name": "reduced-motion",
+        "value": "0.01ms under prefers-reduced-motion: reduce",
+        "purpose": "Collapses animations, transitions, and smooth scrolling when reduced motion is requested."
       }
     ],
     "breakpoints": [
       {
-        "name": "mobile",
+        "name": "compact-mobile",
+        "value": "≤680px"
+      },
+      {
+        "name": "mobile-inputs",
         "value": "≤899px"
       },
       {
-        "name": "narrow-desktop",
-        "value": "≤1180px"
+        "name": "single-column",
+        "value": "≤960px"
       },
       {
-        "name": "desktop",
-        "value": "≥900px"
+        "name": "admin-tablet",
+        "value": "≤980px"
       }
     ]
   },
   "components": [
     {
-      "name": "Primary Button (void)",
+      "name": "Primary Ink Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Pill CTA on the dark sky chrome.",
-      "html": "<button class=\"ds-btn ds-btn-void\">Khám phá quỹ đạo</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: none; border-radius: 999px; font: 500 13px/1 \"Be Vietnam Pro\", system-ui, sans-serif; cursor: pointer; } .ds-btn-void { background: #f4f4f2; color: #000; } .ds-btn-void:hover { background: #000; color: #f4f4f2; outline: 1px solid #f4f4f2; } .ds-btn-void:focus-visible { outline: 2px solid #f4f4f2; outline-offset: 2px; }"
+      "description": "44px bone-ink pill CTA on paper surfaces.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Đọc hồ sơ đầu tiên →</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--paper-ink, #17140f); color: var(--paper, #f1ece3); font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); font-size: 13px; font-weight: 500; cursor: pointer; transition: background-color 160ms ease; } .ds-btn-primary:hover { background: var(--paper-ink-hover, #000000); } .ds-btn-primary:focus-visible { outline: 2px solid var(--paper-ink, #17140f); outline-offset: 2px; }"
     },
     {
-      "name": "Primary Button (paper)",
+      "name": "Text Action Link",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Ink pill on paper documents.",
-      "html": "<button class=\"ds-btn ds-btn-paper\">Gửi lời nhắn</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 20px; border: none; border-radius: 999px; font: 500 13px/1 \"Be Vietnam Pro\", system-ui, sans-serif; cursor: pointer; } .ds-btn-paper { background: #17140f; color: #f1ece3; } .ds-btn-paper:hover { background: #000; } .ds-btn-paper:focus-visible { outline: 2px solid #17140f; outline-offset: 2px; }"
+      "refersTo": "button-text",
+      "description": "Underlined secondary action on bone paper.",
+      "html": "<button class=\"ds-btn-text\" type=\"button\">More about Nian</button>",
+      "css": ".ds-btn-text { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 0; border: 0; background: none; color: var(--paper-muted, #5c5347); font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: var(--paper-rule, #d5ccbd); text-underline-offset: 5px; cursor: pointer; transition: color 160ms ease, text-decoration-color 160ms ease; } .ds-btn-text:hover { color: var(--paper-ink, #17140f); text-decoration-color: var(--paper-ink, #17140f); } .ds-btn-text:focus-visible { outline: 2px solid var(--paper-ink, #17140f); outline-offset: 2px; }"
     },
     {
-      "name": "Field with inline error",
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "filter-chip",
+      "description": "44px category filter pill in the index ledger toolbar.",
+      "html": "<button class=\"ds-filter-chip\" type=\"button\" aria-pressed=\"true\">Sản phẩm</button>",
+      "css": ".ds-filter-chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 999px; background: transparent; color: var(--paper-muted, #5c5347); font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease; } .ds-filter-chip:hover { color: var(--paper-ink, #17140f); background: var(--paper-field, #e7e0d4); } .ds-filter-chip[aria-pressed=\"true\"] { color: var(--paper-ink, #17140f); border-color: var(--paper-ink, #17140f); background: transparent; } .ds-filter-chip:focus-visible { outline: 2px solid var(--paper-ink, #17140f); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ledger Index Row",
+      "kind": "nav",
+      "refersTo": "ledger-row",
+      "description": "Hairline-ruled index entry with data mark dot, index, title, summary, role/focus, year, and arrow.",
+      "html": "<a class=\"ds-ledger-row\" href=\"#\"><span class=\"ds-row-num\"><span class=\"ds-dot\" aria-hidden=\"true\"></span>01</span><span class=\"ds-row-title-wrap\"><span class=\"ds-row-title\">Nian Home</span><span class=\"ds-row-sub\">Self-hosted OS for personal finance and household logs</span></span><span class=\"ds-row-role\"><strong>Product / Full-stack</strong>System design</span><span class=\"ds-row-year\">2026</span><span class=\"ds-row-arrow\" aria-hidden=\"true\">→</span></a>",
+      "css": ".ds-ledger-row { display: grid; grid-template-columns: 44px minmax(0, 1.35fr) minmax(0, 0.95fr) 58px 26px; gap: 14px; align-items: baseline; padding: 22px 12px; border-bottom: 1px solid var(--paper-rule, #d5ccbd); border-radius: 4px; color: var(--paper-ink, #17140f); text-decoration: none; font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); transition: background-color 200ms ease; } .ds-ledger-row:hover, .ds-ledger-row:focus-visible { background: rgba(231, 224, 212, 0.7); } .ds-ledger-row:focus-visible { outline: 2px solid var(--paper-ink, #17140f); outline-offset: 2px; } .ds-row-num { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; color: var(--paper-muted, #5c5347); } .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #f6b84c; } .ds-row-title { display: block; font-family: var(--font-serif, \"Newsreader\", Georgia, serif); font-size: 28px; line-height: 1.1; letter-spacing: -0.02em; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-ledger-row:hover .ds-row-title, .ds-ledger-row:focus-visible .ds-row-title { transform: translateX(4px); } .ds-row-sub { display: block; margin-top: 5px; font-size: 13px; color: var(--paper-muted, #5c5347); } .ds-row-role { font-size: 13px; color: var(--paper-muted, #5c5347); } .ds-row-role strong { display: block; font-weight: 500; color: var(--paper-ink, #17140f); } .ds-row-year { font-family: var(--font-serif, \"Newsreader\", Georgia, serif); font-size: 17px; font-variant-numeric: tabular-nums; color: var(--paper-muted, #5c5347); text-align: right; } .ds-row-arrow { font-size: 16px; color: var(--paper-muted, #5c5347); text-align: right; transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease; } .ds-ledger-row:hover .ds-row-arrow, .ds-ledger-row:focus-visible .ds-row-arrow { transform: translateX(4px); color: var(--paper-ink, #17140f); }"
+    },
+    {
+      "name": "Capability Chip",
+      "kind": "chip",
+      "refersTo": "cap-chip",
+      "description": "Sunken paper-field tag used in plate previews and the About modal.",
+      "html": "<span class=\"ds-cap-chip\">UI systems</span>",
+      "css": ".ds-cap-chip { display: inline-block; padding: 3px 8px; border: 1px solid var(--paper-rule, #d5ccbd); border-radius: 4px; background: var(--paper-field, #e7e0d4); color: var(--paper-muted, #5c5347); font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); font-size: 11.5px; line-height: 1.45; }"
+    },
+    {
+      "name": "Field with Inline Error",
       "kind": "input",
       "refersTo": "field",
-      "description": "Paper input with the Vietnamese inline error line and invalid state.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email</span><input class=\"ds-input\" type=\"email\" aria-invalid=\"true\" aria-describedby=\"ds-err\"/><span class=\"ds-field-error\" id=\"ds-err\">Địa chỉ email chưa đúng — ví dụ: ban@example.com.</span></label>",
-      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: \"Be Vietnam Pro\", system-ui, sans-serif; } .ds-field-label { color: #5c5347; font-size: 12px; font-weight: 500; } .ds-input { min-height: 44px; padding: 10px 12px; border: 1px solid #d5ccbd; border-radius: 6px; background: #e7e0d4; color: #17140f; font-size: 14px; } .ds-input[aria-invalid=\"true\"] { border-color: #9d2f45; } .ds-input:focus-visible { outline: 2px solid #17140f; outline-offset: 1px; } .ds-field-error { color: #9d2f45; font-size: 12.5px; line-height: 1.45; }"
+      "description": "Sunken paper-field input with 3:1+ muted border and inline validation alert.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email</span><input class=\"ds-input\" type=\"email\" aria-invalid=\"true\" aria-describedby=\"ds-err\"/><span class=\"ds-field-error\" id=\"ds-err\">That email address doesn't look right — e.g. you@example.com.</span></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); } .ds-field-label { color: var(--paper-muted, #5c5347); font-size: 12px; font-weight: 500; } .ds-input { min-height: 44px; padding: 11px 13px; border: 1px solid var(--paper-muted, #5c5347); border-radius: 6px; background: var(--paper-field, #e7e0d4); color: var(--paper-ink, #17140f); font-size: 15px; transition: border-color 150ms ease; } .ds-input[aria-invalid=\"true\"] { border-color: var(--paper-negative, #9d2f45); } .ds-input:focus-visible { border-color: var(--paper-ink, #17140f); outline: 2px solid var(--paper-ink, #17140f); outline-offset: 1px; } .ds-field-error { color: var(--paper-negative, #9d2f45); font-size: 12.5px; line-height: 1.45; }"
     },
     {
-      "name": "Sky index item",
-      "kind": "nav",
-      "refersTo": "sky-item",
-      "description": "44px legend row: body dot, title, role · year, arrow.",
-      "html": "<button class=\"ds-sky-item is-active\" data-theme=\"earth\"><i class=\"ds-dot\" aria-hidden=\"true\"></i><span class=\"ds-sky-name\">Vọng</span><span class=\"ds-sky-meta\">Design / Frontend · 2026</span><span class=\"ds-arrow\" aria-hidden=\"true\">→</span></button>",
-      "css": ".ds-sky-item { display: grid; grid-template-columns: 8px minmax(0,1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; background: none; border: none; border-bottom: 2px solid transparent; color: #f4f4f2; font-family: \"Be Vietnam Pro\", system-ui, sans-serif; text-align: left; cursor: pointer; } .ds-sky-item.is-active { border-bottom-color: #4e89bb; } .ds-dot { width: 8px; height: 8px; border-radius: 50%; background: #4e89bb; } .ds-sky-name { font-size: 14px; font-weight: 500; } .ds-sky-meta { display: block; color: #949494; font-size: 11px; } .ds-arrow { color: #949494; font-size: 13px; } .ds-sky-item:hover .ds-sky-name { text-decoration: underline; text-underline-offset: 3px; } .ds-sky-item:focus-visible { outline: 2px solid #f4f4f2; outline-offset: 2px; }"
-    },
-    {
-      "name": "kbd chip",
-      "kind": "chip",
-      "refersTo": "kbd",
-      "description": "Paper keyboard chip used in the about sheet keygrid.",
-      "html": "<span class=\"ds-kbd\">H</span>",
-      "css": ".ds-kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border: 1px solid #d5ccbd; border-radius: 4px; background: #e7e0d4; color: #17140f; font: 400 11px/1.4 \"Be Vietnam Pro\", system-ui, sans-serif; text-align: center; }"
-    },
-    {
-      "name": "Facts row (paper)",
+      "name": "Facts Rail Row",
       "kind": "card",
-      "refersTo": "dossier-facts",
-      "description": "One rule-separated fact line shared by folio and case rail.",
-      "html": "<dl class=\"ds-facts\"><div><dt>Vai trò</dt><dd>Design / Frontend</dd></div></dl>",
-      "css": ".ds-facts { margin: 0; font-family: \"Be Vietnam Pro\", system-ui, sans-serif; } .ds-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid #d5ccbd; } .ds-facts dt { color: #5c5347; font-size: 11.5px; } .ds-facts dd { margin: 0; color: #17140f; font-size: 14px; text-align: right; }"
+      "refersTo": "facts-list",
+      "description": "Rule-separated metadata entry inside the sticky essay facts rail.",
+      "html": "<dl class=\"ds-facts\"><div><dt>Role</dt><dd>Design / Frontend</dd></div></dl>",
+      "css": ".ds-facts { margin: 0; border-top: 1px solid var(--paper-rule, #d5ccbd); font-family: var(--font-ui, \"Be Vietnam Pro\", sans-serif); } .ds-facts > div { padding: 11px 0; border-bottom: 1px solid var(--paper-rule, #d5ccbd); } .ds-facts dt { color: var(--paper-muted, #5c5347); font-size: 11.5px; margin-bottom: 3px; } .ds-facts dd { margin: 0; color: var(--paper-ink, #17140f); font-size: 13.5px; font-weight: 500; }"
+    },
+    {
+      "name": "Essay Highlight Callout",
+      "kind": "card",
+      "refersTo": "essay-highlight-box",
+      "description": "Sunken paper-field summary callout anchored by a 26x4 project data mark bar.",
+      "html": "<blockquote class=\"ds-highlight-box\"><p>Consolidated fragmented tools into a single event-timeline model with explicit sync and backup rules.</p></blockquote>",
+      "css": ".ds-highlight-box { margin: 0; padding: 20px 24px; background: var(--paper-field, #e7e0d4); border: 1px solid var(--paper-rule, #d5ccbd); } .ds-highlight-box::before { content: \"\"; display: block; width: 26px; height: 4px; background: #f6b84c; margin-bottom: 12px; } .ds-highlight-box p { margin: 0; font-family: var(--font-serif, \"Newsreader\", Georgia, serif); font-size: 21px; font-weight: 300; line-height: 1.42; color: var(--paper-ink, #17140f); }"
     }
   ],
   "narrative": {
-    "northStar": "Open Sky",
-    "overview": "The universe is the page. A full-bleed live Solar System fills the viewport under a solid 64px rail; the hero is composed into the sky’s empty upper-left field; five project names form a typographic legend along the bottom edge. Anything the visitor reads for long — the folio, the about/contact sheets, the case-study pages — is bone paper laid over the night sky, while the sky and its chrome stay void: black, thin, quiet.",
+    "northStar": "Editorial Dossier & Paper Index",
+    "overview": "A print-inspired, instant-loading editorial portfolio set entirely on warm bone paper (#f1ece3) with deep ink (#17140f), 1px hairline rules (#d5ccbd), Newsreader display typography, and Be Vietnam Pro UI and prose. Zero WebGL or 3D GPU overhead: project previews swap via pure CSS :has(), procedural ambient audio is synthesized live via Web Audio, and every project opens into a long-form case study essay. The admin CMS at /admin shares the same warm bone paper palette and archival surface hierarchy while preserving dense Operate ergonomics.",
     "keyCharacteristics": [
-      "True black ground; the interface is a thin editorial layer, not panels.",
-      "One second material: A1 warm paper #f1ece3 — folio, sheets, case studies.",
-      "Newsreader display (400, −0.03em) with Be Vietnam Pro text; mono only for code and measurement.",
-      "Body colours are data marks only; the scene keeps its own palette.",
-      "One camera flight per selection; transform/opacity only; reduced motion cuts travel."
+      "Single public material: warm bone paper #f1ece3 with subtle tactile grain overlay (opacity 0.028) and sunken #e7e0d4 paper-field wells.",
+      "Display face Newsreader (300–500, Latin + Vietnamese, -0.03em tracking) paired with Be Vietnam Pro (300–700, 15px base / 16px essay prose).",
+      "Five muted data marks (#f6b84c, #4e89bb, #ad5837, #b99571, #c4aa6b) restricted to 8px row dots, 26x4 plate bars, essay highlight accents, and reading progress.",
+      "Pure CSS :has() preview stage swaps the sticky 4:3 editorial plate on desktop with zero JS event handlers.",
+      "Unified Editorial Paper Workbench (/admin/*) using warm paper ground, #f7f3eb cards, 1px #d5ccbd rules, and Newsreader headings."
     ],
     "rules": [
       {
-        "name": "The Two-Material Rule",
-        "body": "Void and paper never mix inside one component. Long-form reading surfaces are paper; everything else stays void.",
+        "name": "The Paper Ground Rule",
+        "body": "Public and admin surfaces stay on warm bone paper (#f1ece3) with sunken #e7e0d4 wells and 1px #d5ccbd rules instead of heavy drop-shadowed cards or glassmorphism.",
         "section": "colors"
       },
       {
         "name": "The Data-Mark Rule",
-        "body": "Body colours mark data — dots, marks, progress, the plate’s body dot. They are never link, button, or decoration colours.",
-        "section": "colors"
-      },
-      {
-        "name": "The Scene-Palette Rule",
-        "body": "scene-body-* colours live inside the 3D scene; the chrome uses the body-* mark set. The two sets are deliberately different values.",
+        "body": "The five body-borrowed data-mark hues identify projects as 8px row dots, 26x4 plate bars, highlight bars, and the essay reading progress bar. Never use them as decoration or link colors.",
         "section": "colors"
       },
       {
         "name": "The Code-Mono Rule",
-        "body": "The mono stack appears only as code, data, or measurement — never as a “technical” costume.",
+        "body": "The monospace stack appears only for timecodes, plate numbers, dossier counters, colophon tags, and inline code — never for prose or headings.",
         "section": "typography"
       },
       {
-        "name": "The One-Shadow Rule",
-        "body": "Exactly one soft shadow per floating paper surface; depth is composition, not shadow.",
+        "name": "The Sheet Elevation Rule",
+        "body": "Only floating sheets (About modal, Contact drawer, Audio popover, toast) carry soft warm-ink shadows; inline page panels stay flat with 1px rules.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do keep the scene full-bleed; compose type into its void.",
-      "Do use body colours only as data marks; keep scene-body-* inside the scene.",
-      "Do verify camera framing with data-sky-bounds + screenshots at 1440/1280/390/320.",
-      "Do keep the toast, the status line, and the plate agreeing about ephemeris state."
+      "Do keep all public interactive targets at or above 44x44px and mobile contact/admin inputs at 16px.",
+      "Do preserve equal Vietnamese and English content surfaces and verify zero horizontal overflow from 320px to 1440px.",
+      "Do keep control borders at or above 3:1 non-text contrast and honor prefers-reduced-motion and prefers-contrast."
     ],
     "donts": [
-      "Don’t reintroduce the hero band, the ledger column, glass, gradients, glows, uppercase tracked labels, or icon-topped cards.",
-      "Don’t add a second floating layer over the folio, or scene keys that can unmount it.",
-      "Don’t let a title template re-append “· Nian” — authored seoTitle values already carry the brand.",
-      "Don’t duplicate the summary or the highlight inside case-study section bodies.",
-      "Don’t report “live” positions from the static plate or imply scientific scale."
+      "Don't reintroduce WebGL scenes, dark void backgrounds, uppercase tracked eyebrow labels above headings, or decorative gradients.",
+      "Don't let a title template re-append '· Nian' when authored seoTitle values already carry the brand.",
+      "Don't duplicate the project summary or highlight inside case-study section bodies."
     ]
   }
 }

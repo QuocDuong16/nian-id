@@ -15,6 +15,19 @@ import { db } from "@/server/db/client";
 
 const statuses = ["all", "draft", "published", "archived"] as const;
 
+const DATA_MARK_LABELS: Record<string, string> = {
+  sun: "Amber",
+  earth: "Cobalt",
+  mars: "Terracotta",
+  jupiter: "Ochre",
+  saturn: "Brass",
+};
+
+function dataMarkLabel(bodyKey: string | null) {
+  if (!bodyKey) return "Auto palette";
+  return DATA_MARK_LABELS[bodyKey] ?? "Auto palette";
+}
+
 export default async function ProjectsAdminPage({
   searchParams,
 }: {
@@ -102,9 +115,16 @@ export default async function ProjectsAdminPage({
                     style={{ backgroundColor: projectMarkColor(row.bodyKey, index) }}
                     aria-hidden="true"
                   />
-                  {row.bodyKey ?? "Auto palette"}
+                  {dataMarkLabel(row.bodyKey)}
                 </span>
-                <span>Updated {row.updatedAt.toLocaleDateString("vi-VN")}</span>
+                <span>
+                  Updated{" "}
+                  {row.updatedAt.toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  })}
+                </span>
                 {row.featured ? <StatusBadge status="featured" /> : null}
                 <StatusBadge status={row.status} />
               </div>
@@ -132,7 +152,7 @@ export default async function ProjectsAdminPage({
             description={
               hasFilters
                 ? "Clear or adjust the search and status filters."
-                : "Create the first project to start building the portfolio catalog."
+                : "Create the first project to add a case study."
             }
             action={
               hasFilters ? undefined : (

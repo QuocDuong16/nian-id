@@ -85,7 +85,7 @@ export const FALLBACK_PLATES: Record<
   },
   "nian-id": {
     url: "/plates/nian-id.jpg",
-    captionVi: "Bản in III — Cấu trúc biên tập, âm thanh thủ tục và tốc độ tức thì.",
+    captionVi: "Bản in III — Cấu trúc biên tập, tổng hợp Web Audio và tốc độ tức thì.",
     captionEn: "Plate III — Editorial ledger, procedural Web Audio, and instant load.",
   },
   "signal-room": {

@@ -82,8 +82,7 @@ const statusPresentation: Record<
   visible: { label: "Published", tone: "success", icon: "check" },
   hidden: { label: "Hidden", tone: "neutral", icon: "archive" },
   featured: { label: "Featured", tone: "warning", icon: "skills" },
-  image: { label: "Image", tone: "neutral", icon: "image" },
-  audio: { label: "Audio", tone: "neutral", icon: "audio" },
+  unavailable: { label: "Media unavailable", tone: "danger", icon: "warning" },
 };
 
 export function StatusBadge({ status, label }: { status: string; label?: string }) {

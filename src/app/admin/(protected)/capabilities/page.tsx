@@ -10,6 +10,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/features/admin/form-fields";
+import { AdminIcon } from "@/features/admin/icons";
 import { ListFilters } from "@/features/admin/list-filters";
 import { CountLabel, EmptyState, PageHeader, StatusBadge } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
@@ -103,11 +104,11 @@ export default async function CapabilitiesPage({
                   <span className="admin-editor-summary">
                     <strong>{item.viName}</strong>
                     <span>
-                      {item.slug} · order {item.sortOrder}
+                      {item.kind === "skill" ? "Skill" : "Technology"} · {item.slug} · Order{" "}
+                      {item.sortOrder}
                     </span>
                   </span>
                   <span className="admin-editor-summary-badges">
-                    <StatusBadge status={item.kind} label={item.kind} />
                     <StatusBadge status={item.published ? "visible" : "hidden"} />
                   </span>
                 </summary>
@@ -128,6 +129,7 @@ export default async function CapabilitiesPage({
                         hiddenFields={{ id: item.id }}
                         title="Delete this capability?"
                         description={`“${item.viName}” will be removed from every linked project.`}
+                        confirmLabel="Delete capability"
                       />
                       <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
                         Save capability
@@ -150,11 +152,14 @@ export default async function CapabilitiesPage({
           />
         )}
       </div>
-      <details className="admin-card admin-create-panel">
+      <details className="admin-create-panel">
         <summary>
-          <span>
+          <span className="admin-editor-summary">
             <strong>Add capability</strong>
-            <small>Create a bilingual skill or technology.</small>
+            <span>Create a bilingual skill or technology.</span>
+          </span>
+          <span className="admin-disclosure-icon" aria-hidden="true">
+            <AdminIcon name="chevron" />
           </span>
         </summary>
         <div className="admin-create-panel-body">

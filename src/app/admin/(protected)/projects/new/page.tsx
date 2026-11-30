@@ -45,22 +45,14 @@ export default async function NewProjectPage() {
         <FormSection
           id="overview"
           title="Overview"
-          description="Create the project record and choose how it appears in the editorial portfolio."
+          description="Set the URL slug, publishing status, cover plate, and data mark."
         >
           <ProjectCoreFields sortOrder={(row?.value ?? 0) + 1} assets={imageAssets} />
         </FormSection>
-        <FormSection
-          id="vietnamese"
-          title="Vietnamese"
-          description="Primary Vietnamese project copy."
-        >
+        <FormSection id="vietnamese" title="Vietnamese" description="Vietnamese project copy.">
           <ProjectLocaleFields locale="vi" values={emptyLocale} includeSeo={false} />
         </FormSection>
-        <FormSection
-          id="english"
-          title="English"
-          description="English version of the same project."
-        >
+        <FormSection id="english" title="English" description="English project copy.">
           <ProjectLocaleFields locale="en" values={emptyLocale} includeSeo={false} />
         </FormSection>
         <FormSection

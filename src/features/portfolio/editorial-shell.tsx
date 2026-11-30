@@ -105,13 +105,13 @@ export function EditorialShell({
           localeLabel: "Ngôn ngữ",
           audioToggleLabel: "Âm thanh ambient",
           audioPopoverLabel: "Trình phát âm thanh ambient",
-          audioHeading: "Web Audio · Sinh trực tiếp",
+          audioHeading: "Web Audio · Tổng hợp trực tiếp",
           play: "Phát",
           pause: "Tạm dừng",
           volume: "Âm lượng",
-          noTrack: "Chưa có bản nhạc nào được phát hành.",
+          noTrack: "Chưa có bản nhạc nào.",
           audioBlocked: "Trình duyệt đang chặn âm thanh. Hãy cho phép âm thanh rồi thử lại.",
-          footerSuffix: "Editorial Dossier & Paper Index",
+          footerSuffix: "Hồ sơ biên tập & Mục lục dự án",
         }
       : {
           colophon: "№ 04 · PAPER EDITION 2026",
@@ -127,7 +127,7 @@ export function EditorialShell({
           play: "Play",
           pause: "Pause",
           volume: "Volume",
-          noTrack: "No track has been published yet.",
+          noTrack: "No tracks published yet.",
           audioBlocked: "The browser blocked audio playback. Allow audio and try again.",
           footerSuffix: "Editorial Dossier & Paper Index",
         };
@@ -261,7 +261,7 @@ export function EditorialShell({
             <Link href={`/${locale}`} className="wordmark" aria-label={copy.homeAria}>
               Nian
             </Link>
-            <span className="colophon-tag">{copy.colophon}</span>
+            <span className="colophon-tag">{profile.heroEyebrow.trim() || copy.colophon}</span>
           </div>
 
           <nav className="nav-links" aria-label={copy.navLabel}>

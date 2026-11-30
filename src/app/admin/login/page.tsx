@@ -24,9 +24,15 @@ export default async function LoginPage({
         </Link>
         <h1>Portfolio CMS</h1>
         <p>Sign in with your GitHub account to manage the portfolio.</p>
-        {error ? <p className="admin-alert">This GitHub account is not authorized.</p> : null}
+        {error ? (
+          <p className="admin-alert">
+            {error === "AccessDenied"
+              ? "This GitHub account is not authorized."
+              : "Sign-in could not be completed. Try again or check the GitHub sign-in configuration."}
+          </p>
+        ) : null}
         {!configured ? (
-          <p className="admin-alert">OAuth is not configured in this environment.</p>
+          <p className="admin-alert">GitHub sign-in is not configured in this environment.</p>
         ) : null}
         <form
           action={async () => {

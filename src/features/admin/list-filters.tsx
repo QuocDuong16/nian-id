@@ -86,16 +86,21 @@ function ListFilterControls({
       {filters.map((filter) => (
         <label className="admin-filter-select" key={filter.name}>
           <span>{filter.label}</span>
-          <select
-            value={searchParams.get(filter.name) ?? "all"}
-            onChange={(event) => replace({ [filter.name]: event.target.value })}
-          >
-            {filter.options.map((option) => (
-              <option value={option.value} key={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <span className="admin-select-wrap">
+            <select
+              value={searchParams.get(filter.name) ?? "all"}
+              onChange={(event) => replace({ [filter.name]: event.target.value })}
+            >
+              {filter.options.map((option) => (
+                <option value={option.value} key={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <span aria-hidden="true" className="admin-select-chevron">
+              <AdminIcon name="chevron" />
+            </span>
+          </span>
         </label>
       ))}
       {hasFilters ? (

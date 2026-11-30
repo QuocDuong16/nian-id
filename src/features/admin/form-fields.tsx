@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useFormStatus } from "react-dom";
 import type { AdminActionState } from "./action-state";
+import { AdminIcon } from "./icons";
 
 export const AdminFormStateContext = createContext<AdminActionState | null>(null);
 
@@ -234,7 +235,9 @@ export function SelectField({
         >
           {children}
         </select>
-        <span aria-hidden="true" className="admin-select-chevron" />
+        <span aria-hidden="true" className="admin-select-chevron">
+          <AdminIcon name="chevron" />
+        </span>
       </span>
     </FieldShell>
   );

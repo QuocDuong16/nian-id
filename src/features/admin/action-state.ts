@@ -89,6 +89,6 @@ export async function runAdminAction(
     const constraint = databaseConstraint(error);
     if (constraint) return actionFieldError(constraint.field, constraint.message);
     onFailure?.(error);
-    return actionFailure("Something went wrong while saving. Your changes were not applied.");
+    return actionFailure("Could not complete this action. No changes were applied — try again.");
   }
 }

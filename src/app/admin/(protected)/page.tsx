@@ -2,7 +2,7 @@ import { count, eq } from "drizzle-orm";
 import Link from "next/link";
 import { contactMessages, mediaAssets, projects } from "@/db/schema";
 import { AdminIcon, type AdminIconName } from "@/features/admin/icons";
-import { AdminLinkButton, FormSection, PageHeader } from "@/features/admin/ui";
+import { AdminLinkButton, PageHeader } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
 
 export default async function AdminDashboard() {
@@ -29,13 +29,13 @@ export default async function AdminDashboard() {
       href: "/admin/messages?status=new",
       label: "New messages",
       value: messageCount?.value ?? 0,
-      hint: "waiting for a reply",
+      hint: "unread in inbox",
     },
     {
       href: "/admin/media?status=ready",
       label: "Ready assets",
       value: mediaCount?.value ?? 0,
-      hint: "safe to embed",
+      hint: "verified for use",
     },
   ];
 
@@ -55,13 +55,14 @@ export default async function AdminDashboard() {
       href: "/admin/media",
       icon: "media",
       title: "Upload media",
-      description: "Presigned uploads with MIME, size and magic-byte checks.",
+      description:
+        "Upload images (up to 12 MB) or audio (up to 35 MB) with automatic verification.",
     },
     {
       href: "/admin/messages?status=new",
       icon: "inbox",
       title: "Review the inbox",
-      description: "New contact messages land here and in your Telegram chat.",
+      description: "Read incoming contact messages and update their status.",
     },
   ];
 
@@ -96,25 +97,6 @@ export default async function AdminDashboard() {
           </Link>
         ))}
       </section>
-      <FormSection
-        title="Publishing flow"
-        description="A short reminder of how CMS changes reach the live portfolio."
-      >
-        <ol className="admin-flow-steps">
-          <li>
-            <strong>Edit in the CMS.</strong> Content is read straight from PostgreSQL — projects,
-            profile, skills, media and playlists.
-          </li>
-          <li>
-            <strong>Save your changes.</strong> Every save revalidates the VI and EN pages plus the
-            sitemap, so the public site is never stale.
-          </li>
-          <li>
-            <strong>Verify on the live site.</strong> Open the editorial index and confirm the
-            case-study plates, copy, and ambient audio tracks render as intended.
-          </li>
-        </ol>
-      </FormSection>
     </>
   );
 }

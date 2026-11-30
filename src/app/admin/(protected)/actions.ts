@@ -76,11 +76,11 @@ function refreshPublic() {
 const localizedProfileSchema = z.object({
   displayName: shortText("Display name"),
   professionalTitle: shortText("Professional title"),
-  availabilityLabel: shortText("Availability"),
-  heroEyebrow: shortText("Hero eyebrow"),
+  availabilityLabel: shortText("Availability label"),
+  heroEyebrow: shortText("Colophon tag"),
   heroTitle: shortText("Hero title"),
   heroAccent: shortText("Hero accent"),
-  heroIntro: shortText("Hero intro", 2_000),
+  heroIntro: shortText("Hero introduction", 2_000),
   seoTitle: shortText("SEO title", 180),
   seoDescription: shortText("SEO description", 500),
 });
@@ -153,7 +153,7 @@ export async function updateProfile(
 }
 
 const localizedAboutSchema = z.object({
-  eyebrow: shortText("Eyebrow"),
+  eyebrow: shortText("Subtitle"),
   heading: shortText("Heading", 300),
   lead: shortText("Lead", 2_000),
   bodyMarkdown: shortText("Body", 30_000),
@@ -181,7 +181,7 @@ export async function updateAbout(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  return runAction("About page saved.", async () => {
+  return runAction("About modal saved.", async () => {
     const values = aboutSchema.parse({
       id: text(form, "id"),
       vi: localizedAbout(form, "vi"),

@@ -8,11 +8,11 @@ import { AdminIcon } from "./icons";
 type UploadStage = "idle" | "reserving" | "uploading" | "verifying" | "ready" | "error";
 
 const labels: Record<UploadStage, string> = {
-  idle: "Choose an image or audio file to begin.",
-  reserving: "Preparing a secure upload…",
-  uploading: "Uploading directly to object storage…",
-  verifying: "Verifying file size and signature…",
-  ready: "Upload verified and ready to use.",
+  idle: "Choose an image or audio file to upload.",
+  reserving: "Preparing upload…",
+  uploading: "Uploading…",
+  verifying: "Verifying file…",
+  ready: "Ready to use.",
   error: "Upload failed.",
 };
 
@@ -78,8 +78,7 @@ export function MediaUploader() {
         body: JSON.stringify({ assetId }),
       });
       const completion = (await completed.json()) as { error?: string };
-      if (!completed.ok)
-        throw new Error(completion.error ?? "The server could not verify this file.");
+      if (!completed.ok) throw new Error(completion.error ?? "Could not verify this file.");
       reservationRef.current = null;
       setStage("ready");
       setMessage(labels.ready);
@@ -134,9 +133,12 @@ export function MediaUploader() {
       });
       xhr.addEventListener("load", () => {
         if (xhr.status >= 200 && xhr.status < 300) resolve();
-        else reject(new Error("Object storage rejected the upload."));
+        else
+          reject(new Error("The upload was rejected. Check the file type and size and try again."));
       });
-      xhr.addEventListener("error", () => reject(new Error("The upload connection failed.")));
+      xhr.addEventListener("error", () =>
+        reject(new Error("Upload failed due to a connection error. Try again.")),
+      );
       xhr.addEventListener("abort", () => reject(new Error("Upload cancelled.")));
       xhr.send(uploadFile);
     });

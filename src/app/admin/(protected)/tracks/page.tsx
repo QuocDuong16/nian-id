@@ -4,6 +4,7 @@ import { ActionForm, SubmitButton } from "@/features/admin/action-form";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
 import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
 import { CheckboxField, NumberField, SelectField, TextField } from "@/features/admin/form-fields";
+import { AdminIcon } from "@/features/admin/icons";
 import { ListFilters } from "@/features/admin/list-filters";
 import { CountLabel, EmptyState, PageHeader, StatusBadge } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
@@ -53,8 +54,8 @@ export default async function TracksPage({
     <>
       <PageHeader title="Music" />
       <p className="admin-page-lead">
-        Procedural tracks preserve the Web Audio experience; media tracks use a verified audio
-        asset.
+        Synthesized tracks are generated in the browser from frequencies below; media tracks play a
+        verified audio file.
       </p>
       <ListFilters
         searchPlaceholder="Search title, artist or slug…"
@@ -94,11 +95,11 @@ export default async function TracksPage({
                   <span className="admin-editor-summary">
                     <strong>{item.title}</strong>
                     <span>
-                      {item.artist} · {item.slug} · {item.durationSeconds}s
+                      {item.sourceType === "procedural" ? "Procedural" : "Media"} · {item.artist} ·{" "}
+                      {item.slug} · {item.durationSeconds}s
                     </span>
                   </span>
                   <span className="admin-editor-summary-badges">
-                    <StatusBadge status={item.sourceType} label={item.sourceType} />
                     <StatusBadge status={item.published ? "visible" : "hidden"} />
                   </span>
                 </summary>
@@ -134,6 +135,7 @@ export default async function TracksPage({
                         hiddenFields={{ id: item.id }}
                         title="Delete this track?"
                         description={`“${item.title}” will be removed from the public playlist.`}
+                        confirmLabel="Delete track"
                       />
                       <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
                         Save track
@@ -154,11 +156,14 @@ export default async function TracksPage({
           />
         )}
       </div>
-      <details className="admin-card admin-create-panel">
+      <details className="admin-create-panel">
         <summary>
-          <span>
+          <span className="admin-editor-summary">
             <strong>Add track</strong>
-            <small>Create a procedural or media-backed track.</small>
+            <span>Create a procedural or media-backed track.</span>
+          </span>
+          <span className="admin-disclosure-icon" aria-hidden="true">
+            <AdminIcon name="chevron" />
           </span>
         </summary>
         <div className="admin-create-panel-body">
@@ -239,7 +244,14 @@ function TrackFields({
         min={1}
         defaultValue={durationSeconds}
       />
-      <NumberField label="Artwork hue" name="hue" min={0} max={360} defaultValue={hue} />
+      <NumberField
+        label="Hue (0–360)"
+        description="Stored track metadata (not rendered in the current audio bar)."
+        name="hue"
+        min={0}
+        max={360}
+        defaultValue={hue}
+      />
       <NumberField label="Order" name="sortOrder" defaultValue={sortOrder} />
       <CheckboxField
         label="Published"

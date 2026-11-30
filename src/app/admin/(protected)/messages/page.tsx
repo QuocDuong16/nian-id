@@ -92,7 +92,12 @@ export default async function MessagesPage({
               </header>
               <p className="admin-message-copy">{message.message}</p>
               <div className="admin-message-meta">
-                <span>{message.createdAt.toLocaleString("vi-VN")}</span>
+                <span>
+                  {message.createdAt.toLocaleString("en-US", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </span>
                 <span>{message.locale.toUpperCase()}</span>
                 <span>Spam score {message.spamScore}</span>
                 <span>{message.sourcePath}</span>

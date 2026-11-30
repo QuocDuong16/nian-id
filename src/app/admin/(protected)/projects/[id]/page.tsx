@@ -20,6 +20,7 @@ import {
   TextAreaField,
   TextField,
 } from "@/features/admin/form-fields";
+import { AdminIcon } from "@/features/admin/icons";
 import { ProjectCoreFields, ProjectLocaleFields } from "@/features/admin/project-fields";
 import {
   AdminLinkButton,
@@ -39,6 +40,14 @@ import {
 } from "../../actions";
 
 const sectionKinds = ["text", "media", "gallery", "quote", "metrics", "link"] as const;
+const sectionKindLabels: Record<(typeof sectionKinds)[number], string> = {
+  text: "Text",
+  media: "Media",
+  gallery: "Gallery",
+  quote: "Quote",
+  metrics: "Metrics",
+  link: "Link",
+};
 
 export default async function ProjectEditorPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -148,18 +157,10 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
             featured={project.featured}
           />
         </FormSection>
-        <FormSection
-          id="vietnamese"
-          title="Vietnamese"
-          description="Primary Vietnamese project copy."
-        >
+        <FormSection id="vietnamese" title="Vietnamese" description="Vietnamese project copy.">
           <ProjectLocaleFields locale="vi" values={{ ...localized.vi }} />
         </FormSection>
-        <FormSection
-          id="english"
-          title="English"
-          description="English version of the project copy."
-        >
+        <FormSection id="english" title="English" description="English project copy.">
           <ProjectLocaleFields locale="en" values={{ ...localized.en }} />
         </FormSection>
         <FormSection
@@ -226,28 +227,26 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
               const vi = sectionLocale.get(`${section.id}:vi`);
               const en = sectionLocale.get(`${section.id}:en`);
               const asset = section.mediaAssetId ? assetMap.get(section.mediaAssetId) : undefined;
-              const mediaStatus = section.mediaAssetId ? (asset?.status ?? "deleted") : "none";
               const sectionTitle = vi?.heading || en?.heading || `Section ${section.sortOrder}`;
               return (
                 <details className="admin-editor-card admin-project-section" key={section.id}>
                   <summary>
                     <span className="admin-editor-summary">
                       <strong>{sectionTitle}</strong>
-                      <span>Section #{section.sortOrder}</span>
+                      <span>
+                        Order {section.sortOrder} · {sectionKindLabels[section.kind]}
+                        {asset ? ` · ${asset.originalName}` : ""}
+                      </span>
                     </span>
-                    <span className="admin-editor-summary-badges">
-                      <StatusBadge status={section.kind} label={section.kind} />
-                      <StatusBadge
-                        status={mediaStatus}
-                        label={
-                          !section.mediaAssetId
-                            ? "No media"
-                            : asset
-                              ? `${asset.originalName} · ${asset.status}`
-                              : "Media unavailable"
-                        }
-                      />
-                    </span>
+                    {section.mediaAssetId && !asset ? (
+                      <span className="admin-editor-summary-badges">
+                        <StatusBadge status="unavailable" />
+                      </span>
+                    ) : asset && asset.status !== "ready" ? (
+                      <span className="admin-editor-summary-badges">
+                        <StatusBadge status={asset.status} />
+                      </span>
+                    ) : null}
                   </summary>
                   <div className="admin-editor-body">
                     <ActionForm action={updateProjectSection} trackDirty>
@@ -268,6 +267,7 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
                           title="Delete this section?"
                           description={`“${sectionTitle}” and both translations will be permanently removed.`}
                           triggerLabel="Delete section"
+                          confirmLabel="Delete section"
                         />
                         <SubmitButton variant="primary" icon="check" pendingLabel="Saving section…">
                           Save section
@@ -286,11 +286,14 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
             description="Add the first section below; it will remain a draft until the project is published."
           />
         )}
-        <details className="admin-editor-list admin-add-editor">
+        <details className="admin-editor-card admin-add-editor">
           <summary>
             <span className="admin-editor-summary">
               <strong>Add case-study section</strong>
               <span>Create bilingual content with optional media.</span>
+            </span>
+            <span className="admin-disclosure-icon" aria-hidden="true">
+              <AdminIcon name="chevron" />
             </span>
           </summary>
           <div className="admin-editor-body">
@@ -332,7 +335,7 @@ export default async function ProjectEditorPage({ params }: { params: Promise<{ 
         }
       >
         <p className="admin-muted-copy">
-          Public project pages will stop resolving immediately after deletion.
+          Public links to this project will stop working immediately after deletion.
         </p>
       </FormSection>
     </>
@@ -363,7 +366,7 @@ function SectionFields({
         <SelectField label="Section type" name="kind" defaultValue={kind}>
           {sectionKinds.map((value) => (
             <option value={value} key={value}>
-              {value}
+              {sectionKindLabels[value]}
             </option>
           ))}
         </SelectField>

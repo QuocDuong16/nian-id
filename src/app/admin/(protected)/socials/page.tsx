@@ -4,6 +4,7 @@ import { ActionForm, SubmitButton } from "@/features/admin/action-form";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
 import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
 import { CheckboxField, NumberField, TextField } from "@/features/admin/form-fields";
+import { AdminIcon } from "@/features/admin/icons";
 import { ListFilters } from "@/features/admin/list-filters";
 import { CountLabel, EmptyState, PageHeader, StatusBadge } from "@/features/admin/ui";
 import { db } from "@/server/db/client";
@@ -89,6 +90,7 @@ export default async function SocialsPage({
                       hiddenFields={{ id: item.id }}
                       title="Delete this social link?"
                       description={`“${item.label}” will disappear from the public portfolio.`}
+                      confirmLabel="Delete link"
                     />
                     <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
                       Save link
@@ -105,16 +107,19 @@ export default async function SocialsPage({
             description={
               hasFilters
                 ? "Clear or adjust the filters."
-                : "Add the first contact or social destination below."
+                : "Add your first social or contact link below."
             }
           />
         )}
       </div>
-      <details className="admin-card admin-create-panel">
+      <details className="admin-create-panel">
         <summary>
-          <span>
+          <span className="admin-editor-summary">
             <strong>Add social link</strong>
-            <small>Create a new public contact destination.</small>
+            <span>Add a social or contact link to the public site.</span>
+          </span>
+          <span className="admin-disclosure-icon" aria-hidden="true">
+            <AdminIcon name="chevron" />
           </span>
         </summary>
         <div className="admin-create-panel-body">
@@ -148,13 +153,13 @@ function SocialFields({
 }) {
   return (
     <div className="admin-form-grid admin-form-grid--three">
-      <TextField label="Platform" name="platform" placeholder="GitHub" defaultValue={platform} />
-      <TextField label="Label" name="label" placeholder="View my GitHub" defaultValue={label} />
+      <TextField label="Platform" name="platform" placeholder="github" defaultValue={platform} />
+      <TextField label="Label" name="label" placeholder="GitHub" defaultValue={label} />
       <TextField
         label="URL / mailto"
         name="url"
         type="url"
-        placeholder="https://…"
+        placeholder="https://… or mailto:…"
         autoComplete="url"
         defaultValue={url}
       />

@@ -1,21 +1,15 @@
 import { CheckboxField, NumberField, SelectField, TextAreaField, TextField } from "./form-fields";
 
-const bodies = [
-  "none",
-  "sun",
-  "mercury",
-  "venus",
-  "earth",
-  "moon",
-  "mars",
-  "jupiter",
-  "saturn",
-  "uranus",
-  "neptune",
-  "ceres",
-  "pluto",
-  "solar-system-marker",
+const dataMarkOptions = [
+  { value: "none", label: "Auto palette" },
+  { value: "sun", label: "Amber" },
+  { value: "earth", label: "Cobalt" },
+  { value: "mars", label: "Terracotta" },
+  { value: "jupiter", label: "Ochre" },
+  { value: "saturn", label: "Brass" },
 ] as const;
+
+const activeMarkValues = new Set<string>(dataMarkOptions.map((option) => option.value));
 
 type ProjectLocaleValues = {
   title?: string;
@@ -72,11 +66,14 @@ export function ProjectCoreFields({
         description="Color mark assigned to this project in the index and essay."
         defaultValue={bodyKey}
       >
-        {bodies.map((body) => (
-          <option value={body} key={body}>
-            {body === "none" ? "Auto palette" : body}
+        {dataMarkOptions.map((option) => (
+          <option value={option.value} key={option.value}>
+            {option.label}
           </option>
         ))}
+        {!activeMarkValues.has(bodyKey) ? (
+          <option value={bodyKey}>{`Legacy (${bodyKey}) — auto palette`}</option>
+        ) : null}
       </SelectField>
       <SelectField
         label="Cover image"
@@ -95,7 +92,7 @@ export function ProjectCoreFields({
       <NumberField label="Order" name="sortOrder" defaultValue={sortOrder} />
       <CheckboxField
         label="Featured project"
-        description="Give this project priority in curated surfaces."
+        description="Shows a Featured badge in the admin project list (does not affect public order)."
         name="featured"
         defaultChecked={featured}
         required={false}
@@ -122,13 +119,13 @@ export function ProjectLocaleFields({
         <TextField
           label="SEO title"
           name={`${locale}.seoTitle`}
-          description="Aim for a concise title that reads naturally in search results."
+          description="Shown in browser tabs and search results."
           defaultValue={values.seoTitle}
         />
         <TextAreaField
           label="SEO description"
           name={`${locale}.seoDescription`}
-          description="Summarize the project without keyword stuffing."
+          description="Summary used in search results and link previews."
           defaultValue={values.seoDescription}
           rows={3}
         />
@@ -143,7 +140,7 @@ export function ProjectLocaleFields({
       <TextAreaField
         label="Short summary"
         name={`${locale}.shortSummary`}
-        description="Compact copy used in project summaries."
+        description="One-line summary shown in the public index ledger."
         defaultValue={values.shortSummary}
         rows={3}
       />

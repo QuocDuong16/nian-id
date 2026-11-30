@@ -119,7 +119,6 @@ export function AdminNavigation({
               >
                 <AdminIcon name={item.icon} />
                 <span>{item.label}</span>
-                {active ? <i aria-hidden="true" /> : null}
               </Link>
             );
           })}

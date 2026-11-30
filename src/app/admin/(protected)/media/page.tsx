@@ -48,12 +48,12 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
       <PageHeader title="Media library" />
       <FormSection
         title="Upload"
-        description="Files go directly to object storage through a short-lived URL, then the server verifies their size and signature."
+        description="Upload images (JPEG, PNG, WebP, AVIF, GIF up to 12 MB) or audio (MP3, M4A, OGG, WAV up to 35 MB). Files are verified before they can be used."
       >
         <MediaUploader />
       </FormSection>
       <ListFilters
-        searchPlaceholder="Search filename or MIME type…"
+        searchPlaceholder="Search filename or file type…"
         filters={[
           {
             name: "type",
@@ -111,7 +111,6 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                 </span>
                 <div>
                   <StatusBadge status={asset.status} />
-                  <StatusBadge status={asset.mimeType.startsWith("audio/") ? "audio" : "image"} />
                 </div>
               </div>
               <footer>
@@ -121,8 +120,9 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
                     action={deleteMedia}
                     hiddenFields={{ id: asset.id }}
                     title="Delete this media asset?"
-                    description={`“${asset.originalName}” may stop rendering anywhere it is currently referenced.`}
+                    description={`“${asset.originalName}” will be removed from storage and stop appearing anywhere it is used.`}
                     triggerLabel="Delete"
+                    confirmLabel="Delete asset"
                     triggerVariant="ghost"
                   />
                 ) : null}
@@ -138,7 +138,7 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
             description={
               hasFilters
                 ? "Clear or adjust the file type and status filters."
-                : "Upload a verified image or audio file using the uploader above."
+                : "Upload an image or audio file above."
             }
           />
         </section>

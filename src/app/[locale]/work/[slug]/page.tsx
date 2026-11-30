@@ -56,7 +56,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
           status: "Trạng thái",
           contactTitle: "Quan tâm đến cách tiếp cận này?",
           contactBody: "Nhắn vài dòng để cùng trao đổi về dự án hoặc bài toán bạn đang theo đuổi.",
-          draftNote: "Case study này đang được viết thêm — ghé lại sau để đọc phần tiếp theo.",
+          draftNote: "Hồ sơ này đang được viết tiếp — ghé lại sau để đọc phần còn lại.",
           previous: "← Hồ sơ trước",
           next: "Hồ sơ tiếp theo →",
           projects: "Chuyển bài case study",
@@ -70,7 +70,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
           status: "Status",
           contactTitle: "Interested in this approach?",
           contactBody: "Send a short note to discuss a project or system you are working on.",
-          draftNote: "This case study is still being written — check back for the next part.",
+          draftNote: "This case study is still in progress — check back for the next section.",
           previous: "← Previous dossier",
           next: "Next dossier →",
           projects: "Case study pagination",
@@ -90,7 +90,7 @@ export default async function CaseStudyPage({ params }: PageProps) {
           <header className="essay-hero">
             <h1 className="essay-h1">{project.title}</h1>
             <p className="essay-deck">{project.description}</p>
-            <p className="essay-kicker">
+            <p className="essay-meta">
               <span
                 className="body-dot"
                 style={{ "--dot-color": project.markColor } as CSSProperties}

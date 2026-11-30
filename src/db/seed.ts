@@ -51,57 +51,57 @@ const projectSeed = [
     bodyKey: "sun" as BodyKey,
     vi: {
       title: "Nian Home",
-      shortSummary: "Một hệ điều hành riêng tư cho đời sống thường ngày",
-      category: "Sản phẩm chủ lực · Hệ sinh thái sản phẩm",
+      shortSummary: "Hệ quản lý tài chính và sinh hoạt gia đình tự lưu trữ",
+      category: "Sản phẩm · Hệ thống tự vận hành",
       description:
-        "Một personal OS self-hosted gom tài chính, vận hành gia đình và những nhịp sống thường ngày vào một hệ thống riêng tư, nhất quán và dễ tin cậy.",
+        "Ứng dụng tự vận hành gom chi tiêu, việc nhà và ghi chú gia đình về một dòng dữ liệu thống nhất.",
       highlight:
-        "Biến nhiều công cụ rời rạc thành một mô hình sản phẩm chung, với ngôn ngữ giao diện bình tĩnh và các guardrail rõ ràng.",
+        "Gom nhiều công cụ rời rạc về một mô hình sự kiện thống nhất, với quy tắc đồng bộ và sao lưu rõ ràng.",
       role: "Product / Full-stack",
       focus: "System design",
       statusLabel: "Đang phát triển",
-      orbitLabel: "Sản phẩm lõi",
+      orbitLabel: "Sản phẩm chính",
     },
     en: {
       title: "Nian Home",
-      shortSummary: "A private operating system for everyday life",
-      category: "Flagship product · Product ecosystem",
+      shortSummary: "Self-hosted OS for personal finance and household logs",
+      category: "Product · Self-hosted OS",
       description:
-        "A self-hosted personal OS that brings finance, household operations, and everyday rhythms into one private and dependable system.",
+        "A self-hosted personal system that unifies expenses, household chores, and notes on a single event timeline.",
       highlight:
-        "Turned fragmented tools into a coherent product model with calm interface language and explicit guardrails.",
+        "Consolidated fragmented tools into a single event-timeline model with explicit sync and backup rules.",
       role: "Product / Full-stack",
       focus: "System design",
       statusLabel: "Evolving",
       orbitLabel: "Core product",
     },
     context: {
-      vi: "Nian Home bắt đầu từ một quan sát rất đời: tiền bạc nằm trong một ứng dụng, việc nhà nằm trong một bảng tính, những ghi chú quan trọng nằm rải rác ở nơi thứ ba — và không nơi nào nói chuyện được với nhau. Thay vì cộng thêm một công cụ nữa, mình thử vẽ lại cả hệ thống: những việc nào thật sự lặp lại mỗi ngày, chúng liên hệ với nhau thế nào, và đâu là phần giao diện cần được giữ bình tĩnh nhất.\n\nPhần lớn công sức dành cho việc rút bớt chứ không phải thêm vào. Mỗi tính năng muốn vào hệ thống đều phải trả lời một câu hỏi: nếu bỏ nó đi, ngày mai có thiếu thứ gì không? Nguyên tắc ấy giữ cho sản phẩm chậm lớn nhưng luôn đáng tin.",
-      en: "Nian Home started from a very ordinary observation: money lived in one app, household chores in a spreadsheet, important notes scattered across a third — and none of them talked to each other. Instead of adding yet another tool, I tried to redraw the whole system: which routines actually repeat every day, how they relate to each other, and which part of the interface needs to stay the calmest.\n\nMost of the effort went into removing rather than adding. Every feature that wants into the system has to answer one question: if this disappeared tomorrow, would anything be missing? That principle keeps the product growing slowly, but dependable.",
+      vi: "Nian Home bắt đầu từ một bất tiện quen thuộc: tiền bạc nằm trong một ứng dụng, việc nhà nằm trong một bảng tính, còn ghi chú gia đình nằm rải rác ở nơi thứ ba — không nơi nào liên kết với nhau. Thay vì viết thêm một công cụ nữa, mình gom tất cả về cùng một mô hình: những việc lặp lại mỗi ngày là gì, chúng liên hệ với nhau ra sao, và màn hình chính chỉ cần giữ lại những thông tin thực sự cần xem.\n\nPhần lớn thời gian thiết kế dành cho việc cắt bớt thay vì thêm vào. Mọi tính năng muốn đưa vào hệ thống đều phải trả lời một câu hỏi: nếu bỏ nó đi, ngày mai có thiếu thứ gì không? Nguyên tắc này giữ cho ứng dụng gọn nhẹ và đáng tin.",
+      en: "Nian Home started from an ordinary annoyance: money lived in one app, household chores in a spreadsheet, and family notes in a third — with no link between them. Rather than adding another tool, I rebuilt the system around one question: which routines repeat each day, how do they connect, and what actually belongs on the main screen?\n\nMost of the design effort went into cutting rather than adding. Every proposed feature has to pass one test: if it disappeared tomorrow, would anything be missing? That rule keeps the product compact and dependable.",
     },
     sections: [
       {
         vi: {
           heading: "Một mô hình thay vì nhiều ứng dụng",
           bodyMarkdown:
-            "Quyết định kiến trúc quan trọng nhất của Nian Home không nằm ở giao diện mà ở mô hình dữ liệu: thay vì một ứng dụng cho tiền, một ứng dụng cho việc nhà, mọi thứ đều ghi lại như những sự kiện trên cùng một dòng thời gian. Chi tiêu, công việc lặp, một ghi chú về nhà cửa: mỗi cái chỉ là một loại sự kiện có ngữ cảnh riêng, và mỗi màn hình chỉ là một cách nhìn lại dòng thời gian đó.\n\nCách làm này đổi luôn bản chất của câu hỏi thiết kế. Thay vì hỏi “tính năng này nên đứng ở đâu?”, mình hỏi “nó thay đổi dòng thời gian như thế nào?”. Giao diện vì thế giữ được sự bình tĩnh: không có màn hình nào phải giải thích một hệ thống phức tạp, vì hệ thống bên dưới vốn đã nhất quán.",
+            "Quyết định kiến trúc quan trọng nhất của Nian Home nằm ở mô hình dữ liệu: thay vì tách một app cho tiền và một app cho việc nhà, mọi thứ đều được ghi lại như các sự kiện trên cùng một dòng thời gian. Một khoản chi, một việc lặp lại hằng tuần, hay một ghi chú sửa chữa trong nhà đều là các loại sự kiện có ngữ cảnh riêng; mỗi màn hình chỉ là một góc nhìn lọc từ dòng thời gian đó.\n\nCách tổ chức này giúp giao diện luôn nhất quán: không cần màn hình giải thích quy trình rườm rà vì toàn bộ dữ liệu bên dưới dùng chung một cấu trúc.",
         },
         en: {
           heading: "One model, not many apps",
           bodyMarkdown:
-            "Nian Home's most important architectural decision lives in the data model, not the interface: instead of one app for money and another for household chores, everything is recorded as events on a single timeline. A purchase, a recurring chore, a note about the house: each is just one kind of event with its own context, and every screen is simply another way of reading that timeline back.\n\nThis changes the nature of the design question. Instead of asking “where should this feature live?”, I ask “how does it change the timeline?”. The interface stays calm as a result: no screen has to explain a complicated system, because the system underneath is already coherent.",
+            "Nian Home's defining choice lives in the data model rather than the UI: instead of separate apps for finance and chores, everything is stored as events on a single timeline. A purchase, a recurring task, or a household note is simply a typed event with context, and every screen is a filtered view over that timeline.\n\nBecause the underlying structure stays uniform, no screen needs to explain complicated cross-app workflows.",
         },
       },
       {
         vi: {
-          heading: "Đáng tin cậy hơn nhanh gọn",
+          heading: "Độ tin cậy là một tính năng",
           bodyMarkdown:
-            "Vì Nian Home self-hosted, độ tin cậy là một tính năng chứ không phải một chi tiết vận hành. Bản sao lưu chạy định kỳ và được khôi phục thử lại như một phần của quy trình; xung đột đồng bộ giữa các thiết bị được giải quyết theo quy tắc rõ ràng thay vì âm thầm ghi đè. Những việc không sang trọng này chiếm phần lớn thời gian kỹ thuật, và đó là chủ đích.\n\nSản phẩm đang trong giai đoạn phát triển chậm rãi. Bước tiếp theo là ghi nhanh nội dung từ điện thoại, vì phần lớn sự kiện trong đời xảy ra khi không ai ngồi trước máy tính, rồi đến phần chia sẻ có chọn lọc với người cùng nhà. Mỗi bước đều phải qua lại cùng một câu hỏi cũ: nếu bỏ nó đi, ngày mai có thiếu thứ gì không?",
+            "Vì Nian Home tự lưu trữ, độ tin cậy không phải phần phụ. Bản sao lưu chạy định kỳ và được kiểm thử khôi phục như một bước bắt buộc; xung đột đồng bộ giữa các thiết bị được xử lý theo quy tắc rõ ràng thay vì âm thầm ghi đè.\n\nSản phẩm đang được hoàn thiện từng phần. Bước tiếp theo là nhập liệu nhanh từ điện thoại — vì phần lớn chi tiêu và việc nhà phát sinh khi không ngồi trước máy tính — rồi đến cơ chế chia sẻ có chọn lọc với người cùng nhà.",
         },
         en: {
-          heading: "Dependable over fast",
+          heading: "Dependability as a core feature",
           bodyMarkdown:
-            "Because Nian Home is self-hosted, dependability is a feature rather than an operations footnote. Backups run on a schedule and get test-restored as part of the routine; sync conflicts between devices resolve by an explicit rule instead of a silent overwrite. This unglamorous work takes most of the engineering time, on purpose.\n\nThe product is in a deliberately slow growth phase. The next step is quick capture from a phone, because most of life's events happen away from a desk, followed by selective sharing with the rest of the household. Every step has to answer the same old question: if this disappeared tomorrow, would anything be missing?",
+            "Because Nian Home is self-hosted, reliability is built into the daily workflow rather than treated as an ops afterthought. Backups run on a schedule and are test-restored regularly; sync conflicts across devices follow explicit resolution rules instead of silent overwrites.\n\nThe system is evolving deliberately. Next up is quick mobile capture — since most expenses and chores happen away from a desk — followed by selective sharing with other household members.",
         },
       },
     ],
@@ -113,12 +113,12 @@ const projectSeed = [
     bodyKey: "earth" as BodyKey,
     vi: {
       title: "Vọng",
-      shortSummary: "Những câu chuyện luôn ở gần nhà",
+      shortSummary: "Nền tảng lưu giữ giọng kể và ký ức địa phương",
       category: "Trải nghiệm mobile · Cộng đồng",
       description:
-        "Một không gian kể chuyện cộng đồng đặt cảm xúc, giọng nói và ký ức địa phương ở trung tâm — được thiết kế để việc khám phá nội dung luôn nhẹ nhàng.",
+        "Ứng dụng di động lưu trữ câu chuyện cộng đồng qua giọng nói và văn bản, tối ưu cho thao tác đọc chậm và máy cấu hình thấp.",
       highlight:
-        "Xây dựng trải nghiệm khám phá giàu cảm xúc mà không đánh đổi cấu trúc nội dung, khả năng quản trị và hiệu năng trên thiết bị nhỏ.",
+        "Kết hợp luồng kiểm duyệt nội dung và tải dữ liệu nhẹ cho thiết bị nhỏ, giữ trải nghiệm nghe đọc liền mạch.",
       role: "Design / Frontend",
       focus: "Storytelling",
       statusLabel: "Đang thực hiện",
@@ -126,44 +126,44 @@ const projectSeed = [
     },
     en: {
       title: "Vọng",
-      shortSummary: "Stories that feel close to home",
+      shortSummary: "Community storytelling for local voices and memory",
       category: "Mobile experience · Community",
       description:
-        "A community storytelling space that centers emotion, voice, and local memory while keeping discovery gentle and approachable.",
+        "A mobile community space for local voice recordings and written memory, built to load lightly on small devices.",
       highlight:
-        "Built an emotionally rich discovery experience without sacrificing content structure, moderation, or small-device performance.",
+        "Paired structured moderation and lightweight pagination with audio playback that lets spoken stories end naturally.",
       role: "Design / Frontend",
       focus: "Storytelling",
       statusLabel: "In progress",
       orbitLabel: "Human stories",
     },
     context: {
-      vi: "Vọng được nghĩ ra quanh một câu hỏi nhỏ: nếu một nền tảng kể chuyện không đo người đọc bằng số lần cuộn, thì nhịp của nó sẽ trông như thế nào? Ý tưởng về một không gian kể chuyện cộng đồng — nơi giọng địa phương và ký ức chung được đặt ở vị trí trung tâm — đến trước bất kỳ bản phác thảo giao diện nào.\n\nPhần thiết kế dành nhiều thời gian nhất cho những khoảnh khắc lặng: khoảng nghỉ giữa hai câu chuyện, tốc độ chuyển cảnh, cách một đoạn âm thanh được phép kết thúc thay vì bị cắt ngang. Cấu trúc nội dung phải đủ chắc để phần cảm xúc được phép tự do — đó là sự đánh đổi mà mình thấy đáng.",
-      en: "Vọng grew out of a small question: if a storytelling platform refused to measure readers by scroll count, what rhythm would it keep? The idea of a community storytelling space — where local voices and shared memory sit at the centre — came before any interface sketch.\n\nThe design spent most of its time on quiet moments: the pause between two stories, the pace of a transition, the way a piece of ambient audio is allowed to end instead of being cut off. The content structure has to be firm so the emotions are free to wander — a trade worth making.",
+      vi: "Vọng bắt đầu từ câu hỏi: một ứng dụng kể chuyện cộng đồng sẽ trông thế nào nếu không đo người đọc bằng thời gian lướt hay lượt xem liên hoàn? Ý tưởng về một không gian đặt giọng nói địa phương và ký ức chung làm trung tâm ra đời trước mọi bản phác thảo giao diện.\n\nQuá trình thiết kế tập trung vào trải nghiệm nghe và đọc liền mạch: khoảng nghỉ giữa hai bài, tốc độ chuyển cảnh vừa phải, và cho phép bản ghi âm kết thúc tự nhiên trong im lặng thay vì ép chạy nhạc nền lặp lại.",
+      en: "Vọng grew out of a simple constraint: what would a community storytelling app look like if it refused to optimize for endless scrolling? The focus on local voices and shared regional memory came before any interface sketch.\n\nDesign work centered on listening and reading comfort: generous spacing between stories, unhurried transitions, and voice playback that lets a recording end naturally in silence rather than cutting to looping background audio.",
     },
     sections: [
       {
         vi: {
-          heading: "Nhịp đọc trước, giao diện sau",
+          heading: "Trải nghiệm đọc trước, giao diện sau",
           bodyMarkdown:
-            "Vọng không bắt đầu từ wireframe mà từ một bản nhịp: một câu chuyện dài bao lâu khi được đọc thành tiếng, khoảng nghỉ giữa hai câu chuyện cần sâu bao nhiêu, và một đoạn ghi âm của người lạ có được phép kết thúc bằng im lặng thay vì nhạc lặp. Những quyết định nhỏ này định hình toàn bộ giao diện phía sau.\n\nChữ được chọn để đọc chậm, không để quét nhanh; chuyển cảnh đủ chậm để nhận ra nhưng không đủ chậm để gây khó chịu; và phần âm thanh ambient biết cách im lặng. Mỗi khi một chi tiết giao diện bắt đầu “nhúc nhích” chỉ vì có thể, nó bị gỡ ra; nhịp đọc là thứ được bảo vệ đầu tiên, mọi thứ khác xếp sau.",
+            "Vọng không khởi đầu từ wireframe mà từ kịch bản sử dụng thực tế: một câu chuyện dài bao lâu khi đọc thành tiếng, khoảng chuyển giữa hai bài cần bao nhiêu độ trễ, và bản ghi giọng nói của người kể có thể kết thúc tự nhiên hay không. Những quyết định này định hình toàn bộ giao diện phía sau.\n\nKiểu chữ được chọn để đọc dài dễ chịu; hiệu ứng chuyển cảnh giữ ở mức tối giản; mọi chi tiết trang trí không phục vụ việc nghe đọc đều bị loại bỏ.",
         },
         en: {
-          heading: "Reading rhythm first, interface second",
+          heading: "Reading experience before interface",
           bodyMarkdown:
-            "Vọng did not start from wireframes; it started from a rhythm sheet: how long a story lasts when read aloud, how deep the pause between two stories should sit, and whether a stranger's voice recording is allowed to end in silence rather than looping music. These small decisions shaped every interface choice that followed.\n\nType was chosen for slow reading, not fast scanning; transitions are slow enough to notice but never slow enough to annoy; and the ambient layer knows how to be quiet. Whenever an interface detail started “moving” simply because it could, it came out; the reading rhythm is the first thing protected, and everything else queues behind it.",
+            "Vọng started from listening sessions rather than wireframes: how long a story runs aloud, how much breathing room sits between entries, and how spoken audio finishes. Those answers shaped every layout choice that followed.\n\nTypography favors sustained reading over quick scanning, transitions stay restrained, and any decorative motion that distracts from the story is removed.",
         },
       },
       {
         vi: {
-          heading: "Cấu trúc chắc để cảm xúc tự do",
+          heading: "Cấu trúc chặt cho nội dung cộng đồng",
           bodyMarkdown:
-            "Phần cảm xúc của Vọng chỉ hoạt động vì phần kỹ thuật bên dưới không cảm xúc. Mỗi câu chuyện thuộc về một địa phương và một thời điểm; luồng xuất bản đi qua một lớp kiểm duyệt nhẹ trước khi đến người đọc; và toàn bộ nội dung được tải theo cách giữ cho thiết bị nhỏ mát rượi ngay cả khi danh sách dài.\n\nDự án đang trong giai đoạn thực hiện với một nhóm cộng đồng đầu tiên. Bước kế tiếp không phải thêm tính năng mà là thử nghiệm nhịp đọc với người thật: nghe họ kể lại một câu chuyện họ vừa đọc, và ghi lại chỗ nào khoảng lặng bị phá vỡ. Nếu nhịp giữ được, phần còn lại của lộ trình sẽ đi nhanh hơn nhiều so với dự kiến.",
+            "Để phần nội dung tự do phát triển, nền tảng kỹ thuật bên dưới phải chặt chẽ. Mỗi câu chuyện được gắn với địa phương và thời điểm cụ thể; luồng xuất bản đi qua bước kiểm duyệt nhẹ trước khi hiển thị; và danh sách dài được phân trang gọn để không làm nóng hoặc chậm các máy cấu hình thấp.\n\nDự án đang được thử nghiệm với nhóm cộng đồng đầu tiên. Bước tiếp theo là quan sát người dùng thật nghe và kể lại câu chuyện vừa đọc để rà soát những chỗ ngắt quãng chưa hợp lý.",
         },
         en: {
-          heading: "A firm frame for free emotions",
+          heading: "Structure beneath community stories",
           bodyMarkdown:
-            "Vọng's emotional layer only works because the layer underneath it refuses to be emotional. Every story belongs to a place and a moment; the publishing flow passes through a light moderation step before it reaches a reader; and all content loads in a way that keeps small devices cool even on long lists.\n\nThe project is in progress with a first community group. The next step is not another feature but a live test of the reading rhythm: listening to people retell a story they just finished, and noting where the silence broke. If the rhythm holds, the rest of the roadmap moves much faster than planned.",
+            "The emotional weight of community archives depends on predictable engineering underneath. Each entry is indexed by place and date, passes a light moderation queue before publishing, and loads in small batches so older phones stay responsive on long feeds.\n\nVọng is currently in testing with an initial local group. The next step is observing real participants read, listen, and retell stories to catch any remaining friction in the flow.",
         },
       },
     ],
@@ -175,12 +175,12 @@ const projectSeed = [
     bodyKey: "mars" as BodyKey,
     vi: {
       title: "Nian ID",
-      shortSummary: "Một danh tính số vận hành như một ấn phẩm",
-      category: "Danh tính số · Creative code",
+      shortSummary: "Portfolio song ngữ vận hành như một ấn phẩm in",
+      category: "Danh tính số · Lập trình sáng tạo",
       description:
-        "Portfolio thử nghiệm kết hợp hệ thống CMS tự quản, song ngữ VI/EN, âm thanh ambient sinh trực tiếp và ngôn ngữ biên tập lấy cảm hứng từ ấn phẩm in.",
+        "Trang hồ sơ cá nhân tích hợp CMS tự lưu trữ, dữ liệu song ngữ Việt – Anh, trình phát Web Audio tổng hợp và bố cục mục lục báo in.",
       highlight:
-        "Giữ trọn tinh thần “calm over spectacle”: loại bỏ gánh nặng WebGL để trang mở tức thì trên mọi thiết bị mà vẫn giữ nguyên chiều sâu nghề.",
+        "Loại bỏ hoàn toàn WebGL để trang mở tức thì trên thiết bị di động, dùng CSS thuần cho xem trước và Web Audio cho âm thanh nền.",
       role: "Creative developer",
       focus: "Interaction",
       statusLabel: "Live concept",
@@ -188,44 +188,44 @@ const projectSeed = [
     },
     en: {
       title: "Nian ID",
-      shortSummary: "A digital identity that behaves like a print edition",
+      shortSummary: "Bilingual portfolio structured like a print index",
       category: "Digital identity · Creative code",
       description:
-        "An experimental portfolio combining a self-hosted CMS, bilingual VI/EN content, live procedural ambient audio, and print-inspired editorial restraint.",
+        "A bilingual portfolio backed by a self-hosted CMS, live Web Audio synthesis, and a print-inspired index layout.",
       highlight:
-        "Honors “calm over spectacle”: drops WebGL weight so pages open instantly on any device while keeping full craft depth.",
+        "Replaced 3D WebGL scenes with pure-CSS plate previews and live Web Audio synthesis for instant loading on any device.",
       role: "Creative developer",
       focus: "Interaction",
       statusLabel: "Live concept",
       orbitLabel: "Plate III",
     },
     context: {
-      vi: "Trang này tồn tại vì một sự bất mãn cụ thể: hầu hết portfolio là một trang dài để cuộn, còn bản thân cách làm việc — thứ tạo nên chất lượng của công việc — lại vắng mặt hoàn toàn. Nian ID biến hồ sơ cá nhân thành một ấn phẩm có thể lật giở, nơi mỗi dự án là một mục lục rõ ràng dẫn thẳng vào bài tiểu luận.\n\nBản nhạc được sinh ra ngay trong trình duyệt từ Web Audio API, hai ngôn ngữ Việt — Anh ngang hàng nhau ngay từ lớp dữ liệu, và không có chi tiết nào tồn tại chỉ để phô diễn kỹ xảo.",
-      en: "This site exists because of one specific frustration: most portfolios are a long page to scroll, while the way the work actually gets made is entirely absent. Nian ID turns the profile into a calm editorial dossier where every project opens directly into an essay.\n\nAmbient music is synthesized live in the browser via Web Audio, Vietnamese and English stand as equal content surfaces, and nothing exists purely for visual spectacle.",
+      vi: "Trang web này giải quyết một thiếu sót phổ biến ở các portfolio: trang chỉ có một dải cuộn dài để xem ảnh, còn lập luận thiết kế và cách làm việc thì gần như vắng mặt. Nian ID sắp xếp hồ sơ cá nhân thành một mục lục rõ ràng, dẫn thẳng vào từng bài tiểu luận.\n\nÂm thanh nền được tổng hợp trực tiếp trong trình duyệt bằng Web Audio API, tiếng Việt và tiếng Anh tồn tại ngang hàng ngay từ lớp dữ liệu PostgreSQL, và không có chi tiết nào được đưa vào chỉ để trình diễn.",
+      en: "This site addresses a common flaw in portfolios: long scrolling galleries show screenshots while hiding how the work was actually reasoned through. Nian ID treats the portfolio as an editorial index where each row opens directly into a structured case study.\n\nAmbient audio is synthesized live in the browser via Web Audio, Vietnamese and English are first-class equals in the PostgreSQL schema, and nothing is included purely for visual spectacle.",
     },
     sections: [
       {
         vi: {
-          heading: "Bình tĩnh hơn là phô diễn",
+          heading: "Tốc độ và sự rõ ràng trên hết",
           bodyMarkdown:
-            "Sau nhiều vòng lặp, quyết định rõ ràng nhất là tách trải nghiệm đọc khỏi gánh nặng dựng hình 3D. Khi bỏ WebGL, trang mở gần như tức thì trên cả điện thoại cấu hình thấp, pin không nóng, và người đọc đến thẳng với chữ, ảnh và lập luận thiết kế.\n\nNền giấy ấm `#f1ece3`, mực trầm `#17140f`, thước kẻ 1px và cặp chữ Newsreader + Be Vietnam Pro đủ sức mang lại bản sắc riêng mà không cần một cảnh quay nào chiếm chỗ của nội dung.",
+            "Sau nhiều thử nghiệm, quyết định dứt khoát nhất là loại bỏ toàn bộ cảnh dựng hình 3D WebGL. Không còn gánh nặng GPU, trang mở tức thì trên cả điện thoại cấu hình thấp, không gây nóng máy và đưa người xem thẳng đến nội dung.\n\nNền giấy ấm `#f1ece3`, mực chữ `#17140f`, đường kẻ 1px và cặp chữ Newsreader + Be Vietnam Pro tạo nên bản sắc ấn phẩm in mà không tranh chấp với chữ viết.",
         },
         en: {
-          heading: "Calm over spectacle",
+          heading: "Speed and legibility first",
           bodyMarkdown:
-            "After several iterations, the clearest architectural cut was removing the 3D WebGL overhead. Without GPU weight, the site opens immediately even on low-end phones, bringing visitors straight to typography, imagery, and design reasoning.\n\nWarm bone paper `#f1ece3`, deep ink `#17140f`, 1px hairline rules, and Newsreader paired with Be Vietnam Pro carry the entire identity without competing with the writing.",
+            "After several iterations, the clearest architectural cut was removing the 3D WebGL scene entirely. Without GPU overhead, pages open immediately even on low-end phones, bringing visitors straight to typography, plates, and design reasoning.\n\nWarm bone paper `#f1ece3`, deep ink `#17140f`, 1px hairline rules, and Newsreader paired with Be Vietnam Pro carry the print identity without competing with the prose.",
         },
       },
       {
         vi: {
           heading: "Mỗi chi tiết là một bằng chứng",
           bodyMarkdown:
-            "Nian ID tự đặt một tiêu chí hẹp: không có chi tiết nào chỉ để trang trí. Bảng chỉ mục cho xem trước bằng CSS thuần không cần JavaScript nặng; trình phát âm thanh sinh trực tiếp từ vài tần số sine và triangle; và toàn bộ hộp thoại giữ chuẩn focus cùng phím Escape.\n\nNếu một portfolio nói rằng nó cẩn thận với chi tiết và tôn trọng thời gian của người đọc, thì chính trang đó phải là bằng chứng đầu tiên.",
+            "Nian ID tự đặt tiêu chuẩn hẹp: mọi thành phần đều có lý do kỹ thuật rõ ràng. Bảng mục lục xem trước ảnh bản in bằng CSS `:has()` không cần JavaScript nặng; trình phát âm thanh tổng hợp trực tiếp từ các bộ dao động sine và triangle; và mọi hộp thoại đều khóa focus cùng phím Escape đầy đủ.\n\nNếu một portfolio nói về sự cẩn trọng trong nghề, chính mã nguồn và trải nghiệm của nó phải chứng minh điều đó đầu tiên.",
         },
         en: {
           heading: "Every detail is evidence",
           bodyMarkdown:
-            "Nian ID holds itself to a narrow standard: no detail exists purely as decoration. The index ledger previews plates via pure CSS; ambient tracks generate from simple oscillator recipes; and every sheet honors Escape and keyboard focus.\n\nIf a portfolio claims to care about craft and respect the reader's time, the site itself must be the first piece of evidence.",
+            "Nian ID holds itself to a strict standard: every component earns its keep. The index ledger swaps plate previews via pure CSS `:has()`, ambient tracks synthesize live from sine and triangle oscillators, and every modal or drawer enforces focus trapping and Escape handling.\n\nIf a portfolio claims to care about craft and respect the reader's time, the site itself must be the first piece of evidence.",
         },
       },
     ],
@@ -237,12 +237,12 @@ const projectSeed = [
     bodyKey: "jupiter" as BodyKey,
     vi: {
       title: "Signal Room",
-      shortSummary: "Dữ liệu phức tạp, quyết định bình tĩnh hơn",
+      shortSummary: "Bảng điều hành tách lớp cảnh báo khỏi dữ liệu nền",
       category: "Sản phẩm dữ liệu · Vận hành",
       description:
-        "Một concept dashboard giúp các nhóm nhỏ đọc tín hiệu vận hành quan trọng mà không bị ngợp bởi biểu đồ, trạng thái và thông báo liên tục.",
+        "Concept bảng điều hành giúp nhóm nhỏ phát hiện sự cố cần xử lý trong ngày mà không bị nhiễu bởi hàng loạt biểu đồ nền.",
       highlight:
-        "Thiết kế lại thứ bậc thông tin quanh quyết định cần đưa ra, thay vì quanh số lượng dữ liệu hệ thống có thể hiển thị.",
+        "Tổ chức lại thứ bậc thông tin theo câu hỏi vận hành: việc gì cần xử lý hôm nay, thay vì bày toàn bộ chỉ số hệ thống.",
       role: "Product designer",
       focus: "Clarity",
       statusLabel: "Case study",
@@ -250,44 +250,44 @@ const projectSeed = [
     },
     en: {
       title: "Signal Room",
-      shortSummary: "Complex data, calmer decisions",
+      shortSummary: "Operational dashboard focused on daily decisions",
       category: "Data product · Operations",
       description:
-        "A dashboard concept helping small teams read operational signals without drowning in charts, states, and constant alerts.",
+        "A dashboard concept for small operations teams that surfaces today's actionable signals while keeping background telemetry one layer down.",
       highlight:
-        "Reframed information hierarchy around decisions to make, not around the volume of data available to display.",
+        "Organized hierarchy around one operational question—what needs action today—instead of displaying every available metric.",
       role: "Product designer",
       focus: "Clarity",
       statusLabel: "Case study",
       orbitLabel: "Decision layer",
     },
     context: {
-      vi: "Signal Room bắt đầu từ một cảnh thường gặp ở các nhóm nhỏ: quá ít người phải gác quá nhiều bảng số liệu, và cái họ thiếu không phải dữ liệu mà là sự bình tĩnh để đọc chúng. Concept này tự đặt một giới hạn cứng ngay từ đầu — màn hình chính chỉ được trả lời một câu hỏi duy nhất: hôm nay có việc gì cần chú ý không?\n\nMọi biểu đồ, trạng thái hay cảnh báo muốn xuất hiện đều phải phục vụ câu hỏi ấy. Phần còn lại của dữ liệu vẫn tồn tại, nhưng được đẩy xuống một lớp xa hơn — nơi nó luôn sẵn sàng khi được gọi, mà không đứng giữa người dùng và quyết định của họ.",
-      en: "Signal Room started from a familiar scene in small teams: too few people guarding too many dashboards, and what they lack is not data but the calm to read it. The concept sets itself one hard limit from the start — the main screen answers a single question only: is there anything that needs attention today?\n\nEvery chart, status, or alert that wants on screen has to serve that question. The rest of the data still exists, but lives a layer deeper — always ready when called for, never standing between the user and their decision.",
+      vi: "Signal Room xuất phát từ tình huống quen thuộc ở các đội ngũ ít người: quá nhiều màn hình giám sát nhưng thiếu tín hiệu rõ ràng để ra quyết định. Concept này đặt ra một giới hạn cứng ngay từ đầu — màn hình chính chỉ trả lời duy nhất một câu hỏi: hôm nay có việc gì cần xử lý không?\n\nMọi biểu đồ hay cảnh báo muốn xuất hiện đều phải phục vụ câu hỏi đó. Toàn bộ số liệu chi tiết vẫn tồn tại ở tầng sâu hơn để tra cứu khi cần, thay vì chen vào tầm mắt người vận hành.",
+      en: "Signal Room started from a familiar problem in small teams: too few engineers watching too many dashboards, buried under noise instead of clear signals. The concept sets one strict constraint from the outset — the main screen answers a single question: does anything need attention today?\n\nEvery chart, status line, or alert has to serve that question. Underlying telemetry remains one click deeper whenever needed, never blocking the operator's first read.",
     },
     sections: [
       {
         vi: {
           heading: "Lớp quyết định",
           bodyMarkdown:
-            "Cả Signal Room được tổ chức quanh một ranh giới: lớp quyết định và lớp dữ liệu. Màn hình chính chỉ chứa những gì có thể thay đổi quyết định hôm nay; thứ còn lại, dù đẹp đến đâu, nằm ở lớp dưới, nơi nó luôn tìm được nhưng không bao giờ tự chen vào. Một cảnh báo muốn lên màn hình chính phải trả lời được: “nếu bỏ qua điều này, điều gì sẽ vỡ?”. Không trả lời được thì nó thành một dòng tình trạng, đúng nghĩa đen.\n\nRanh giới ấy cũng là công cụ cắt tính năng hiệu quả nhất. Mọi mẫu thiết kế mới đều bị hỏi lại cùng một câu, và phần lớn các biểu đồ “đẹp để có”, thứ làm các dashboard khác ngộp thở — biến mất ngay từ bản nháp đầu tiên.",
+            "Signal Room được chia rõ thành hai tầng: lớp quyết định và lớp dữ liệu. Màn hình chính chỉ giữ những tín hiệu có thể làm thay đổi hành động trong ngày; phần chỉ số tham khảo nằm ngay bên dưới một bước bấm, luôn sẵn sàng khi kiểm tra nhưng không tự bật cảnh báo.\n\nMỗi cảnh báo muốn lên màn hình chính phải trả lời được: “nếu bỏ qua mục này, điều gì sẽ hỏng?”. Không trả lời được thì nó chỉ ở dạng dòng trạng thái. Ranh giới này giúp loại bỏ phần lớn các biểu đồ trang trí ngay từ bản phác thảo đầu tiên.",
         },
         en: {
           heading: "The decision layer",
           bodyMarkdown:
-            "All of Signal Room is organized around one boundary: the decision layer and the data layer. The main screen holds only what can change today's decision; everything else, however pretty, lives one layer down, where it is always findable and never self-nominating. An alert that wants the main screen has to answer a question first: “if this is ignored, what breaks?”. No answer, and it stays a status line — literally.\n\nThat boundary doubles as the most effective feature cut. Every new mock gets asked the same question, and most of the “nice to have” charts, the things that make other dashboards suffocate — disappear by the first draft.",
+            "Signal Room is split along one boundary: the decision layer and the data layer. The home view holds only signals that change today's actions; supporting metrics live one level down, searchable on demand without competing for attention.\n\nBefore any alert earns space on the main screen, it must pass one check: “if ignored, what breaks?”. Anything that fails stays a plain status line. That rule eliminated most decorative charts before the first wireframe.",
         },
       },
       {
         vi: {
-          heading: "Một concept, trung thực về giới hạn",
+          heading: "Trung thực về phạm vi thử nghiệm",
           bodyMarkdown:
-            "Signal Room là một case study thiết kế, không phải một sản phẩm đã triển khai, và trang này cố tình nói rõ điều đó. Những gì tồn tại là luồng thiết kế đầy đủ: phác thảo giấy, prototype có thể bấm, và một kịch bản “sáng thứ Hai” dùng để kiểm tra xem màn hình chính có thật sự trả lời đúng một câu hỏi hay không.\n\nBài học lớn nhất từ concept này không nằm ở các màn hình mà ở cái giá của sự bình tĩnh: để một màn hình được im lặng, rất nhiều dữ liệu phải chấp nhận đứng sau. Đó là một sự đánh đổi mà không phải nhóm nào cũng sẵn sàng, nhưng với những nhóm quá ít người, mình tin nó là sự đánh đổi đúng.",
+            "Signal Room là một case study thiết kế, không phải sản phẩm đã đưa vào vận hành, và hồ sơ này nêu rõ ranh giới đó. Đầu ra gồm bộ phác thảo giấy, bản prototype tương tác và kịch bản kiểm thử “sáng thứ Hai” để kiểm chứng xem màn hình chính có thực sự trả lời đúng một câu hỏi hay không.\n\nBài học lớn nhất nằm ở sự đánh đổi: để màn hình chính đủ sáng rõ, phần lớn dữ liệu phải chấp nhận lùi về phía sau — một lựa chọn phù hợp cho những nhóm nhỏ không có người trực màn hình 24/7.",
         },
         en: {
           heading: "A concept, honest about its limits",
           bodyMarkdown:
-            "Signal Room is a design case study, not a shipped product, and this page is deliberate about saying so. What exists is a complete design flow: paper sketches, a clickable prototype, and a “Monday morning” scenario used to check whether the main screen really answers exactly one question.\n\nThe biggest lesson from the concept is not on the screens; it is the price of calm: for one screen to stay quiet, a great deal of data has to agree to stand behind it. That is a trade not every team is ready to make, but for teams with too few hands, I believe it is the right one.",
+            "Signal Room is a design case study rather than a shipped production tool, and this dossier states that scope plainly. The artifacts consist of paper sketches, a clickable prototype, and a “Monday morning” walkthrough scenario testing whether the primary screen genuinely answers a single question.\n\nThe core takeaway is a deliberate trade-off: keeping the main screen legible requires pushing most telemetry behind it — a trade well suited to lean teams without dedicated monitoring staff.",
         },
       },
     ],
@@ -301,12 +301,12 @@ const projectSeed = [
     bodyKey: "saturn" as BodyKey,
     vi: {
       title: "Quiet Hours",
-      shortSummary: "Những thử nghiệm nhỏ sau khi trời tối",
-      category: "Creative lab · Liên tục",
+      shortSummary: "Các thử nghiệm đồ họa tạo sinh và Web Audio ngoài giờ",
+      category: "Thử nghiệm sáng tạo · Liên tục",
       description:
-        "Tập hợp những thử nghiệm nhỏ với đồ họa thủ tục, âm thanh ambient và các tương tác web có nhịp điệu chậm hơn phần còn lại của internet.",
+        "Tập hợp các bài thử nghiệm nhỏ về đồ họa tạo sinh, tổng hợp âm thanh Web Audio và tương tác web viết ngoài giờ làm việc.",
       highlight:
-        "Giữ một vùng chơi tự do để thử chất liệu mới, sau đó đưa những khám phá hữu ích trở lại sản phẩm thật.",
+        "Duy trì không gian thử nghiệm chất liệu mới, chỉ đưa vào sản phẩm thật khi giải quyết được bài toán cụ thể.",
       role: "Designer / Maker",
       focus: "Curiosity",
       statusLabel: "Đang tiếp diễn",
@@ -314,44 +314,44 @@ const projectSeed = [
     },
     en: {
       title: "Quiet Hours",
-      shortSummary: "Small experiments after dark",
+      shortSummary: "After-hours studies in generative graphics and sound",
       category: "Creative lab · Ongoing",
       description:
-        "A collection of small experiments with procedural graphics, ambient sound, and web interactions moving at a slower rhythm.",
+        "Ongoing after-hours studies in generative graphics, Web Audio synthesis, and tactile browser interactions.",
       highlight:
-        "Keeps a free space for new materials, then carries useful discoveries back into real products.",
+        "Maintains a compact sandbox for testing new browser materials, promoting ideas to production only when they solve a real problem.",
       role: "Designer / Maker",
       focus: "Curiosity",
       statusLabel: "Ongoing",
       orbitLabel: "After hours",
     },
     context: {
-      vi: "Quiet Hours là nơi mình quay về sau giờ làm, khi không còn deadline nào đặt ra yêu cầu. Những thử nghiệm ở đây nhỏ và chậm: một hiệu ứng đồ họa thủ tục chạy suốt một đêm, một bản nhạc ambient sinh ra từ vài tần số, một cú kéo-thả có nhịp cảm giác khác hẳn những gì mình làm ban ngày.\n\nKhông thử nghiệm nào ở đây có nghĩa vụ trở thành sản phẩm. Nhưng một vài khám phá — về nhịp chuyển động, về khoảng lặng, về chất liệu giấy — đã lặng lẽ tìm đường quay lại những dự án thật. Đó chính là lý do khu chơi này được giữ mở.",
-      en: "Quiet Hours is where I return after working hours, when no deadline is setting the agenda. The experiments here are small and slow: a procedural graphic that runs all night, an ambient track grown from a few frequencies, a drag interaction whose rhythm feels nothing like my daytime work.\n\nNone of these experiments owe anyone a product. But a few discoveries — about the pace of motion, about silence, about the texture of paper — have quietly found their way back into real projects. That is exactly why this playground stays open.",
+      vi: "Quiet Hours là nơi mình thử nghiệm các chất liệu kỹ thuật sau giờ làm, không chịu ràng buộc tiến độ dự án. Các bài thử đều nhỏ và tập trung: một phác thảo đồ họa tạo sinh chạy thử qua đêm, một hợp âm tổng hợp từ vài sóng sine, hoặc một tương tác kéo-thả có độ cản riêng.\n\nKhông thử nghiệm nào bắt buộc phải thành sản phẩm. Tuy vậy, một số phát hiện về độ mượt chuyển động, cách xử lý khoảng lặng trong âm thanh và chất liệu nền giấy đã được mang trở lại vào các dự án chính thức.",
+      en: "Quiet Hours is where I test new browser materials after working hours, free from project deadlines. Each study stays small and focused: an overnight generative graphic, an ambient chord built from stacked sine waves, or a drag interaction tuned for physical resistance.\n\nNone of these studies are required to become products. Even so, several findings around motion timing, Web Audio filtering, and paper-grain surfaces eventually carried over into shipped work.",
     },
     sections: [
       {
         vi: {
-          heading: "Chất liệu của những giờ chậm",
+          heading: "Chất liệu của những giờ thử nghiệm",
           bodyMarkdown:
-            "Mỗi thử nghiệm ở Quiet Hours bắt đầu từ một chất liệu chứ không phải một mục tiêu. Đồ họa thủ tục chạy qua đêm dạy mình về thời gian của ánh sáng; vài tần số sine chồng lên nhau dạy về độ dày của không gian âm thanh; và một cú kéo-thả được tinh chỉnh cả tuần chỉ để tìm điểm mà lực kháng bắt đầu “nói chuyện”. Không thử nghiệm nào trong số này có chỉ tiêu hoàn thành.\n\nCách làm việc ban đêm này cũng có kỷ luật riêng của nó: mỗi thử nghiệm được ghi lại bằng đúng một đoạn mô tả và một bản ghi ngắn, đủ để nhớ lại cảm giác, không đủ để biến thành nghĩa vụ. Khu chơi giữ được sự tự do chính vì những gì nó sản xuất ra rất nhỏ.",
+            "Mỗi bài tập trong Quiet Hours xuất phát từ một chất liệu cụ thể thay vì một yêu cầu tính năng. Đồ họa tạo sinh giúp kiểm soát thời gian chuyển sắc độ; vài tần số sine chồng lớp dạy về độ dày và độ lọc tần cao trong âm thanh; còn thao tác kéo-thả được tinh chỉnh để tìm ngưỡng lực cản tự nhiên.\n\nMỗi thử nghiệm chỉ được ghi chép bằng một đoạn mô tả ngắn và một bản ghi màn hình — đủ để lưu lại bài học kỹ thuật mà không biến thành gánh nặng bảo trì.",
         },
         en: {
-          heading: "Materials for slow hours",
+          heading: "Materials for after-hours study",
           bodyMarkdown:
-            "Every Quiet Hours experiment starts from a material, not a goal. An overnight procedural graphic teaches the timing of light; a few stacked sine tones teach the thickness of a soundspace; and a single drag interaction gets tuned for a week just to find the point where resistance starts to “speak”. None of these experiments carry a deadline.\n\nThe night-time practice keeps its own discipline, too: each experiment is logged with exactly one paragraph and one short capture, enough to recall the feeling, not enough to turn it into an obligation. The playground stays free precisely because what it produces stays small.",
+            "Every Quiet Hours study begins with a single technical material rather than a feature brief. Procedural graphics test color timing; stacked sine oscillators explore lowpass resonance; and pointer-drag handlers are tuned to find natural resistance curves.\n\nEach study is documented with one short paragraph and one capture — enough to record the technical takeaway without turning side experiments into maintenance overhead.",
         },
       },
       {
         vi: {
-          heading: "Những gì tìm đường quay lại",
+          heading: "Quy tắc đưa vào sản phẩm thật",
           bodyMarkdown:
-            "Quy tắc tốt nghiệp của Quiet Hours rất hẹp: một khám phá chỉ được quay lại sản phẩm thật khi nó giải được một vấn đề thật — không phải khi nó trông ấn tượng. Chỉ riêng quy tắc này đã loại phần lớn những gì đẹp nhưng vô dụng, và giữ cho khu chơi không biến thành showreel.\n\nHiện tại vẫn đang trong giờ chơi. Vài đường dẫn đang được lần theo — về nhịp chuyển động, về khoảng lặng trong âm thanh, về chất liệu giấy của những tài liệu đọc dài — nhưng chưa cái nào đủ chín để nói chuyện một cách nghiêm túc. Đúng như cái tên: những gì ở đây đáng giá nhất thường đến sau giờ làm, và không bao giờ đến vì bị hối.",
+            "Quy tắc chuyển giao của Quiet Hours rất hẹp: một thử nghiệm chỉ bước vào sản phẩm chính khi nó giải quyết được một vấn đề cụ thể cho người dùng, chứ không vì trông bắt mắt. Tiêu chí này ngăn khu thử nghiệm biến thành nơi trưng bày hiệu ứng thừa.\n\nCác ghi chép vẫn đang được bổ sung đều đặn qua từng tuần với những hướng nhỏ về chuyển động, tổng hợp âm thanh trên trình duyệt và bố cục tài liệu đọc dài.",
         },
         en: {
-          heading: "What found its way back",
+          heading: "What graduates to production",
           bodyMarkdown:
-            "Quiet Hours has a narrow graduation rule: a discovery may return to a real product only when it solves a real problem — never because it looks impressive. That single rule filters out most of what is beautiful but useless, and keeps the playground from curdling into a showreel.\n\nFor now, these are still after-hours. A few threads are being followed — about the pace of motion, about silence in sound, about the paper texture of long documents — but none is ripe enough to talk about seriously. Just like the name says: what matters here tends to arrive after working hours, and never on demand.",
+            "Quiet Hours follows a strict graduation rule: an experiment enters a production project only when it solves a concrete usability or performance problem, never merely because it looks clever. That filter keeps the archive from turning into an effect showreel.\n\nNew entries continue to arrive between client work, exploring browser audio synthesis, restrained motion, and long-form reading ergonomics.",
         },
       },
     ],
@@ -379,7 +379,13 @@ await db.transaction(async (tx) => {
     })
     .onConflictDoUpdate({
       target: profiles.id,
-      set: { email: "hello@nian.id", location: "Vietnam", timezone: "UTC+7" },
+      set: {
+        email: "hello@nian.id",
+        location: "Vietnam",
+        timezone: "UTC+7",
+        acceptingWork: true,
+        updatedAt: new Date(),
+      },
     });
 
   for (const translation of [
@@ -388,30 +394,30 @@ await db.transaction(async (tx) => {
       locale: "vi" as const,
       displayName: "Nian Nguyen",
       professionalTitle: "Creative technologist",
-      availabilityLabel: "Sẵn sàng cho những hợp tác có chiều sâu",
+      availabilityLabel: "Đang nhận hợp tác sản phẩm & thiết kế",
       heroEyebrow: "№ 04 · BẢN GIẤY 2026",
       heroTitle: "Ý tưởng, hệ thống & những chi tiết nhỏ",
-      heroAccent: "trên nền giấy tĩnh lặng.",
+      heroAccent: "trên trang giấy mộc.",
       heroIntro:
-        "Mình thiết kế và xây dựng những sản phẩm số rõ ràng, có chiều sâu — nơi công nghệ phức tạp trở nên gần gũi và đáng tin cậy hơn.",
+        "Mình thiết kế giao diện và lập trình sản phẩm web, hệ thống thiết kế cùng công cụ tự vận hành — song ngữ Việt và Anh.",
       seoTitle: "Nian — Hồ sơ biên tập & Mục lục dự án",
       seoDescription:
-        "Portfolio biên tập của Nian Nguyen — nơi sản phẩm, hệ thống thiết kế và creative code được trình bày trên nền giấy tĩnh lặng.",
+        "Portfolio của Nian Nguyen — hồ sơ sản phẩm số, hệ thống thiết kế và lập trình sáng tạo bằng song ngữ Việt – Anh.",
     },
     {
       profileId: PROFILE_ID,
       locale: "en" as const,
       displayName: "Nian Nguyen",
       professionalTitle: "Creative technologist",
-      availabilityLabel: "Available for thoughtful collaborations",
+      availabilityLabel: "Open to product & engineering work",
       heroEyebrow: "№ 04 · PAPER EDITION 2026",
       heroTitle: "Ideas, systems & tiny details",
-      heroAccent: "set on quiet paper.",
+      heroAccent: "set on bone paper.",
       heroIntro:
-        "I design and build clear, thoughtful digital products where complex technology becomes more approachable and dependable.",
+        "I design interfaces and build full-stack web products, design systems, and self-hosted tools in Vietnamese and English.",
       seoTitle: "Nian — Editorial Dossier & Paper Index",
       seoDescription:
-        "Nian Nguyen's editorial portfolio of digital products, design systems, and creative code set on quiet paper.",
+        "Portfolio of Nian Nguyen — case studies on digital products, design systems, and creative coding.",
     },
   ]) {
     await tx
@@ -433,68 +439,113 @@ await db.transaction(async (tx) => {
       });
   }
 
-  await tx.insert(aboutPages).values({ id: ABOUT_ID, profileId: PROFILE_ID }).onConflictDoNothing();
   await tx
-    .insert(aboutTranslations)
-    .values([
-      {
-        aboutPageId: ABOUT_ID,
-        locale: "vi",
-        eyebrow: "Thêm một chút bối cảnh",
-        heading: "Về Nian",
-        lead: "Mình biến những vấn đề nhiều lớp thành sản phẩm số bình tĩnh, rõ ràng và đáng nhớ.",
-        bodyMarkdown:
-          "Điểm giao mình yêu thích nằm giữa **product thinking**, **interface design** và **engineering**. Mình quan tâm đến những chi tiết nhỏ, nhưng luôn bắt đầu từ bức tranh hệ thống.",
-        quote: "Công nghệ nên bớt giống máy móc và giống một căn phòng đủ sáng hơn.",
-      },
-      {
-        aboutPageId: ABOUT_ID,
-        locale: "en",
-        eyebrow: "A little more context",
-        heading: "About Nian",
-        lead: "I turn layered problems into digital products that feel calm, clear, and memorable.",
-        bodyMarkdown:
-          "My favorite intersection sits between **product thinking**, **interface design**, and **engineering**. I care about tiny details, but always start from the system around them.",
-        quote: "Technology should feel less like machinery and more like a well-lit room.",
-      },
-    ])
-    .onConflictDoNothing();
+    .insert(aboutPages)
+    .values({ id: ABOUT_ID, profileId: PROFILE_ID })
+    .onConflictDoUpdate({
+      target: aboutPages.id,
+      set: { profileId: PROFILE_ID, updatedAt: new Date() },
+    });
 
-  await tx
-    .insert(aboutStats)
-    .values([
-      {
-        id: "20000000-0000-4000-8000-000000000001",
-        aboutPageId: ABOUT_ID,
-        value: "5+",
-        labelVi: "Năm làm sản phẩm số",
-        labelEn: "Years making digital things",
-        sortOrder: 1,
-      },
-      {
-        id: "20000000-0000-4000-8000-000000000002",
-        aboutPageId: ABOUT_ID,
-        value: "∞",
-        labelVi: "Sự tò mò vẫn còn đầy",
-        labelEn: "Curiosity still in stock",
-        sortOrder: 2,
-      },
-    ])
-    .onConflictDoNothing();
+  for (const translation of [
+    {
+      aboutPageId: ABOUT_ID,
+      locale: "vi" as const,
+      eyebrow: "Sản phẩm, giao diện & kỹ thuật web",
+      heading: "Về Nian",
+      lead: "Mình thiết kế và lập trình trọn vẹn từ cấu trúc dữ liệu đến giao diện hoàn thiện.",
+      bodyMarkdown:
+        "Công việc của mình trải dài từ **kiến trúc sản phẩm**, **hệ thống giao diện** đến **lập trình web trọn gói**. Mình ưu tiên hạ tầng gọn nhẹ, tự chủ dữ liệu và hiệu năng thực tế trên mọi màn hình.",
+      quote:
+        "Giao diện tốt không cần phô diễn kỹ thuật; nó giúp người dùng đọc và làm việc ngay lập tức.",
+    },
+    {
+      aboutPageId: ABOUT_ID,
+      locale: "en" as const,
+      eyebrow: "Product, design & web engineering",
+      heading: "About Nian",
+      lead: "I take products from data model and interface architecture through to production code.",
+      bodyMarkdown:
+        "My work spans **product architecture**, **UI systems**, and **full-stack web engineering**. I prefer lean, self-hosted setups where data models, typography, and browser performance reinforce each other.",
+      quote:
+        "Good software respects the reader's time: fast to load, clear to read, and free of ornament.",
+    },
+  ]) {
+    await tx
+      .insert(aboutTranslations)
+      .values(translation)
+      .onConflictDoUpdate({
+        target: [aboutTranslations.aboutPageId, aboutTranslations.locale],
+        set: {
+          eyebrow: translation.eyebrow,
+          heading: translation.heading,
+          lead: translation.lead,
+          bodyMarkdown: translation.bodyMarkdown,
+          quote: translation.quote,
+        },
+      });
+  }
+
+  for (const stat of [
+    {
+      id: "20000000-0000-4000-8000-000000000001",
+      aboutPageId: ABOUT_ID,
+      value: "05",
+      labelVi: "Hồ sơ đã xuất bản",
+      labelEn: "Published dossiers",
+      sortOrder: 1,
+    },
+    {
+      id: "20000000-0000-4000-8000-000000000002",
+      aboutPageId: ABOUT_ID,
+      value: "VI / EN",
+      labelVi: "Phiên bản song ngữ",
+      labelEn: "Bilingual editions",
+      sortOrder: 2,
+    },
+  ]) {
+    await tx
+      .insert(aboutStats)
+      .values(stat)
+      .onConflictDoUpdate({
+        target: aboutStats.id,
+        set: {
+          aboutPageId: stat.aboutPageId,
+          value: stat.value,
+          labelVi: stat.labelVi,
+          labelEn: stat.labelEn,
+          sortOrder: stat.sortOrder,
+        },
+      });
+  }
 
   for (const [index, [slug, kind, nameEn, nameVi]] of capabilitySeed.entries()) {
     const id = `30000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
     await tx
       .insert(capabilities)
-      .values({ id, slug, kind, sortOrder: index })
-      .onConflictDoNothing();
-    await tx
-      .insert(capabilityTranslations)
-      .values([
-        { capabilityId: id, locale: "vi", name: nameVi },
-        { capabilityId: id, locale: "en", name: nameEn },
-      ])
-      .onConflictDoNothing();
+      .values({ id, slug, kind, sortOrder: index, published: true })
+      .onConflictDoUpdate({
+        target: capabilities.id,
+        set: {
+          slug,
+          kind,
+          sortOrder: index,
+          published: true,
+          updatedAt: new Date(),
+        },
+      });
+    for (const [locale, name] of [
+      ["vi", nameVi],
+      ["en", nameEn],
+    ] as const) {
+      await tx
+        .insert(capabilityTranslations)
+        .values({ capabilityId: id, locale, name })
+        .onConflictDoUpdate({
+          target: [capabilityTranslations.capabilityId, capabilityTranslations.locale],
+          set: { name },
+        });
+    }
   }
 
   for (const [index, project] of projectSeed.entries()) {
@@ -509,7 +560,17 @@ await db.transaction(async (tx) => {
         featured: true,
         publishedAt: new Date("2026-01-01T00:00:00.000Z"),
       })
-      .onConflictDoNothing();
+      .onConflictDoUpdate({
+        target: projects.id,
+        set: {
+          slug: project.slug,
+          status: "published",
+          year: project.year,
+          sortOrder: index + 1,
+          featured: true,
+          updatedAt: new Date(),
+        },
+      });
     // This seed is the canonical demo content; re-running it refreshes the
     // seeded copy (operator edits made through the admin CMS are live data
     // and are not protected from a deliberate re-seed).
@@ -618,44 +679,63 @@ await db.transaction(async (tx) => {
     ])
     .onConflictDoNothing();
 
-  await tx
-    .insert(tracks)
-    .values([
-      {
-        id: "60000000-0000-4000-8000-000000000001",
-        slug: "midnight-orbit",
-        title: "Midnight Orbit",
-        artist: "Ambient sketch · generated live",
-        sourceType: "procedural",
-        durationSeconds: 204,
-        hue: 0,
-        recipe: recipe([110, 164.81, 220], 0),
-        sortOrder: 1,
-      },
-      {
-        id: "60000000-0000-4000-8000-000000000002",
-        slug: "blue-hour-signals",
-        title: "Blue Hour Signals",
-        artist: "Soft synth · generated live",
-        sourceType: "procedural",
-        durationSeconds: 238,
-        hue: 42,
-        recipe: recipe([98, 146.83, 196], 42),
-        sortOrder: 2,
-      },
-      {
-        id: "60000000-0000-4000-8000-000000000003",
-        slug: "rain-on-europa",
-        title: "Rain on Europa",
-        artist: "Slow texture · generated live",
-        sourceType: "procedural",
-        durationSeconds: 192,
-        hue: 88,
-        recipe: recipe([82.41, 123.47, 164.81], 88),
-        sortOrder: 3,
-      },
-    ])
-    .onConflictDoNothing();
+  for (const track of [
+    {
+      id: "60000000-0000-4000-8000-000000000001",
+      slug: "midnight-orbit",
+      title: "Midnight Orbit",
+      artist: "A2 · 110 / 165 / 220 Hz",
+      sourceType: "procedural" as const,
+      durationSeconds: 204,
+      hue: 0,
+      recipe: recipe([110, 164.81, 220], 0),
+      sortOrder: 1,
+      published: true,
+    },
+    {
+      id: "60000000-0000-4000-8000-000000000002",
+      slug: "blue-hour-signals",
+      title: "Blue Hour Signals",
+      artist: "G2 · 98 / 147 / 196 Hz",
+      sourceType: "procedural" as const,
+      durationSeconds: 238,
+      hue: 42,
+      recipe: recipe([98, 146.83, 196], 42),
+      sortOrder: 2,
+      published: true,
+    },
+    {
+      id: "60000000-0000-4000-8000-000000000003",
+      slug: "rain-on-europa",
+      title: "Rain on Europa",
+      artist: "E2 · 82 / 123 / 165 Hz",
+      sourceType: "procedural" as const,
+      durationSeconds: 192,
+      hue: 88,
+      recipe: recipe([82.41, 123.47, 164.81], 88),
+      sortOrder: 3,
+      published: true,
+    },
+  ]) {
+    await tx
+      .insert(tracks)
+      .values(track)
+      .onConflictDoUpdate({
+        target: tracks.id,
+        set: {
+          slug: track.slug,
+          title: track.title,
+          artist: track.artist,
+          sourceType: track.sourceType,
+          durationSeconds: track.durationSeconds,
+          hue: track.hue,
+          recipe: track.recipe,
+          sortOrder: track.sortOrder,
+          published: track.published,
+          updatedAt: new Date(),
+        },
+      });
+  }
 });
 
 await postgresClient.end();

@@ -43,7 +43,7 @@ export default async function ProfileAdminPage() {
             <input type="hidden" name="id" value={profile.id} />
             <FormSection
               title="Identity & hero"
-              description="Contact details and the bilingual content used by the portfolio hero."
+              description="Contact details, availability, masthead colophon, and bilingual hero copy."
               actions={
                 <SubmitButton variant="primary" icon="check" pendingLabel="Saving profile…">
                   Save profile
@@ -67,7 +67,7 @@ export default async function ProfileAdminPage() {
                 <TextField
                   label="Timezone"
                   name="timezone"
-                  placeholder="Asia/Ho_Chi_Minh"
+                  placeholder="UTC+7"
                   autoComplete="off"
                   defaultValue={profile.timezone}
                 />
@@ -140,8 +140,8 @@ export default async function ProfileAdminPage() {
           <ActionForm action={updateAbout} trackDirty>
             <input type="hidden" name="id" value={about.id} />
             <FormSection
-              title="About page"
-              description="Long-form bilingual introduction shown on the public About experience."
+              title="About modal"
+              description="Long-form bilingual introduction shown in the public About modal."
               actions={
                 <SubmitButton variant="primary" icon="check" pendingLabel="Saving about…">
                   Save about
@@ -189,15 +189,17 @@ export default async function ProfileAdminPage() {
 
           <FormSection
             title="About stats"
-            description={`${stats.length} metric${stats.length === 1 ? "" : "s"} shown on the About page.`}
+            description={`${stats.length} metric${stats.length === 1 ? "" : "s"} shown in the About modal.`}
           >
             {stats.length ? (
               <div className="admin-list">
                 {stats.map((stat) => (
                   <div className="admin-list-row" key={stat.id}>
                     <div className="admin-list-row-main">
-                      <strong>{stat.value}</strong>
-                      <span>Order {stat.sortOrder}</span>
+                      <div className="admin-row-static">
+                        <strong>{stat.value}</strong>
+                        <span>Order {stat.sortOrder}</span>
+                      </div>
                     </div>
                     <div className="admin-list-row-meta">
                       <span>{stat.labelVi}</span>
@@ -208,7 +210,8 @@ export default async function ProfileAdminPage() {
                         action={deleteAboutStat}
                         hiddenFields={{ id: stat.id }}
                         title="Delete this stat?"
-                        description={`“${stat.value} — ${stat.labelVi}” will be removed from the About page.`}
+                        description={`“${stat.value} — ${stat.labelVi}” will be removed from the About modal.`}
+                        confirmLabel="Delete stat"
                       />
                     </div>
                   </div>
@@ -218,13 +221,13 @@ export default async function ProfileAdminPage() {
               <EmptyState
                 icon="skills"
                 title="No stats yet"
-                description="Add a concise metric below to support the About story."
+                description="Add a metric to display in the About modal."
               />
             )}
             <ActionForm action={createAboutStat} className="admin-create-inline">
               <input type="hidden" name="aboutPageId" value={about.id} />
               <div className="admin-form-grid admin-form-grid--three">
-                <TextField label="Value" name="value" placeholder="8+" />
+                <TextField label="Value" name="value" placeholder="05" />
                 <TextField label="Vietnamese label" name="labelVi" />
                 <TextField label="English label" name="labelEn" />
                 <NumberField label="Order" name="sortOrder" defaultValue={stats.length + 1} />

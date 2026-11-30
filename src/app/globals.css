@@ -6,13 +6,9 @@
   --paper-rule: #d5ccbd;
   --paper-negative: #9d2f45;
   --avail-dot: #3d7a55;
-
-  /* Data marks */
-  --mark-sun: #f6b84c;
-  --mark-earth: #4e89bb;
-  --mark-mars: #ad5837;
-  --mark-jupiter: #b99571;
-  --mark-saturn: #c4aa6b;
+  --paper-translucent: rgba(241, 236, 227, 0.94);
+  --paper-ink-hover: #000000;
+  --paper-scrim: rgba(23, 20, 15, 0.34);
 
   --font-serif: var(--font-display), "Newsreader", Georgia, "Times New Roman", serif;
   --font-ui: var(--font-sans), "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -177,7 +173,7 @@ img {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgba(241, 236, 227, 0.94);
+  background: var(--paper-translucent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--paper-rule);
 }
@@ -606,13 +602,11 @@ img {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition:
-    background-color 160ms ease,
-    transform 160ms var(--ease);
+  transition: background-color 160ms ease;
 }
 
 .btn-primary:hover {
-  background: #000000;
+  background: var(--paper-ink-hover);
 }
 
 .btn-primary:disabled {
@@ -722,6 +716,10 @@ img {
   color: var(--paper-muted);
 }
 
+.ledger-head .col-year {
+  text-align: right;
+}
+
 .ledger-list {
   list-style: none;
   margin: 0;
@@ -742,7 +740,6 @@ img {
   align-items: baseline;
   padding: 22px 0;
   position: relative;
-  transition: background-color 180ms ease;
 }
 
 .ledger-row::before {
@@ -950,22 +947,26 @@ img {
   margin-bottom: 10px;
 }
 
-.plate-frame {
-  aspect-ratio: 4 / 3;
+.plate-frame,
+.essay-figure-frame {
   width: 100%;
   overflow: hidden;
   background: var(--paper-field);
   border: 1px solid var(--paper-rule);
   border-radius: 2px;
+}
+
+.plate-frame {
+  aspect-ratio: 4 / 3;
   margin-bottom: 16px;
 }
 
-.plate-frame img {
+.plate-frame img,
+.essay-figure-frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: contrast(0.98) saturate(0.92);
 }
 
 .plate-placeholder {
@@ -1078,7 +1079,7 @@ img {
   border-bottom: 1px solid var(--paper-rule);
 }
 
-.essay-kicker {
+.essay-meta {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1118,18 +1119,6 @@ img {
 
 .essay-figure-frame {
   aspect-ratio: 16 / 9;
-  width: 100%;
-  overflow: hidden;
-  border: 1px solid var(--paper-rule);
-  border-radius: 2px;
-  background: var(--paper-field);
-}
-
-.essay-figure-frame img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
 }
 
 .essay-figcaption {
@@ -1475,7 +1464,7 @@ img {
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(23, 20, 15, 0.34);
+  background: var(--paper-scrim);
   z-index: 70;
   display: flex;
   align-items: center;
@@ -1526,7 +1515,7 @@ img {
   border-bottom: 1px solid var(--paper-rule);
 }
 
-.sheet-eyebrow {
+.sheet-subtitle {
   font-size: 12px;
   color: var(--paper-muted);
   margin: 0 0 6px;
@@ -1607,6 +1596,7 @@ img {
   font-family: var(--font-serif);
   font-size: 32px;
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
 

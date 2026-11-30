@@ -56,7 +56,7 @@ export function AboutModal({
             <h2 className="sheet-title" id="about-heading">
               {about.heading}
             </h2>
-            <p className="sheet-eyebrow">{about.eyebrow}</p>
+            <p className="sheet-subtitle">{about.eyebrow}</p>
           </div>
           <button type="button" className="icon-close" onClick={onClose} aria-label={copy.close}>
             <Icon name="close" />

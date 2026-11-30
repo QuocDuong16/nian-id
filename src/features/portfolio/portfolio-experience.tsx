@@ -32,23 +32,23 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
             { key: "all", label: "Tất cả" },
             { key: "product", label: "Sản phẩm" },
             { key: "design", label: "Thiết kế" },
-            { key: "creative", label: "Creative code" },
+            { key: "creative", label: "Lập trình sáng tạo" },
           ] as const,
           colProject: "Dự án",
           colRole: "Vai trò · Trọng tâm",
           colYear: "Năm",
           hoverHint:
-            "Rê chuột hoặc dùng phím Tab qua từng dòng để xem ảnh bản in — bấm để mở bài tiểu luận.",
-          techNote: "0 KB WebGL · Pure CSS Preview",
+            "Rê chuột hoặc nhấn Tab qua từng dòng để xem trước bản in — mở một dự án để đọc bài viết.",
+          techNote: "Mục lục tĩnh · Hiển thị tức thì",
           previewAria: "Xem trước hồ sơ dự án",
-          openEssay: "Bấm để đọc tiểu luận →",
-          emptyProjects: "Chưa có hồ sơ nào trong nhóm này.",
+          openEssay: "Đọc tiểu luận →",
+          emptyProjects: "Không có hồ sơ nào trong nhóm này.",
         }
       : {
           readFirst: "Read first dossier →",
           heroAbout: "More about Nian",
           ledgerHeading: "Project Index Ledger",
-          dossierUnit: "DOSSIERS",
+          dossierUnit: filteredProjects.length === 1 ? "DOSSIER" : "DOSSIERS",
           filterLabel: "Filter projects",
           filters: [
             { key: "all", label: "All" },
@@ -60,11 +60,11 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
           colRole: "Role · Focus",
           colYear: "Year",
           hoverHint:
-            "Hover or Tab across any row for a pure CSS plate preview — click to open the full essay.",
-          techNote: "0 KB WebGL · Pure CSS Preview",
+            "Hover or Tab across any row to preview its plate — open any project for the full essay.",
+          techNote: "Static index · Instant preview",
           previewAria: "Project plate preview",
-          openEssay: "Click to read essay →",
-          emptyProjects: "No dossiers match this filter yet.",
+          openEssay: "Read essay →",
+          emptyProjects: "No dossiers in this category.",
         };
 
   const totalCount = String(projects.length).padStart(2, "0");
@@ -133,7 +133,7 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
             <span>№</span>
             <span>{copy.colProject}</span>
             <span className="col-role">{copy.colRole}</span>
-            <span style={{ textAlign: "right" }}>{copy.colYear}</span>
+            <span className="col-year">{copy.colYear}</span>
             <span />
           </div>
 

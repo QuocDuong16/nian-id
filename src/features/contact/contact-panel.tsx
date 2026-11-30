@@ -47,6 +47,7 @@ export function ContactPanel({
   onClose,
 }: ContactPanelProps) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [errorKind, setErrorKind] = useState<"rate_limited" | "server" | "client" | null>(null);
   const [prefill, setPrefill] = useState(
     projectTitle
       ? locale === "vi"
@@ -78,8 +79,9 @@ export function ContactPanel({
     locale === "vi"
       ? {
           heading: "Trò chuyện với Nian",
-          note: "Thường trả lời khi có một tách cà phê gần bên",
-          intro: "Đây là một lời nhắn thật, không phải chatbot. Hãy kể mình nghe bạn đang nghĩ gì.",
+          note: "Phản hồi qua email trong 1–2 ngày làm việc",
+          intro:
+            "Tin nhắn được gửi trực tiếp tới hộp thư của mình, không phải chatbot. Hãy viết ngắn gọn về dự án hoặc câu hỏi của bạn.",
           name: "Tên của bạn",
           email: "Email",
           message: "Lời nhắn",
@@ -87,26 +89,31 @@ export function ContactPanel({
           sending: "Đang gửi…",
           sentTitle: "Đã nhận được lời nhắn.",
           sent: "Cảm ơn bạn đã ghé qua — mình sẽ phản hồi sớm.",
-          error:
-            "Chưa thể gửi lúc này. Nếu bạn vừa gửi liên tiếp, hãy chờ vài giây rồi thử lại — nội dung vẫn còn nguyên.",
+          errorRateLimited:
+            "Bạn đã gửi quá nhiều lần trong thời gian ngắn. Vui lòng đợi ít phút rồi thử lại, hoặc gửi email trực tiếp bên dưới — nội dung bạn viết vẫn còn nguyên.",
+          errorServer:
+            "Không thể gửi lời nhắn lúc này do lỗi kết nối hoặc máy chủ. Hãy thử gửi lại hoặc liên hệ qua email bên dưới — nội dung bạn viết vẫn còn nguyên.",
+          errorClient:
+            "Phiên biểu mẫu không hợp lệ hoặc đã hết hạn. Hãy tải lại trang rồi thử gửi lại, hoặc gửi email trực tiếp bên dưới.",
           retry: "Gửi lại",
           close: "Đóng",
           sendAnother: "Gửi ghi chú khác",
           browseProjects: "Xem lại các dự án",
-          cancel: "Để sau",
+          cancel: "Hủy",
           directPrefix: "Hoặc gửi trực tiếp tới ",
-          privacy: "Chỉ dùng để trả lời bạn. Địa chỉ IP thô không được lưu.",
+          privacy: "Thông tin chỉ dùng để phản hồi lời nhắn này.",
           nameRequired: "Cho mình biết tên của bạn.",
           nameShort: "Tên cần ít nhất 2 ký tự.",
           emailRequired: "Cần một địa chỉ email để mình có thể trả lời.",
           emailFormat: "Địa chỉ email chưa đúng — ví dụ: ban@example.com.",
-          messageRequired: "Hãy để lại vài dòng để mình biết bạn đang nghĩ gì.",
+          messageRequired: "Hãy viết vài dòng về điều bạn muốn trao đổi.",
           messageShort: "Lời nhắn cần ít nhất 10 ký tự.",
         }
       : {
           heading: "Talk to Nian",
-          note: "Usually replies with coffee nearby",
-          intro: "This is a real message, not a chatbot. Tell me what you are thinking about.",
+          note: "Usually replies by email within 1–2 business days",
+          intro:
+            "Messages go straight to my inbox — this is a real person, not a chatbot. Share a few details about your project or question.",
           name: "Your name",
           email: "Email",
           message: "Message",
@@ -114,20 +121,24 @@ export function ContactPanel({
           sending: "Sending…",
           sentTitle: "Message received.",
           sent: "Thanks for stopping by — I will get back to you soon.",
-          error:
-            "The message could not be sent just now. If you just sent another one, wait a few seconds and try again — your text is still here.",
+          errorRateLimited:
+            "Too many messages sent in a short window. Wait a few minutes before trying again, or email directly below — your message is preserved.",
+          errorServer:
+            "Couldn't send your message due to a connection or server issue. Try again or write directly to the email below — your text is still here.",
+          errorClient:
+            "This form session could not be verified. Reload the page and try again, or write directly to the email below.",
           retry: "Try again",
           close: "Close",
           sendAnother: "Write another note",
           browseProjects: "Browse the projects",
-          cancel: "Not now",
+          cancel: "Cancel",
           directPrefix: "Or write directly to ",
-          privacy: "Used only to reply. Raw IP addresses are not stored.",
+          privacy: "Your details are used only to reply to this message.",
           nameRequired: "Please add your name.",
           nameShort: "Your name needs at least 2 characters.",
           emailRequired: "An email address is needed so I can reply.",
           emailFormat: "That email address doesn't look right — e.g. you@example.com.",
-          messageRequired: "Leave a few lines about what you are thinking.",
+          messageRequired: "Write a few lines about what you would like to discuss.",
           messageShort: "The message needs at least 10 characters.",
         };
 
@@ -174,6 +185,7 @@ export function ContactPanel({
     setName("");
     setEmail("");
     setPrefill("");
+    setErrorKind(null);
     setStatus("idle");
     window.setTimeout(() => nameRef.current?.focus(), 0);
   }
@@ -201,6 +213,7 @@ export function ContactPanel({
     }
     attemptedRef.current = true;
     setErrors({});
+    setErrorKind(null);
     inFlightRef.current = true;
     setStatus("sending");
     const trimmedName = name.trim();
@@ -232,11 +245,20 @@ export function ContactPanel({
       });
       if (response.ok) {
         submissionRef.current = null;
+        setErrorKind(null);
         setStatus("sent");
+      } else if (response.status === 429) {
+        setErrorKind("rate_limited");
+        setStatus("error");
+      } else if (response.status >= 400 && response.status < 500) {
+        setErrorKind("client");
+        setStatus("error");
       } else {
+        setErrorKind("server");
         setStatus("error");
       }
     } catch {
+      setErrorKind("server");
       setStatus("error");
     } finally {
       inFlightRef.current = false;
@@ -268,7 +290,7 @@ export function ContactPanel({
             <h2 className="sheet-title" id="contact-title">
               {copy.heading}
             </h2>
-            <p className="sheet-eyebrow">{copy.note}</p>
+            <p className="sheet-subtitle">{copy.note}</p>
           </div>
           <button type="button" className="icon-close" onClick={onClose} aria-label={copy.close}>
             <Icon name="close" />
@@ -355,7 +377,11 @@ export function ContactPanel({
             </label>
             {status === "error" ? (
               <p className="form-error" role="alert">
-                {copy.error}
+                {errorKind === "rate_limited"
+                  ? copy.errorRateLimited
+                  : errorKind === "client"
+                    ? copy.errorClient
+                    : copy.errorServer}
               </p>
             ) : null}
             <div className="sheet-actions">

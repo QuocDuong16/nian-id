@@ -25,6 +25,7 @@ type DirtyRegistry = {
 
 export const AdminDirtyContext = createContext<DirtyRegistry | null>(null);
 const FormDirtyContext = createContext(false);
+const FormUneditedErrorContext = createContext(true);
 type AdminButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger" | undefined;
   icon?: AdminIconName | undefined;
@@ -50,13 +51,17 @@ export function ActionForm({
   const dirtyRegistry = useContext(AdminDirtyContext);
   const generatedId = useId();
   const [dirty, setLocalDirty] = useState(false);
+  const [uneditedError, setUneditedError] = useState(false);
   const clientAction = useCallback(
     async (previousState: AdminActionState, formData: FormData) => {
       const nextState = await action(previousState, formData);
       if (nextState.success) {
         setLocalDirty(false);
+        setUneditedError(false);
         dirtyRegistry?.setDirty(generatedId, false);
         onSuccess?.(nextState);
+      } else {
+        setUneditedError(true);
       }
       return nextState;
     },
@@ -65,33 +70,39 @@ export function ActionForm({
   const [state, formAction] = useActionState(clientAction, initialAdminActionState);
 
   useEffect(() => {
-    if (!trackDirty || !formRef.current) return;
+    if (!formRef.current) return;
     const form = formRef.current;
-    const markDirty = () => {
+    const handleEdit = () => {
+      setUneditedError(false);
+      if (!trackDirty) return;
       setLocalDirty(true);
       dirtyRegistry?.setDirty(generatedId, true);
     };
-    form.addEventListener("input", markDirty);
-    form.addEventListener("change", markDirty);
+    form.addEventListener("input", handleEdit);
+    form.addEventListener("change", handleEdit);
     return () => {
-      form.removeEventListener("input", markDirty);
-      form.removeEventListener("change", markDirty);
-      dirtyRegistry?.setDirty(generatedId, false);
+      form.removeEventListener("input", handleEdit);
+      form.removeEventListener("change", handleEdit);
+      if (trackDirty) {
+        dirtyRegistry?.setDirty(generatedId, false);
+      }
     };
   }, [dirtyRegistry, generatedId, trackDirty]);
 
   return (
     <AdminFormStateContext.Provider value={state}>
       <FormDirtyContext.Provider value={dirty}>
-        <form
-          {...formProps}
-          ref={formRef}
-          className={`admin-action-form ${className}`.trim()}
-          action={formAction}
-        >
-          {children}
-          {showFeedback ? <ActionFeedback state={state} /> : null}
-        </form>
+        <FormUneditedErrorContext.Provider value={uneditedError}>
+          <form
+            {...formProps}
+            ref={formRef}
+            className={`admin-action-form ${className}`.trim()}
+            action={formAction}
+          >
+            {children}
+            {showFeedback ? <ActionFeedback state={state} /> : null}
+          </form>
+        </FormUneditedErrorContext.Provider>
       </FormDirtyContext.Provider>
     </AdminFormStateContext.Provider>
   );
@@ -160,18 +171,27 @@ export function StickySaveBar({ label = "Save changes" }: { label?: string }) {
   const { pending } = useFormStatus();
   const state = useContext(AdminFormStateContext);
   const dirty = useContext(FormDirtyContext);
+  const uneditedError = useContext(FormUneditedErrorContext);
+  const showError = uneditedError && state?.success === false;
   let status = "All changes saved";
   if (pending) status = "Saving changes…";
+  else if (showError) status = "Fix errors before saving";
   else if (dirty) status = "Unsaved changes";
   else if (state?.success) status = "Saved";
-  else if (state?.success === false) status = "Changes need attention";
+
+  const statusClass = pending
+    ? "is-pending"
+    : showError
+      ? "is-error"
+      : dirty
+        ? "is-dirty"
+        : state?.success
+          ? "is-saved"
+          : "";
 
   return (
     <div className="admin-save-bar">
-      <span className={pending ? "is-pending" : state?.success ? "is-saved" : ""}>
-        <i aria-hidden="true" />
-        {status}
-      </span>
+      <span className={statusClass}>{status}</span>
       <SubmitButton variant="primary" icon="check" pendingLabel="Saving…">
         {label}
       </SubmitButton>
