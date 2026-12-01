@@ -60,17 +60,17 @@ test("renders the editorial paper index ledger, filters rows, and swaps preview 
   await page.goto("/vi");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Bảng chỉ mục dự án/ })).toBeVisible();
-  await expect(page.locator(".ledger-count")).toHaveText("05 HỒ SƠ");
-  await expect(page.locator(".ledger-row")).toHaveCount(5);
-  await expect(page.locator(".ledger-row").first()).toContainText("Nian Home");
+  await expect(page.locator(".ledger-count")).toHaveText("03 HỒ SƠ");
+  await expect(page.locator(".ledger-row")).toHaveCount(3);
+  await expect(page.locator(".ledger-row").first()).toContainText("Thơ Fleur");
   await expect(page.locator(".locale-switch").getByRole("link", { name: "EN" })).toBeVisible();
 
   // Desktop pure-CSS :has() plate preview swap on row hover
   if ((page.viewportSize()?.width ?? 1280) > 960) {
-    const firstPlate = page.locator('.preview-card[data-slug="nian-home"]');
-    const secondPlate = page.locator('.preview-card[data-slug="vong"]');
+    const firstPlate = page.locator('.preview-card[data-slug="thofleur"]');
+    const secondPlate = page.locator('.preview-card[data-slug="nian-home"]');
     await expect(firstPlate).toHaveCSS("opacity", "1");
-    await page.locator('.ledger-row[data-slug="vong"]').hover();
+    await page.locator('.ledger-row[data-slug="nian-home"]').hover();
     await expect(secondPlate).toHaveCSS("opacity", "1");
     await expect(firstPlate).toHaveCSS("opacity", "0");
   }
@@ -81,8 +81,8 @@ test("renders the editorial paper index ledger, filters rows, and swaps preview 
   await expect(page.locator(".ledger-count")).toHaveText("02 HỒ SƠ");
 
   await page.getByRole("button", { name: "Tất cả", exact: true }).click();
-  await expect(page.locator(".ledger-row")).toHaveCount(5);
-  await expect(page.locator(".ledger-count")).toHaveText("05 HỒ SƠ");
+  await expect(page.locator(".ledger-row")).toHaveCount(3);
+  await expect(page.locator(".ledger-count")).toHaveText("03 HỒ SƠ");
 });
 
 test("navigates from index ledger to case study essay with TOC, project contact, and pager", async ({
@@ -90,8 +90,8 @@ test("navigates from index ledger to case study essay with TOC, project contact,
 }) => {
   await page.goto("/vi");
   await page.locator(".ledger-row").first().click();
-  await expect(page).toHaveURL(/\/vi\/work\/nian-home$/);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nian Home");
+  await expect(page).toHaveURL(/\/vi\/work\/thofleur$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Thơ Fleur");
   await expect(page.locator(".essay-progress-readout")).toBeVisible();
   await expect(page.locator(".facts-list .fact-row")).toHaveCount(4);
   await expect(page.getByRole("heading", { name: "Bối cảnh" })).toBeVisible();
@@ -105,7 +105,7 @@ test("navigates from index ledger to case study essay with TOC, project contact,
   await page.getByRole("button", { name: /Trao đổi về dự án này/ }).click();
   const dialog = page.getByRole("dialog", { name: "Trò chuyện với Nian" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByLabel("Lời nhắn")).toHaveValue(/Nian Home/);
+  await expect(dialog.getByLabel("Lời nhắn")).toHaveValue(/Thơ Fleur/);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
 
@@ -141,7 +141,7 @@ test("keeps document language and skip link in sync across locale changes", asyn
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
-test("opens ambient audio popover, closes on Escape, and reports blocked audio cleanly", async ({
+test("opens ambient audio popover, handles empty track list cleanly, and closes on Escape", async ({
   page,
 }) => {
   const errors: string[] = [];
@@ -149,25 +149,18 @@ test("opens ambient audio popover, closes on Escape, and reports blocked audio c
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.addInitScript(() => {
-    const Blocked = class {
-      constructor() {
-        throw new Error("AUDIO_BLOCKED");
-      }
-    };
-    Object.defineProperty(window, "AudioContext", { value: Blocked, configurable: true });
-    Object.defineProperty(window, "webkitAudioContext", { value: Blocked, configurable: true });
-  });
 
   await page.goto("/vi");
   const toggle = page.locator('.rail-controls .pill-control[aria-controls="audio-popover"]');
   await toggle.click();
   const popover = page.locator("#audio-popover");
   await expect(popover).toBeVisible();
-  await expect(popover.locator(".track-item")).toHaveCount(3);
+  await expect(popover.locator(".audio-empty")).toBeVisible();
+  await expect(popover.locator(".audio-empty")).toHaveText("Chưa có bản nhạc nào.");
+  await expect(popover.locator(".track-item")).toHaveCount(0);
 
   await popover.locator(".btn-ink-sm").click();
-  await expect(page.locator(".editorial-toast")).toContainText("chặn âm thanh");
+  await expect(page.locator(".editorial-toast")).toContainText("Chưa có bản nhạc nào.");
   await expect(popover.locator(".btn-ink-sm")).toHaveAttribute("aria-pressed", "false");
 
   await page.keyboard.press("Escape");
@@ -549,7 +542,6 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
       ".hero-actions .btn-text",
       ".filter-chip",
       ".ledger-row",
-      "#audio-popover .track-item",
       "#audio-popover .btn-ink-sm",
       ".footer-links a",
       ".footer-links button",
@@ -565,6 +557,24 @@ test("keeps interactive controls at or above 44px at 390 and 1440", async ({ pag
       for (const size of sizes) {
         expect(size.width, `${selector} width at ${width}px`).toBeGreaterThanOrEqual(44);
         expect(size.height, `${selector} height at ${width}px`).toBeGreaterThanOrEqual(44);
+      }
+    }
+
+    if ((await page.locator("#audio-popover .track-item").count()) > 0) {
+      const trackSizes = await page.locator("#audio-popover .track-item").evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return { width: rect.width, height: rect.height };
+        }),
+      );
+      for (const size of trackSizes) {
+        expect(size.width, `#audio-popover .track-item width at ${width}px`).toBeGreaterThanOrEqual(
+          44,
+        );
+        expect(
+          size.height,
+          `#audio-popover .track-item height at ${width}px`,
+        ).toBeGreaterThanOrEqual(44);
       }
     }
 

@@ -98,14 +98,14 @@ describe("editorial-meta", () => {
 
     const fallbackVi = resolveProjectPlate(
       {
-        slug: "vong",
+        slug: "nian-home",
         heroImageUrl: null,
         heroCaption: null,
         shortSummary: "Summary",
       },
       "vi",
     );
-    expect(fallbackVi.url).toBe("/plates/vong.jpg");
+    expect(fallbackVi.url).toBe("/plates/nian-home.jpg");
     expect(fallbackVi.caption).toContain("Bản in II");
 
     const unknownProject = resolveProjectPlate(

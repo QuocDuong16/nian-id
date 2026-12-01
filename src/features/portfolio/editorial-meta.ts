@@ -75,28 +75,13 @@ export const FALLBACK_PLATES: Record<
 > = {
   "nian-home": {
     url: "/plates/nian-home.jpg",
-    captionVi: "Bản in I — Nhịp sống thường ngày trên một dòng thời gian duy nhất.",
-    captionEn: "Plate I — Everyday routines arranged on a single coherent timeline.",
-  },
-  vong: {
-    url: "/plates/vong.jpg",
-    captionVi: "Bản in II — Khoảng lặng giữa những câu chuyện và ký ức địa phương.",
-    captionEn: "Plate II — Quiet pauses between local voices and shared memory.",
+    captionVi: "Bản in II — Tài chính, việc nhà và bếp trên một hệ thống tự lưu trữ.",
+    captionEn: "Plate II — Finance, home routines, and kitchen inventory in one self-hosted app.",
   },
   "nian-id": {
     url: "/plates/nian-id.jpg",
-    captionVi: "Bản in III — Cấu trúc biên tập, tổng hợp Web Audio và tốc độ tức thì.",
-    captionEn: "Plate III — Editorial ledger, procedural Web Audio, and instant load.",
-  },
-  "signal-room": {
-    url: "/plates/signal-room.jpg",
-    captionVi: "Bản in IV — Tách bạch lớp quyết định khỏi lớp dữ liệu nền.",
-    captionEn: "Plate IV — Separating the decision layer from background telemetry.",
-  },
-  "quiet-hours": {
-    url: "/plates/quiet-hours.jpg",
-    captionVi: "Bản in V — Vùng thử nghiệm chậm với ánh sáng, tần số và chất liệu giấy.",
-    captionEn: "Plate V — Slow after-hours studies in light, frequencies, and paper.",
+    captionVi: "Bản in III — Mục lục biên tập song ngữ, CMS tự lưu trữ và tốc độ mở tức thì.",
+    captionEn: "Plate III — Bilingual editorial index, self-hosted CMS, and instant load.",
   },
 };
 
