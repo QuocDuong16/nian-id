@@ -6,6 +6,15 @@ import eslintConfigPrettier from "eslint-config-prettier";
 
 export default defineConfig([
   ...fixupConfigRules([...nextVitals, ...nextTypeScript]),
+  {
+    rules: {
+      // Static cover plates use plain <img srcSet> (see plateSrcSet in
+      // editorial-meta.ts): next/image's unoptimized branch preloads only the
+      // 1200w src, which double-downloads beside the chosen candidate, and its
+      // ImageProps type rejects srcSet.
+      "@next/next/no-img-element": "off",
+    },
+  },
   eslintConfigPrettier,
   globalIgnores([
     ".next/**",

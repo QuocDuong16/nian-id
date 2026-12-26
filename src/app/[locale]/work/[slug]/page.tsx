@@ -303,7 +303,6 @@ export default async function CaseStudyPage({ params }: PageProps) {
                 {plate.url ? (
                   // Static srcSet covers: next/image's unoptimized branch preloads the
                   // 1200w src, which would double-download beside the chosen candidate.
-                  // eslint-disable-next-line @next/next/no-img-element -- see above
                   <img
                     src={plate.url}
                     srcSet={plateSrcSet(plate.url)}
