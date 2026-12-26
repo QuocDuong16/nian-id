@@ -44,6 +44,7 @@ check: ## Run lint, tests, typecheck, format, audit, and build
 quality-check: ## Run the CI quality checks
 	@echo "Checking forbidden eslint-disable comments..."
 	@if grep -RIn \
+		--exclude-dir=.git \
 		--exclude-dir=node_modules \
 		--exclude-dir=.next \
 		--exclude-dir=.cloudflare \
