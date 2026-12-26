@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, like, or } from "drizzle-orm";
 import { socialLinks } from "@/db/schema";
 import { ActionForm, SubmitButton } from "@/features/admin/action-form";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
@@ -24,9 +24,9 @@ export default async function SocialsPage({
     visible === "all" ? undefined : eq(socialLinks.published, visible === "published"),
     query
       ? or(
-          ilike(socialLinks.platform, `%${query}%`),
-          ilike(socialLinks.label, `%${query}%`),
-          ilike(socialLinks.url, `%${query}%`),
+          like(socialLinks.platform, `%${query}%`),
+          like(socialLinks.label, `%${query}%`),
+          like(socialLinks.url, `%${query}%`),
         )
       : undefined,
   );

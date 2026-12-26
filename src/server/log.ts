@@ -23,12 +23,12 @@ function write(level: Level, message: string, fields: Record<string, unknown> = 
     message,
   };
   for (const [key, value] of Object.entries(fields)) record[key] = serialize(value);
-  process.stdout.write(`${JSON.stringify(record)}\n`);
-}
-
-/** Reads the request id assigned by src/instrumentation.ts, if any. */
-export function requestIdFrom(headers: Headers): string | undefined {
-  return headers.get("x-request-id") ?? undefined;
+  // Console output is captured by Cloudflare Workers Logs with the request's
+  // Ray ID, status, colo and duration attached automatically.
+  const line = JSON.stringify(record);
+  if (level === "error") console.error(line);
+  else if (level === "warn") console.warn(line);
+  else console.log(line);
 }
 
 export const log = {

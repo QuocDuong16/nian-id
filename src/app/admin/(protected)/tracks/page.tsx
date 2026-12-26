@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, like, or } from "drizzle-orm";
 import { mediaAssets, tracks } from "@/db/schema";
 import { ActionForm, SubmitButton } from "@/features/admin/action-form";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
@@ -31,9 +31,9 @@ export default async function TracksPage({
     visible === "all" ? undefined : eq(tracks.published, visible === "published"),
     query
       ? or(
-          ilike(tracks.slug, `%${query}%`),
-          ilike(tracks.title, `%${query}%`),
-          ilike(tracks.artist, `%${query}%`),
+          like(tracks.slug, `%${query}%`),
+          like(tracks.title, `%${query}%`),
+          like(tracks.artist, `%${query}%`),
         )
       : undefined,
   );
@@ -42,7 +42,7 @@ export default async function TracksPage({
     db
       .select()
       .from(mediaAssets)
-      .where(and(eq(mediaAssets.status, "ready"), ilike(mediaAssets.mimeType, "audio/%")))
+      .where(and(eq(mediaAssets.status, "ready"), like(mediaAssets.mimeType, "audio/%")))
       .orderBy(asc(mediaAssets.originalName)),
     db.select({ value: count() }).from(tracks),
   ]);

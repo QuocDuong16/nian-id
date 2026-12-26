@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import {
   aboutPages,
@@ -112,6 +113,8 @@ async function publishedProjects(locale: Locale, includeSections = false) {
       focus: projectTranslations.focus,
       statusLabel: projectTranslations.statusLabel,
       orbitLabel: projectTranslations.orbitLabel,
+      liveUrl: projects.liveUrl,
+      repositoryUrl: projects.repositoryUrl,
       seoTitle: projectTranslations.seoTitle,
       seoDescription: projectTranslations.seoDescription,
       heroMediaStatus: mediaAssets.status,
@@ -153,7 +156,7 @@ async function publishedProjects(locale: Locale, includeSections = false) {
       year: row.year,
       bodyKey: row.bodyKey,
       index: String(index + 1).padStart(2, "0"),
-      plateLabel: `PLATE ${toRoman(index + 1)}`,
+      plateLabel: locale === "vi" ? `BẢN IN ${toRoman(index + 1)}` : `PLATE ${toRoman(index + 1)}`,
       markColor: projectMarkColor(row.bodyKey, index),
       group: deriveProjectGroup({
         capabilitySlugs: tagInfo.slugs,
@@ -169,6 +172,8 @@ async function publishedProjects(locale: Locale, includeSections = false) {
       focus: row.focus,
       statusLabel: row.statusLabel,
       orbitLabel: row.orbitLabel,
+      liveUrl: row.liveUrl,
+      repositoryUrl: row.repositoryUrl,
       seoTitle: row.seoTitle,
       seoDescription: row.seoDescription,
       heroImageUrl,
@@ -180,7 +185,7 @@ async function publishedProjects(locale: Locale, includeSections = false) {
   });
 }
 
-export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExperiencePayload> => {
+async function loadPortfolio(locale: Locale): Promise<PortfolioExperiencePayload> {
   const [profileRows, aboutRows, statRows, capabilityRows, projectRows, trackRows, socialRows] =
     await Promise.all([
       db
@@ -269,6 +274,7 @@ export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExper
   const profile = profileRows[0];
   const about = aboutRows[0];
   if (!profile || !about) throw new Error(`Missing published ${locale} profile content`);
+  const publishedDossierCount = String(projectRows.length).padStart(2, "0");
 
   return {
     locale,
@@ -276,24 +282,55 @@ export const getPortfolio = cache(async (locale: Locale): Promise<PortfolioExper
     profile,
     about: {
       ...about,
-      stats: statRows.map((stat) => ({
-        value: stat.value,
-        label: locale === "vi" ? stat.labelVi : stat.labelEn,
-      })),
+      stats: statRows.map((stat) => {
+        const isPublishedDossiers =
+          stat.id === "20000000-0000-4000-8000-000000000001" ||
+          /^(hồ sơ đã xuất bản|published dossiers)$/i.test(
+            locale === "vi" ? stat.labelVi.trim() : stat.labelEn.trim(),
+          );
+        return {
+          value: isPublishedDossiers
+            ? publishedDossierCount
+            : locale === "en" && stat.value === "1–2 ngày"
+              ? "1–2 days"
+              : stat.value,
+          label: locale === "vi" ? stat.labelVi : stat.labelEn,
+        };
+      }),
     },
     capabilities: capabilityRows.map((row) => row.name),
     projects: projectRows,
     tracks: trackRows,
     socialLinks: socialRows,
   };
+}
+
+/**
+ * Cache public queries in Next's incremental cache (R2) tagged "portfolio".
+ * Admin mutations call revalidateTag("portfolio", "max") so publishing a
+ * change purges every locale without paying D1 reads + SSR CPU per request.
+ */
+const cachedPortfolio = unstable_cache(loadPortfolio, ["portfolio"], {
+  tags: ["portfolio"],
+  revalidate: 3600,
 });
 
-export const getPublishedProject = cache(async (locale: Locale, slug: string) => {
-  const projectRows = await publishedProjects(locale, true);
-  return projectRows.find((project) => project.slug === slug) ?? null;
-});
+export const getPortfolio = cache((locale: Locale) => cachedPortfolio(locale));
 
-export const getPublishedProjectIndex = cache(
+const cachedPublishedProject = unstable_cache(
+  async (locale: Locale, slug: string) => {
+    const projectRows = await publishedProjects(locale, true);
+    return projectRows.find((project) => project.slug === slug) ?? null;
+  },
+  ["portfolio-project"],
+  { tags: ["portfolio"], revalidate: 3600 },
+);
+
+export const getPublishedProject = cache((locale: Locale, slug: string) =>
+  cachedPublishedProject(locale, slug),
+);
+
+const cachedPublishedProjectIndex = unstable_cache(
   async (locale: Locale): Promise<PublishedProjectIndexItem[]> => {
     const rows = await db
       .select({
@@ -316,4 +353,10 @@ export const getPublishedProjectIndex = cache(
       markColor: projectMarkColor(row.bodyKey, index),
     }));
   },
+  ["portfolio-index"],
+  { tags: ["portfolio"], revalidate: 3600 },
+);
+
+export const getPublishedProjectIndex = cache((locale: Locale) =>
+  cachedPublishedProjectIndex(locale),
 );

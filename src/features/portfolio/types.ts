@@ -45,6 +45,8 @@ export type PublicProject = {
   focus: string;
   statusLabel: string;
   orbitLabel: string;
+  liveUrl: string | null;
+  repositoryUrl: string | null;
   seoTitle: string;
   seoDescription: string;
   heroImageUrl: string | null;

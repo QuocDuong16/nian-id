@@ -7,5 +7,13 @@ import eslintConfigPrettier from "eslint-config-prettier";
 export default defineConfig([
   ...fixupConfigRules([...nextVitals, ...nextTypeScript]),
   eslintConfigPrettier,
-  globalIgnores([".next/**", "coverage/**", "playwright-report/**", "test-results/**"]),
+  globalIgnores([
+    ".next/**",
+    ".cloudflare/**",
+    ".vinext/**",
+    "dist/**",
+    "coverage/**",
+    "playwright-report/**",
+    "test-results/**",
+  ]),
 ]);

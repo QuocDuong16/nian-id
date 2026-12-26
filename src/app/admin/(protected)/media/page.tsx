@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, count, desc, eq, like, or } from "drizzle-orm";
 import Image from "next/image";
 import { mediaAssets } from "@/db/schema";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
@@ -22,9 +22,9 @@ export default async function MediaPage({ searchParams }: { searchParams: Promis
   const page = queryPage(params);
   const condition = and(
     status === "all" ? undefined : eq(mediaAssets.status, status),
-    type === "all" ? undefined : ilike(mediaAssets.mimeType, `${type}/%`),
+    type === "all" ? undefined : like(mediaAssets.mimeType, `${type}/%`),
     query
-      ? or(ilike(mediaAssets.originalName, `%${query}%`), ilike(mediaAssets.mimeType, `%${query}%`))
+      ? or(like(mediaAssets.originalName, `%${query}%`), like(mediaAssets.mimeType, `%${query}%`))
       : undefined,
   );
   const [assets, [filteredRow], [totalRow]] = await Promise.all([

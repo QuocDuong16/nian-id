@@ -1,18 +1,17 @@
-import { randomUUID } from "node:crypto";
-import { extname } from "node:path";
 import { fileTypeFromBuffer } from "file-type";
-import { eq } from "drizzle-orm";
+import { count, eq, ne, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/auth";
 import { mediaAssets } from "@/db/schema";
+import { trackEvent } from "@/server/analytics";
 import { db } from "@/server/db/client";
 import { env } from "@/server/env";
-import { log, requestIdFrom } from "@/server/log";
+import { log } from "@/server/log";
 import {
   inspectMediaObject,
-  presignMediaUpload,
   publicMediaUrl,
+  putMediaObject,
   removeMediaObject,
 } from "@/server/services/storage";
 
@@ -42,11 +41,15 @@ function isCompatible(declared: string, detected: string) {
   );
 }
 
-function storageUnavailableMessage(error: unknown) {
-  if (error instanceof Error && error.name === "SignatureDoesNotMatch") {
-    return "Storage credentials do not match. Restart the app and storage with the same credential source.";
-  }
-  return "Object storage is temporarily unavailable. Please try again in a moment.";
+function safeExtension(originalName: string) {
+  const base = originalName.split(/[\\/]/).pop() ?? "";
+  const dot = base.lastIndexOf(".");
+  if (dot < 0) return "";
+  return base
+    .slice(dot)
+    .toLowerCase()
+    .replace(/[^a-z0-9.]/g, "")
+    .slice(0, 10);
 }
 
 export async function POST(request: Request) {
@@ -61,36 +64,88 @@ export async function POST(request: Request) {
   const max = allowed.get(parsed.data.mimeType);
   if (!max || parsed.data.byteSize > max)
     return NextResponse.json({ error: "Unsupported type or file too large" }, { status: 413 });
-  const extension = extname(parsed.data.originalName)
-    .toLowerCase()
-    .replace(/[^a-z0-9.]/g, "")
-    .slice(0, 10);
-  const objectKey = `public/${new Date().getUTCFullYear()}/${randomUUID()}${extension}`;
+  const config = env();
+  const [usage] = await db
+    .select({
+      assets: count(),
+      bytes: sql<number>`coalesce(sum(${mediaAssets.byteSize}), 0)`,
+    })
+    .from(mediaAssets)
+    .where(ne(mediaAssets.status, "deleted"));
+  const usedBytes = Number(usage?.bytes ?? 0);
+  if (
+    (usage?.assets ?? 0) >= config.MEDIA_ASSET_LIMIT ||
+    usedBytes + parsed.data.byteSize > config.MEDIA_STORAGE_QUOTA_BYTES
+  ) {
+    return NextResponse.json(
+      { error: "Media storage quota reached. Delete unused assets before uploading more." },
+      { status: 403 },
+    );
+  }
+  const extension = safeExtension(parsed.data.originalName);
+  const objectKey = `public/${new Date().getUTCFullYear()}/${crypto.randomUUID()}${extension}`;
   const [asset] = await db
     .insert(mediaAssets)
     .values({
       objectKey,
-      bucket: env().S3_BUCKET,
+      bucket: config.MEDIA_BUCKET_NAME,
       originalName: parsed.data.originalName,
       mimeType: parsed.data.mimeType,
       byteSize: parsed.data.byteSize,
     })
     .returning({ id: mediaAssets.id });
   if (!asset) return NextResponse.json({ error: "Could not reserve media" }, { status: 500 });
+  return NextResponse.json({
+    assetId: asset.id,
+    uploadUrl: `/api/admin/media/uploads?assetId=${asset.id}`,
+    headers: { "content-type": parsed.data.mimeType },
+  });
+}
+
+/**
+ * Streams the reserved file into the R2 media bucket. The client sends the
+ * same XHR PUT it used for presigned S3 uploads, keeping progress reporting.
+ */
+export async function PUT(request: Request) {
   try {
-    const uploadUrl = await presignMediaUpload(objectKey, parsed.data.mimeType);
-    return NextResponse.json({
-      assetId: asset.id,
-      uploadUrl,
-      headers: { "content-type": parsed.data.mimeType },
-    });
+    await requireAdmin();
+  } catch {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const assetId = new URL(request.url).searchParams.get("assetId");
+  const parsedId = z.uuid().safeParse(assetId);
+  if (!parsedId.success) {
+    return NextResponse.json({ error: "Invalid asset" }, { status: 400 });
+  }
+  const [asset] = await db
+    .select()
+    .from(mediaAssets)
+    .where(eq(mediaAssets.id, parsedId.data))
+    .limit(1);
+  if (!asset || asset.status !== "pending") {
+    return NextResponse.json({ error: "Asset not pending" }, { status: 409 });
+  }
+  const max = allowed.get(asset.mimeType);
+  if (!max) {
+    return NextResponse.json({ error: "Unsupported type or file too large" }, { status: 413 });
+  }
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > max) {
+    return NextResponse.json({ error: "Unsupported type or file too large" }, { status: 413 });
+  }
+  try {
+    const body = request.body ?? (await request.arrayBuffer());
+    await putMediaObject(asset.objectKey, body as unknown as ReadableStream, asset.mimeType);
+    return NextResponse.json({ ok: true });
   } catch (error) {
-    await db.delete(mediaAssets).where(eq(mediaAssets.id, asset.id));
-    log.error("media upload: could not prepare object storage", {
+    log.error("media upload: could not write object to R2", {
       error,
-      request_id: requestIdFrom(request.headers),
+      asset_id: asset.id,
     });
-    return NextResponse.json({ error: storageUnavailableMessage(error) }, { status: 503 });
+    return NextResponse.json(
+      { error: "Object storage is temporarily unavailable." },
+      { status: 503 },
+    );
   }
 }
 
@@ -136,12 +191,15 @@ export async function PATCH(request: Request) {
         updatedAt: new Date(),
       })
       .where(eq(mediaAssets.id, asset.id));
+    trackEvent({
+      blobs: ["media", "ready", detected.mime],
+      doubles: [asset.byteSize],
+    });
     return NextResponse.json({ ok: true });
   } catch (error) {
     log.error("media upload: could not verify uploaded object", {
       error,
       asset_id: asset.id,
-      request_id: requestIdFrom(request.headers),
     });
     return NextResponse.json({ error: "Could not verify upload" }, { status: 503 });
   }

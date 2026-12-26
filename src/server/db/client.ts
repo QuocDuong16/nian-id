@@ -1,24 +1,34 @@
-import { drizzle } from "drizzle-orm/postgres-js";
-import postgres from "postgres";
+import { drizzle, type DrizzleD1Database } from "drizzle-orm/d1";
 import * as schema from "@/db/schema";
-import { env } from "@/server/env";
+import { cloudflareEnv } from "@/server/cloudflare";
 
-const globalDatabase = globalThis as unknown as {
-  postgresClient?: ReturnType<typeof postgres>;
-};
+export type Database = DrizzleD1Database<typeof schema>;
 
-const client =
-  globalDatabase.postgresClient ??
-  postgres(env().DATABASE_URL, {
-    max: env().NODE_ENV === "production" ? 10 : 4,
-    prepare: false,
-    // postgres v4 defaults to server-decided parameter types (`infer: false`),
-    // which changes UTC/local-time semantics for Date params. Keep v3 behavior
-    // until drizzle-orm 0.45 is confirmed compatible with v4's default.
-    infer: true,
-  });
+let cached: Database | undefined;
 
-if (env().NODE_ENV !== "production") globalDatabase.postgresClient = client;
+function createDatabase(): Database {
+  const { DB } = cloudflareEnv();
+  if (!DB) throw new Error("D1 binding DB is not configured");
+  return drizzle(DB, { schema });
+}
 
-export const db = drizzle(client, { schema });
-export { client as postgresClient };
+/**
+ * Resolves the D1-backed Drizzle client. The binding only exists inside a
+ * Worker request (or a Vite dev request with the Cloudflare plugin), so it is
+ * resolved lazily instead of at module load. Production isolates reuse the
+ * same client; development skips the cache so HMR picks up fresh bindings.
+ */
+export function getDatabase(): Database {
+  if (cached) return cached;
+  const instance = createDatabase();
+  if (process.env.NODE_ENV === "production") cached = instance;
+  return instance;
+}
+
+export const db: Database = new Proxy({} as Database, {
+  get(_target, property) {
+    const instance = getDatabase();
+    const value = Reflect.get(instance, property, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});

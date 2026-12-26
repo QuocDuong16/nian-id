@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help clean outdated format check quality-check audit docker-up docker-down
+.PHONY: help clean outdated format check quality-check audit dev preview deploy migrate-local seed
 
 ##@ Getting started
 help: ## Show the documented Make targets
@@ -10,6 +10,22 @@ help: ## Show the documented Make targets
 outdated: ## List outdated Bun dependencies
 	@echo "Checking for outdated dependencies..."
 	bun outdated
+
+##@ Development
+dev: ## Start Next.js dev server with local Cloudflare bindings
+	bun run dev
+
+migrate-local: ## Apply D1 migrations to the local database
+	bun run db:migrate:local
+
+seed: ## Seed local D1 with the canonical bilingual content
+	bun run db:seed
+
+preview: ## Build and preview the Worker locally (vite preview)
+	bun run preview
+
+deploy: ## Build and deploy the Worker to Cloudflare
+	bun run deploy
 
 ##@ Quality checks
 format: ## Format project sources
@@ -30,6 +46,9 @@ quality-check: ## Run the CI quality checks
 	@if grep -RIn \
 		--exclude-dir=node_modules \
 		--exclude-dir=.next \
+		--exclude-dir=.cloudflare \
+		--exclude-dir=.vinext \
+		--exclude-dir=dist \
 		--exclude-dir=coverage \
 		--exclude-dir=playwright-report \
 		--exclude-dir=test-results \
@@ -50,18 +69,11 @@ quality-check: ## Run the CI quality checks
 	bun run build
 	bun audit --prod
 
-##@ Docker
-docker-up: ## Build and start local Docker services
-	cd infra && make docker-up
-
-docker-down: ## Stop local Docker services
-	cd infra && make docker-down
-
 ##@ Security audit
 audit: ## Scan dependencies for known vulnerabilities
 	bun audit --prod
 
 ##@ Cleanup
 clean: ## Remove local build and test outputs
-	rm -rf .next coverage playwright-report test-results
+	rm -rf .next .cloudflare .vinext dist coverage playwright-report test-results
 	rm -f -- *.tsbuildinfo

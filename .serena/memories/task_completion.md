@@ -1,11 +1,13 @@
 # Task completion gates
 
-- `bun run check`: Prettier check, ESLint, strict TypeScript, and unit tests.
-- `bun run build`: production build.
-- `bun run test:e2e`: Playwright browser suite (Chromium + Pixel 7 profile), including index ledger filtering & pure-CSS plate preview, case study TOC/pager/contact, ambient audio popover & blocked-audio handling, axe WCAG A/AA, 44px geometry, locale-chrome, admin 404, 429, and 320–1440 overflow checks.
-- `make quality-check`: local quality mirror including lint, format, typecheck, unit tests, build, dependency audit, and rejection of `eslint-disable` comments.
-- Choose focused checks for the changed layer; use `make quality-check` for full local quality parity when requested/appropriate. E2E requires its Docker-backed services.
-- For release-quality verification, run the browser suite against the standalone production artifact, not only the dev server. Build first, set `E2E_BASE_URL` and `E2E_PRODUCTION=1`; Playwright stages `.next/static`/`public` and runs `.next/standalone/server.js` via `scripts/start-e2e-server.mjs`. Use `localhost`, not `127.0.0.1`, for Next dev hydration.
-- The real contact-persistence test requires `E2E_DATABASE_URL`; without it the test is skipped. Report skipped tests separately and never count a skip as a pass.
-- Admin authenticated screens are not covered by the anonymous E2E redirect test. Local visual QA requires a process-only `ADMIN_GITHUB_IDS` allowlist and a signed session.
-- Read the package scripts, `Makefile` quality targets, and focused source docs relevant to the changed subsystem.
+- `bun run check`: Prettier check, ESLint, strict TypeScript, unit tests.
+- `bun run build`: Vinext/Vite production build (`.cloudflare/output/...`), generates `.cloudflare/types`.
+- `node_modules/.bin/vinext check`: compatibility scan; keep at 100% compatible / 0 issues (custom GitHub OAuth replaced NextAuth to clear the only flagged item).
+- `node_modules/.bin/vinext-cloudflare deploy --dry-run`: validates the Cloudflare deploy setup without building/deploying (should show no image-optimizer warning).
+- `bun run test:e2e`: Playwright (Chromium + Pixel 7, `workers: 1`) against the built Worker (`vite build && vite preview` started by webServer config). 50 tests cover 6-project ledger/filter counts/preview plates, case study/TOC/pager/live/private-source links/detail screenshots/contact, About modal from work pages, new project links, audio popover, privacy policy + consent gate + server rejection + 308 redirects, axe WCAG A/AA, 44px geometry, locale chrome, admin 404/redirect, 429, overflow 320–1440.
+- `make quality-check`: lint, format, typecheck, unit tests, build, `bun audit --prod`, rejection of `eslint-disable` comments (ignores `.cloudflare`/`.vinext`/`dist`).
+- E2E requires local D1 migrated + seeded (`bun run db:migrate:local && bun run db:seed`); `E2E_D1=1` enables contact persistence/concurrency tests (direct `node:sqlite` on `.cloudflare/state`, busy_timeout, randomized client IPs). Without it they are skipped; report skips separately, never count as pass.
+- Vite dev server races React hydration for immediate clicks after navigation; verify UI/E2E against the built preview (`vite preview`), not `vite dev`. If a health check/contact test hits a non-default port, ensure `APP_URL` matches the browser origin.
+- Release-style smoke on local Worker: `bun run build`, `node_modules/.bin/vite preview --port 3000`, curl `/api/health`, `/vi`, `/en`, `/vi/privacy`, `/vi/work/thofleur`, `/api/og?...`, `/api/admin/media/uploads` unauth → 401; check `x-vinext-cache: HIT` on repeated public requests (first request MISS fills asynchronously). Production smoke: same plus CSP header/default-src, `cf-cache-status` on `/plates/*`, and no browser console errors (CSP must allow Cloudflare Insights beacon + Umami/Turnstile).
+- Admin authenticated screens aren't covered by E2E; verify via signed session cookie + `/admin` and optionally full R2 upload flow (POST reserve → PUT bytes → PATCH verify).
+- Read package scripts, Makefile targets, and focused source docs for the changed subsystem.

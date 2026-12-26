@@ -1,0 +1,18 @@
+# Local Worker values for `vite dev` / `vite preview` (gitignored copy: .dev.vars).
+# Every key here is declared as a secret binding in cloudflare.config.ts so the
+# same names are uploaded to production from .env.production (--secrets-file).
+# Optional integrations use "-" to mean disabled.
+APP_URL=http://localhost:3000
+MEDIA_PUBLIC_BASE_URL=http://localhost:3000/media
+TURNSTILE_SITE_KEY=-
+TURNSTILE_SECRET_KEY=-
+UMAMI_SCRIPT_URL=-
+UMAMI_RECORDER_URL=-
+UMAMI_WEBSITE_ID=-
+AUTH_SECRET=replace-with-at-least-32-random-characters
+AUTH_GITHUB_ID=
+AUTH_GITHUB_SECRET=
+ADMIN_GITHUB_IDS=
+CONTACT_HASH_SECRET=replace-with-at-least-32-random-characters
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=

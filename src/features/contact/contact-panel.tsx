@@ -8,14 +8,37 @@ import type { Locale } from "@/lib/locales";
 
 type ContactPanelProps = {
   locale: Locale;
-  formToken: string;
+  turnstileSiteKey?: string | undefined;
   profileEmail?: string;
   projectId?: string;
   projectTitle?: string;
   onClose: () => void;
 };
 
-type FieldErrors = { name?: string; email?: string; message?: string };
+type TurnstileApi = {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      "expired-callback"?: () => void;
+      "error-callback"?: () => void;
+    },
+  ) => string;
+  remove: (widgetId?: string) => void;
+  reset: (widgetId?: string) => void;
+};
+
+function turnstileApi(): TurnstileApi | undefined {
+  return (window as unknown as { turnstile?: TurnstileApi }).turnstile;
+}
+
+type FieldErrors = {
+  name?: string | undefined;
+  email?: string | undefined;
+  message?: string | undefined;
+  consent?: string | undefined;
+};
 
 function newIdempotencyKey() {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -40,13 +63,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactPanel({
   locale,
-  formToken,
-  profileEmail = "hello@nian.id",
+  turnstileSiteKey,
+  profileEmail = "contact@niand.id.vn",
   projectId,
   projectTitle,
   onClose,
 }: ContactPanelProps) {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [formToken, setFormToken] = useState("");
+  const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileRef = useRef<HTMLDivElement>(null);
+  const turnstileWidgetRef = useRef<string | null>(null);
   const [errorKind, setErrorKind] = useState<"rate_limited" | "server" | "client" | null>(null);
   const [prefill, setPrefill] = useState(
     projectTitle
@@ -65,8 +93,26 @@ export function ContactPanel({
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const consentRef = useRef<HTMLInputElement>(null);
   const inFlightRef = useRef(false);
   const submissionRef = useRef<{ key: string; fingerprint: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch("/api/contact/token", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("token_request_failed");
+        const data = (await response.json()) as { token?: string };
+        if (!data.token) throw new Error("token_missing");
+        if (!cancelled) setFormToken(data.token);
+      })
+      .catch(() => {
+        // A fresh token is requested again on submit if this prefetch fails.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (status === "sent") successRef.current?.focus();
@@ -75,16 +121,57 @@ export function ContactPanel({
     if (status === "error") retryRef.current?.focus();
   }, [status]);
 
+  useEffect(() => {
+    if (!turnstileSiteKey) return;
+    let cancelled = false;
+    const render = () => {
+      const api = turnstileApi();
+      if (cancelled || !api || !turnstileRef.current || turnstileWidgetRef.current) return;
+      turnstileWidgetRef.current = api.render(turnstileRef.current, {
+        sitekey: turnstileSiteKey,
+        callback: (token) => setTurnstileToken(token),
+        "expired-callback": () => setTurnstileToken(""),
+        "error-callback": () => setTurnstileToken(""),
+      });
+    };
+    const scriptSelector = 'script[data-nian-turnstile="true"]';
+    if (turnstileApi()) {
+      render();
+    } else {
+      const existing = document.querySelector<HTMLScriptElement>(scriptSelector);
+      if (existing) {
+        existing.addEventListener("load", render);
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.defer = true;
+        script.dataset.nianTurnstile = "true";
+        script.addEventListener("load", render);
+        document.head.appendChild(script);
+      }
+    }
+    return () => {
+      cancelled = true;
+      const api = turnstileApi();
+      if (api && turnstileWidgetRef.current) api.remove(turnstileWidgetRef.current);
+      turnstileWidgetRef.current = null;
+    };
+  }, [turnstileSiteKey]);
+
   const copy =
     locale === "vi"
       ? {
           heading: "Trò chuyện với Nian",
           note: "Phản hồi qua email trong 1–2 ngày làm việc",
           intro:
-            "Tin nhắn được gửi trực tiếp tới hộp thư của mình, không phải chatbot. Hãy viết ngắn gọn về dự án hoặc câu hỏi của bạn.",
+            "Gửi trực tiếp tới hộp thư của mình — không phải chatbot. Vài dòng về dự án hoặc câu hỏi là đủ.",
           name: "Tên của bạn",
+          namePlaceholder: "Tên bạn muốn mình gọi",
           email: "Email",
+          emailPlaceholder: "ban@example.com",
           message: "Lời nhắn",
+          messagePlaceholder: "Mình muốn trao đổi về…",
           send: "Gửi lời nhắn",
           sending: "Đang gửi…",
           sentTitle: "Đã nhận được lời nhắn.",
@@ -101,7 +188,11 @@ export function ContactPanel({
           browseProjects: "Xem lại các dự án",
           cancel: "Hủy",
           directPrefix: "Hoặc gửi trực tiếp tới ",
-          privacy: "Thông tin chỉ dùng để phản hồi lời nhắn này.",
+          privacy: "Thông tin chỉ dùng để phản hồi lời nhắn này; không dùng cho quảng cáo.",
+          consentLabel: "Tôi đã đọc và đồng ý xử lý dữ liệu cá nhân theo",
+          consentLink: "Chính sách quyền riêng tư",
+          consentAria: "Tôi đã đọc và đồng ý xử lý dữ liệu cá nhân theo Chính sách quyền riêng tư",
+          consentRequired: "Vui lòng đọc và đồng ý với Chính sách quyền riêng tư trước khi gửi.",
           nameRequired: "Cho mình biết tên của bạn.",
           nameShort: "Tên cần ít nhất 2 ký tự.",
           emailRequired: "Cần một địa chỉ email để mình có thể trả lời.",
@@ -113,10 +204,13 @@ export function ContactPanel({
           heading: "Talk to Nian",
           note: "Usually replies by email within 1–2 business days",
           intro:
-            "Messages go straight to my inbox — this is a real person, not a chatbot. Share a few details about your project or question.",
+            "Goes straight to my inbox — a real person, not a chatbot. A few lines about your project or question are enough.",
           name: "Your name",
+          namePlaceholder: "How should I address you?",
           email: "Email",
+          emailPlaceholder: "you@example.com",
           message: "Message",
+          messagePlaceholder: "I'd like to talk about…",
           send: "Send message",
           sending: "Sending…",
           sentTitle: "Message received.",
@@ -133,7 +227,11 @@ export function ContactPanel({
           browseProjects: "Browse the projects",
           cancel: "Cancel",
           directPrefix: "Or write directly to ",
-          privacy: "Your details are used only to reply to this message.",
+          privacy: "Your details are used only to reply to this message; never for advertising.",
+          consentLabel: "I have read and agree to personal data processing under the",
+          consentLink: "Privacy Policy",
+          consentAria: "I have read and agree to personal data processing under the Privacy Policy",
+          consentRequired: "Please read and agree to the Privacy Policy before sending.",
           nameRequired: "Please add your name.",
           nameShort: "Your name needs at least 2 characters.",
           emailRequired: "An email address is needed so I can reply.",
@@ -159,7 +257,7 @@ export function ContactPanel({
     return undefined;
   }
 
-  function revalidateField(field: keyof FieldErrors, value: string) {
+  function revalidateField(field: "name" | "email" | "message", value: string) {
     if (!attemptedRef.current) return;
     setErrors((current) => ({ ...current, [field]: validateField(field, value) }));
   }
@@ -185,29 +283,45 @@ export function ContactPanel({
     setName("");
     setEmail("");
     setPrefill("");
+    setPrivacyConsent(false);
     setErrorKind(null);
     setStatus("idle");
     window.setTimeout(() => nameRef.current?.focus(), 0);
   }
 
+  async function ensureFormToken() {
+    if (formToken) return formToken;
+    const response = await fetch("/api/contact/token", { cache: "no-store" });
+    if (!response.ok) throw new Error("token_request_failed");
+    const data = (await response.json()) as { token?: string };
+    if (!data.token) throw new Error("token_missing");
+    setFormToken(data.token);
+    return data.token;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (inFlightRef.current) return;
     const nextErrors: FieldErrors = {};
     const nameError = validateField("name", name);
     const emailError = validateField("email", email);
     const messageError = validateField("message", prefill);
+    const consentError = privacyConsent ? undefined : copy.consentRequired;
     if (nameError) nextErrors.name = nameError;
     if (emailError) nextErrors.email = emailError;
     if (messageError) nextErrors.message = messageError;
-    if (nameError || emailError || messageError) {
+    if (consentError) nextErrors.consent = consentError;
+    if (nameError || emailError || messageError || consentError) {
       attemptedRef.current = true;
       setErrors(nextErrors);
       const firstInvalid = nameError
         ? nameRef.current
         : emailError
           ? emailRef.current
-          : messageRef.current;
+          : messageError
+            ? messageRef.current
+            : consentRef.current;
       firstInvalid?.focus();
       return;
     }
@@ -229,6 +343,7 @@ export function ContactPanel({
       submissionRef.current = { key: newIdempotencyKey(), fingerprint };
     }
     try {
+      const token = await ensureFormToken();
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -237,9 +352,11 @@ export function ContactPanel({
           name: trimmedName,
           email: trimmedEmail,
           message: trimmedMessage,
-          website: new FormData(event.currentTarget).get("website"),
-          formToken,
+          website: new FormData(form).get("website"),
+          formToken: token,
+          privacyConsent: true,
           idempotencyKey: submissionRef.current.key,
+          ...(turnstileToken ? { turnstileToken } : {}),
           ...(projectId ? { projectId } : {}),
         }),
       });
@@ -247,15 +364,22 @@ export function ContactPanel({
         submissionRef.current = null;
         setErrorKind(null);
         setStatus("sent");
-      } else if (response.status === 429) {
-        setErrorKind("rate_limited");
-        setStatus("error");
-      } else if (response.status >= 400 && response.status < 500) {
-        setErrorKind("client");
-        setStatus("error");
       } else {
-        setErrorKind("server");
-        setStatus("error");
+        if (turnstileToken) {
+          setTurnstileToken("");
+          if (turnstileWidgetRef.current) turnstileApi()?.reset(turnstileWidgetRef.current);
+        }
+        if (response.status === 429) {
+          setErrorKind("rate_limited");
+          setStatus("error");
+        } else if (response.status >= 400 && response.status < 500) {
+          if (response.status === 400) setFormToken("");
+          setErrorKind("client");
+          setStatus("error");
+        } else {
+          setErrorKind("server");
+          setStatus("error");
+        }
       }
     } catch {
       setErrorKind("server");
@@ -320,50 +444,55 @@ export function ContactPanel({
             aria-busy={status === "sending"}
           >
             <p className="contact-intro">{copy.intro}</p>
-            <label className="field" htmlFor="contact-name">
-              <span className="field-label">{copy.name}</span>
-              <input
-                id="contact-name"
-                name="name"
-                ref={nameRef}
-                value={name}
-                onChange={onNameChange}
-                required
-                minLength={2}
-                maxLength={80}
-                autoComplete="name"
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={errors.name ? "contact-name-error" : undefined}
-              />
-              {fieldError("name", "contact-name-error")}
-            </label>
-            <label className="field" htmlFor="contact-email">
-              <span className="field-label">{copy.email}</span>
-              <input
-                id="contact-email"
-                name="email"
-                type="email"
-                ref={emailRef}
-                value={email}
-                onChange={onEmailChange}
-                required
-                maxLength={254}
-                autoComplete="email"
-                aria-invalid={errors.email ? true : undefined}
-                aria-describedby={errors.email ? "contact-email-error" : undefined}
-              />
-              {fieldError("email", "contact-email-error")}
-            </label>
+            <div className="contact-row">
+              <label className="field" htmlFor="contact-name">
+                <span className="field-label">{copy.name}</span>
+                <input
+                  id="contact-name"
+                  name="name"
+                  ref={nameRef}
+                  value={name}
+                  onChange={onNameChange}
+                  placeholder={copy.namePlaceholder}
+                  required
+                  minLength={2}
+                  maxLength={80}
+                  autoComplete="name"
+                  aria-invalid={errors.name ? true : undefined}
+                  aria-describedby={errors.name ? "contact-name-error" : undefined}
+                />
+                {fieldError("name", "contact-name-error")}
+              </label>
+              <label className="field" htmlFor="contact-email">
+                <span className="field-label">{copy.email}</span>
+                <input
+                  id="contact-email"
+                  name="email"
+                  type="email"
+                  ref={emailRef}
+                  value={email}
+                  onChange={onEmailChange}
+                  placeholder={copy.emailPlaceholder}
+                  required
+                  maxLength={254}
+                  autoComplete="email"
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby={errors.email ? "contact-email-error" : undefined}
+                />
+                {fieldError("email", "contact-email-error")}
+              </label>
+            </div>
             <label className="field" htmlFor="contact-message">
               <span className="field-label">{copy.message}</span>
               <textarea
                 id="contact-message"
                 name="message"
                 ref={messageRef}
+                placeholder={copy.messagePlaceholder}
                 required
                 minLength={10}
                 maxLength={2000}
-                rows={5}
+                rows={4}
                 value={prefill}
                 onChange={onMessageChange}
                 aria-invalid={errors.message ? true : undefined}
@@ -375,6 +504,45 @@ export function ContactPanel({
               Website
               <input name="website" tabIndex={-1} autoComplete="off" />
             </label>
+            <div className="contact-consent">
+              <input
+                id="contact-privacy-consent"
+                name="privacyConsent"
+                type="checkbox"
+                ref={consentRef}
+                checked={privacyConsent}
+                onChange={(event) => {
+                  setPrivacyConsent(event.target.checked);
+                  if (event.target.checked) {
+                    setErrors((current) => ({ ...current, consent: undefined }));
+                  }
+                }}
+                required
+                aria-label={copy.consentAria}
+                aria-invalid={errors.consent ? true : undefined}
+                aria-describedby={errors.consent ? "contact-consent-error" : undefined}
+              />
+              <span className="contact-consent-text">
+                <label htmlFor="contact-privacy-consent">{copy.consentLabel}</label>{" "}
+                <Link
+                  href={`/${locale}/privacy`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  {copy.consentLink}
+                </Link>
+                .
+              </span>
+            </div>
+            {errors.consent ? (
+              <p className="field-error" id="contact-consent-error">
+                {errors.consent}
+              </p>
+            ) : null}
+            {turnstileSiteKey ? (
+              <div className="contact-turnstile" ref={turnstileRef} aria-hidden="true" />
+            ) : null}
             {status === "error" ? (
               <p className="form-error" role="alert">
                 {errorKind === "rate_limited"
@@ -398,11 +566,13 @@ export function ContactPanel({
                 {copy.cancel}
               </button>
             </div>
-            <p className="contact-direct-note">
-              {copy.directPrefix}
-              <strong>{profileEmail}</strong>
-            </p>
-            <p className="contact-privacy">{copy.privacy}</p>
+            <div className="contact-foot">
+              <p className="contact-direct-note">
+                {copy.directPrefix}
+                <a href={`mailto:${profileEmail}`}>{profileEmail}</a>
+              </p>
+              <p className="contact-privacy">{copy.privacy}</p>
+            </div>
           </form>
         )}
       </section>

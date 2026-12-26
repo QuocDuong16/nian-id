@@ -1,9 +1,0 @@
-.git
-.env
-.env.*
-.next
-node_modules
-backups
-playwright-report
-test-results
-nian_editorial_dossier_paper_index.html

@@ -2,6 +2,7 @@
 .env.local
 .env.*.local
 .env.production
+.dev.vars
 .next/
 node_modules/
 coverage/
@@ -19,3 +20,6 @@ next-env.d.ts
 .codex/hooks.json
 .gemini/settings.json
 .next.*
+/dist/
+.vinext/
+.cloudflare/

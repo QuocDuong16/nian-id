@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   DATA_MARKS,
   deriveProjectGroup,
+  plateSrcSet,
   projectMarkColor,
   resolveProjectPlate,
   toRoman,
@@ -105,8 +106,19 @@ describe("editorial-meta", () => {
       },
       "vi",
     );
-    expect(fallbackVi.url).toBe("/plates/nian-home.jpg");
+    expect(fallbackVi.url).toBe("/plates/nian-home.webp");
     expect(fallbackVi.caption).toContain("Bản in II");
+
+    const thofleur = resolveProjectPlate(
+      {
+        slug: "thofleur",
+        heroImageUrl: null,
+        heroCaption: null,
+        shortSummary: "Summary",
+      },
+      "en",
+    );
+    expect(thofleur.url).toBe("/plates/thofleur.webp");
 
     const unknownProject = resolveProjectPlate(
       {
@@ -121,5 +133,13 @@ describe("editorial-meta", () => {
       url: null,
       caption: "Fallback summary",
     });
+  });
+
+  test("describes static cover variants and leaves CMS heroes on a single src", () => {
+    expect(plateSrcSet("/plates/thofleur.webp")).toBe(
+      "/plates/thofleur-720.webp 720w, /plates/thofleur-1000.webp 1000w, /plates/thofleur.webp 1200w",
+    );
+    expect(plateSrcSet("https://cdn.example.com/custom.jpg")).toBeUndefined();
+    expect(plateSrcSet(null)).toBeUndefined();
   });
 });

@@ -1,7 +1,8 @@
 "use server";
 
+import type { BatchItem } from "drizzle-orm/batch";
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireAdmin } from "@/auth";
@@ -68,9 +69,25 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 const checked = (form: FormData, key: string) => form.get(key) === "on";
 
 function refreshPublic() {
+  revalidatePath("/[locale]", "layout");
+  revalidatePath("/[locale]/work/[slug]", "page");
+  revalidatePath("/[locale]/privacy", "page");
   revalidatePath("/vi");
   revalidatePath("/en");
   revalidatePath("/sitemap.xml");
+  revalidateTag("portfolio", "max");
+}
+
+type SqliteStatement = BatchItem<"sqlite">;
+
+/**
+ * D1 has no interactive transactions; every multi-statement write runs as one
+ * atomic `db.batch()` (SQLite transaction). Validate and generate IDs before
+ * calling so the statement list is fully known up front.
+ */
+async function runBatch(statements: SqliteStatement[]) {
+  if (statements.length === 0) return;
+  await db.batch(statements as [SqliteStatement, ...SqliteStatement[]]);
 }
 
 const localizedProfileSchema = z.object({
@@ -124,8 +141,8 @@ export async function updateProfile(
       vi: localizedProfile(form, "vi"),
       en: localizedProfile(form, "en"),
     });
-    await db.transaction(async (tx) => {
-      await tx
+    const statements: SqliteStatement[] = [
+      db
         .update(profiles)
         .set({
           email: values.email,
@@ -134,9 +151,9 @@ export async function updateProfile(
           acceptingWork: values.acceptingWork,
           updatedAt: new Date(),
         })
-        .where(eq(profiles.id, values.id));
-      for (const locale of ["vi", "en"] as const) {
-        await tx
+        .where(eq(profiles.id, values.id)),
+      ...(["vi", "en"] as const).map((locale) =>
+        db
           .update(profileTranslations)
           .set(values[locale])
           .where(
@@ -144,9 +161,10 @@ export async function updateProfile(
               eq(profileTranslations.profileId, values.id),
               eq(profileTranslations.locale, locale),
             ),
-          );
-      }
-    });
+          ),
+      ),
+    ];
+    await runBatch(statements);
     refreshPublic();
     revalidatePath("/admin/profile");
   });
@@ -187,20 +205,17 @@ export async function updateAbout(
       vi: localizedAbout(form, "vi"),
       en: localizedAbout(form, "en"),
     });
-    await db.transaction(async (tx) => {
-      await tx
-        .update(aboutPages)
-        .set({ updatedAt: new Date() })
-        .where(eq(aboutPages.id, values.id));
-      for (const locale of ["vi", "en"] as const) {
-        await tx
+    await runBatch([
+      db.update(aboutPages).set({ updatedAt: new Date() }).where(eq(aboutPages.id, values.id)),
+      ...(["vi", "en"] as const).map((locale) =>
+        db
           .update(aboutTranslations)
           .set(values[locale])
           .where(
             and(eq(aboutTranslations.aboutPageId, values.id), eq(aboutTranslations.locale, locale)),
-          );
-      }
-    });
+          ),
+      ),
+    ]);
     refreshPublic();
     revalidatePath("/admin/profile");
   });
@@ -322,15 +337,19 @@ function projectFormValues(form: FormData) {
   };
 }
 
-async function setProjectMapping(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+function projectMappingStatements(
   projectId: string,
   bodyKey: (typeof bodyKeys)[number],
-) {
-  await tx.delete(projectPlanetMappings).where(eq(projectPlanetMappings.projectId, projectId));
+): SqliteStatement[] {
+  const statements: SqliteStatement[] = [
+    db.delete(projectPlanetMappings).where(eq(projectPlanetMappings.projectId, projectId)),
+  ];
   if (bodyKey !== "none") {
-    await tx.insert(projectPlanetMappings).values({ projectId, bodyKey: bodyKey as BodyKey });
+    statements.push(
+      db.insert(projectPlanetMappings).values({ projectId, bodyKey: bodyKey as BodyKey }),
+    );
   }
+  return statements;
 }
 
 export async function createProject(
@@ -338,34 +357,30 @@ export async function createProject(
   form: FormData,
 ): Promise<AdminActionState> {
   await requireAdmin();
-  let createdId: string | null = null;
+  const createdId = crypto.randomUUID();
   const result = await runAction("Project created.", async () => {
     const values = createProjectSchema.parse(projectFormValues(form));
-    await db.transaction(async (tx) => {
-      const [project] = await tx
-        .insert(projects)
-        .values({
-          slug: values.slug,
-          year: values.year,
-          status: values.status,
-          heroAssetId: values.heroAssetId,
-          sortOrder: values.sortOrder,
-          featured: values.featured,
-          publishedAt: values.status === "published" ? new Date() : null,
-        })
-        .returning({ id: projects.id });
-      if (!project) throw new Error("Could not create project");
-      createdId = project.id;
-      await tx.insert(projectTranslations).values([
-        { projectId: project.id, locale: "vi", ...values.vi },
-        { projectId: project.id, locale: "en", ...values.en },
-      ]);
-      await setProjectMapping(tx, project.id, values.bodyKey);
-    });
+    await runBatch([
+      db.insert(projects).values({
+        id: createdId,
+        slug: values.slug,
+        year: values.year,
+        status: values.status,
+        heroAssetId: values.heroAssetId,
+        sortOrder: values.sortOrder,
+        featured: values.featured,
+        publishedAt: values.status === "published" ? new Date() : null,
+      }),
+      db.insert(projectTranslations).values([
+        { projectId: createdId, locale: "vi", ...values.vi },
+        { projectId: createdId, locale: "en", ...values.en },
+      ]),
+      ...projectMappingStatements(createdId, values.bodyKey),
+    ]);
     refreshPublic();
     revalidatePath("/admin/projects");
   });
-  if (result.success && createdId) redirect(`/admin/projects/${createdId}`);
+  if (result.success) redirect(`/admin/projects/${createdId}`);
   return result;
 }
 
@@ -376,8 +391,8 @@ export async function updateProject(
   await requireAdmin();
   return runAction("Project saved.", async () => {
     const values = updateProjectSchema.parse({ id: text(form, "id"), ...projectFormValues(form) });
-    await db.transaction(async (tx) => {
-      await tx
+    await runBatch([
+      db
         .update(projects)
         .set({
           slug: values.slug,
@@ -389,9 +404,9 @@ export async function updateProject(
           publishedAt: values.status === "published" ? new Date() : null,
           updatedAt: new Date(),
         })
-        .where(eq(projects.id, values.id));
-      for (const locale of ["vi", "en"] as const) {
-        await tx
+        .where(eq(projects.id, values.id)),
+      ...(["vi", "en"] as const).map((locale) =>
+        db
           .update(projectTranslations)
           .set(values[locale])
           .where(
@@ -399,10 +414,10 @@ export async function updateProject(
               eq(projectTranslations.projectId, values.id),
               eq(projectTranslations.locale, locale),
             ),
-          );
-      }
-      await setProjectMapping(tx, values.id, values.bodyKey);
-    });
+          ),
+      ),
+      ...projectMappingStatements(values.id, values.bodyKey),
+    ]);
     refreshPublic();
     revalidatePath(`/vi/work/${values.slug}`);
     revalidatePath(`/en/work/${values.slug}`);
@@ -448,19 +463,19 @@ export async function setProjectCapabilities(
       projectId: text(form, "projectId"),
       capabilityIds: form.getAll("capabilityId").map(String),
     });
-    await db.transaction(async (tx) => {
-      await tx
-        .delete(projectCapabilities)
-        .where(eq(projectCapabilities.projectId, values.projectId));
-      if (values.capabilityIds.length) {
-        await tx.insert(projectCapabilities).values(
-          values.capabilityIds.map((capabilityId) => ({
-            projectId: values.projectId,
-            capabilityId,
-          })),
-        );
-      }
-    });
+    await runBatch([
+      db.delete(projectCapabilities).where(eq(projectCapabilities.projectId, values.projectId)),
+      ...(values.capabilityIds.length
+        ? [
+            db.insert(projectCapabilities).values(
+              values.capabilityIds.map((capabilityId) => ({
+                projectId: values.projectId,
+                capabilityId,
+              })),
+            ),
+          ]
+        : []),
+    ]);
     refreshPublic();
     revalidatePath(`/admin/projects/${values.projectId}`);
   });
@@ -504,22 +519,20 @@ export async function createProjectSection(
   await requireAdmin();
   return runAction("Section added.", async () => {
     const values = sectionBaseSchema.parse(sectionFormValues(form));
-    await db.transaction(async (tx) => {
-      const [section] = await tx
-        .insert(projectSections)
-        .values({
-          projectId: values.projectId,
-          kind: values.kind,
-          sortOrder: values.sortOrder,
-          mediaAssetId: values.mediaAssetId || null,
-        })
-        .returning({ id: projectSections.id });
-      if (!section) throw new Error("Could not create section");
-      await tx.insert(projectSectionTranslations).values([
-        { sectionId: section.id, locale: "vi", ...values.vi },
-        { sectionId: section.id, locale: "en", ...values.en },
-      ]);
-    });
+    const sectionId = crypto.randomUUID();
+    await runBatch([
+      db.insert(projectSections).values({
+        id: sectionId,
+        projectId: values.projectId,
+        kind: values.kind,
+        sortOrder: values.sortOrder,
+        mediaAssetId: values.mediaAssetId || null,
+      }),
+      db.insert(projectSectionTranslations).values([
+        { sectionId, locale: "vi", ...values.vi },
+        { sectionId, locale: "en", ...values.en },
+      ]),
+    ]);
     refreshPublic();
     revalidatePath(`/admin/projects/${values.projectId}`);
   });
@@ -535,8 +548,8 @@ export async function updateProjectSection(
       id: text(form, "id"),
       ...sectionFormValues(form),
     });
-    await db.transaction(async (tx) => {
-      await tx
+    await runBatch([
+      db
         .update(projectSections)
         .set({
           kind: values.kind,
@@ -544,9 +557,9 @@ export async function updateProjectSection(
           mediaAssetId: values.mediaAssetId || null,
           updatedAt: new Date(),
         })
-        .where(eq(projectSections.id, values.id));
-      for (const locale of ["vi", "en"] as const) {
-        await tx
+        .where(eq(projectSections.id, values.id)),
+      ...(["vi", "en"] as const).map((locale) =>
+        db
           .update(projectSectionTranslations)
           .set(values[locale])
           .where(
@@ -554,9 +567,9 @@ export async function updateProjectSection(
               eq(projectSectionTranslations.sectionId, values.id),
               eq(projectSectionTranslations.locale, locale),
             ),
-          );
-      }
-    });
+          ),
+      ),
+    ]);
     refreshPublic();
     revalidatePath(`/admin/projects/${values.projectId}`);
   });
@@ -608,22 +621,20 @@ export async function createCapability(
   await requireAdmin();
   return runAction("Capability created.", async () => {
     const values = capabilityBaseSchema.parse(capabilityFormValues(form));
-    await db.transaction(async (tx) => {
-      const [item] = await tx
-        .insert(capabilities)
-        .values({
-          slug: values.slug,
-          kind: values.kind,
-          sortOrder: values.sortOrder,
-          published: values.published,
-        })
-        .returning({ id: capabilities.id });
-      if (!item) throw new Error("Could not create capability");
-      await tx.insert(capabilityTranslations).values([
-        { capabilityId: item.id, locale: "vi", ...values.vi },
-        { capabilityId: item.id, locale: "en", ...values.en },
-      ]);
-    });
+    const capabilityId = crypto.randomUUID();
+    await runBatch([
+      db.insert(capabilities).values({
+        id: capabilityId,
+        slug: values.slug,
+        kind: values.kind,
+        sortOrder: values.sortOrder,
+        published: values.published,
+      }),
+      db.insert(capabilityTranslations).values([
+        { capabilityId, locale: "vi", ...values.vi },
+        { capabilityId, locale: "en", ...values.en },
+      ]),
+    ]);
     refreshPublic();
     revalidatePath("/admin/capabilities");
   });
@@ -639,8 +650,8 @@ export async function updateCapability(
       id: text(form, "id"),
       ...capabilityFormValues(form),
     });
-    await db.transaction(async (tx) => {
-      await tx
+    await runBatch([
+      db
         .update(capabilities)
         .set({
           slug: values.slug,
@@ -649,9 +660,9 @@ export async function updateCapability(
           published: values.published,
           updatedAt: new Date(),
         })
-        .where(eq(capabilities.id, values.id));
-      for (const locale of ["vi", "en"] as const) {
-        await tx
+        .where(eq(capabilities.id, values.id)),
+      ...(["vi", "en"] as const).map((locale) =>
+        db
           .update(capabilityTranslations)
           .set(values[locale])
           .where(
@@ -659,9 +670,9 @@ export async function updateCapability(
               eq(capabilityTranslations.capabilityId, values.id),
               eq(capabilityTranslations.locale, locale),
             ),
-          );
-      }
-    });
+          ),
+      ),
+    ]);
     refreshPublic();
     revalidatePath("/admin/capabilities");
   });

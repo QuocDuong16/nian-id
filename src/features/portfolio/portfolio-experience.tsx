@@ -20,6 +20,21 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
   );
 
   const firstProject = projects[0];
+  const locationLabel =
+    locale === "vi"
+      ? profile.location
+      : profile.location === "Việt Nam"
+        ? "Vietnam"
+        : profile.location;
+  const counts = useMemo(
+    () => ({
+      all: projects.length,
+      product: projects.filter((project) => project.group === "product").length,
+      design: projects.filter((project) => project.group === "design").length,
+      creative: projects.filter((project) => project.group === "creative").length,
+    }),
+    [projects],
+  );
   const copy =
     locale === "vi"
       ? {
@@ -43,6 +58,7 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
           previewAria: "Xem trước hồ sơ dự án",
           openEssay: "Đọc tiểu luận →",
           emptyProjects: "Không có hồ sơ nào trong nhóm này.",
+          viewAll: "Xem tất cả dự án",
         }
       : {
           readFirst: "Read first dossier →",
@@ -65,6 +81,7 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
           previewAria: "Project plate preview",
           openEssay: "Read essay →",
           emptyProjects: "No dossiers in this category.",
+          viewAll: "View all projects",
         };
 
   const totalCount = String(projects.length).padStart(2, "0");
@@ -81,8 +98,7 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
           <span>{profile.availabilityLabel}</span>
         </div>
         <div>
-          {profile.displayName} · {profile.professionalTitle} · {profile.location} (
-          {profile.timezone})
+          {profile.displayName} · {profile.professionalTitle} · {locationLabel} ({profile.timezone})
         </div>
       </div>
 
@@ -113,17 +129,23 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
           </span>
         </h2>
         <div className="filter-group" role="group" aria-label={copy.filterLabel}>
-          {copy.filters.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className="filter-chip"
-              aria-pressed={filter === item.key}
-              onClick={() => setFilter(item.key)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {copy.filters
+            .filter((item) => item.key === "all" || counts[item.key] > 0)
+            .map((item) => {
+              const count = counts[item.key];
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  className="filter-chip"
+                  aria-pressed={filter === item.key}
+                  onClick={() => setFilter(item.key)}
+                >
+                  {item.label}
+                  <span className="filter-count">{String(count).padStart(2, "0")}</span>
+                </button>
+              );
+            })}
         </div>
       </div>
 
@@ -171,7 +193,12 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
               ))}
             </ul>
           ) : (
-            <p className="ledger-empty">{copy.emptyProjects}</p>
+            <div className="ledger-empty-block">
+              <p className="ledger-empty">{copy.emptyProjects}</p>
+              <button type="button" className="btn-text" onClick={() => setFilter("all")}>
+                {copy.viewAll}
+              </button>
+            </div>
           )}
 
           <div className="ledger-footnote">
@@ -204,6 +231,8 @@ export function PortfolioExperience({ payload }: { payload: PortfolioExperienceP
                         alt={project.title}
                         width={1200}
                         height={900}
+                        loading={index === 0 ? "eager" : "lazy"}
+                        fetchPriority={index === 0 ? "high" : "auto"}
                         unoptimized
                       />
                     ) : (

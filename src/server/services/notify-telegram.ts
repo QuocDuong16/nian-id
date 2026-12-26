@@ -2,9 +2,7 @@ import { env } from "@/server/env";
 import { log } from "@/server/log";
 
 type ContactNotification = {
-  name: string;
-  email: string;
-  message: string;
+  messageId?: string | undefined;
   locale: "vi" | "en";
   projectSlug?: string | null;
   spamScore: number;
@@ -15,17 +13,21 @@ function escapeHtml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+/**
+ * Privacy-minimised alert: Telegram receives only routing metadata (locale,
+ * project, spam score, time, short message reference) — never the sender's
+ * name, email address, or message body, which stay in the D1 admin inbox.
+ */
 export function buildContactNotificationText(input: ContactNotification) {
   const warning = input.spamScore > 0 ? " ⚠️ <i>spam suspect</i>" : "";
   const projectLine = input.projectSlug
     ? `\n🪐 Project: <b>${escapeHtml(input.projectSlug)}</b>`
     : "";
+  const reference = input.messageId ? ` · #${input.messageId.slice(0, 8)}` : "";
   return [
     `📩 <b>New contact message</b>${warning}`,
-    `👤 ${escapeHtml(input.name)} — ${escapeHtml(input.email)}`,
-    `🌐 Locale: ${input.locale.toUpperCase()} · 🕒 ${input.receivedAt.toISOString().slice(0, 16).replace("T", " ")} UTC${projectLine}`,
-    "",
-    escapeHtml(input.message.slice(0, 1500)),
+    `🌐 Locale: ${input.locale.toUpperCase()} · 🕒 ${input.receivedAt.toISOString().slice(0, 16).replace("T", " ")} UTC${projectLine}${reference}`,
+    `Open /admin/messages to view details. No personal data is sent through Telegram.`,
   ].join("\n");
 }
 

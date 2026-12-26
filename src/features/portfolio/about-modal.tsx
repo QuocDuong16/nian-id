@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { Icon } from "@/components/icon";
@@ -25,18 +27,37 @@ export function AboutModal({
   onOpenContact?: () => void;
 }) {
   const panelRef = useDialog(true, onClose);
+  const [copied, setCopied] = useState(false);
   const copy =
     locale === "vi"
       ? {
           close: "Đóng",
           links: "Liên kết",
           cta: "Bắt đầu trò chuyện →",
+          openMail: "Mở ứng dụng mail",
+          copyEmail: "Sao chép email",
+          copied: "Đã sao chép",
+          privacy: "Chính sách quyền riêng tư",
         }
       : {
           close: "Close",
           links: "Links",
           cta: "Start a conversation →",
+          openMail: "Open mail app",
+          copyEmail: "Copy email",
+          copied: "Copied",
+          privacy: "Privacy Policy",
         };
+
+  async function handleCopyEmail() {
+    try {
+      await navigator.clipboard.writeText(profile.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.location.href = `mailto:${profile.email}`;
+    }
+  }
 
   return (
     <div
@@ -105,14 +126,21 @@ export function AboutModal({
                 </a>
               </li>
             ))}
-            <li>
-              <a className="social-link" href={`mailto:${profile.email}`}>
-                {profile.email}
-              </a>
-            </li>
           </ul>
+          <div className="about-contact-row">
+            <a className="social-link" href={`mailto:${profile.email}`}>
+              {copy.openMail} <Icon name="arrow" />
+            </a>
+            <button type="button" className="social-link" onClick={handleCopyEmail}>
+              {copied ? copy.copied : copy.copyEmail}
+            </button>
+          </div>
           <p className="about-meta">
-            {profile.location} · {profile.timezone}
+            <a href={`mailto:${profile.email}`}>{profile.email}</a> · {profile.location} ·{" "}
+            {profile.timezone} ·{" "}
+            <Link className="about-privacy-link" href={`/${locale}/privacy`}>
+              {copy.privacy}
+            </Link>
           </p>
         </div>
 

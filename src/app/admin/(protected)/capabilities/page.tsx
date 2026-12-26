@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, like, or } from "drizzle-orm";
 import { capabilities, capabilityTranslations } from "@/db/schema";
 import { ActionForm, SubmitButton } from "@/features/admin/action-form";
 import { ConfirmDialog } from "@/features/admin/confirm-dialog";
@@ -32,7 +32,7 @@ export default async function CapabilitiesPage({
     kind === "all" ? undefined : eq(capabilities.kind, kind),
     visible === "all" ? undefined : eq(capabilities.published, visible === "published"),
     query
-      ? or(ilike(capabilities.slug, `%${query}%`), ilike(capabilityTranslations.name, `%${query}%`))
+      ? or(like(capabilities.slug, `%${query}%`), like(capabilityTranslations.name, `%${query}%`))
       : undefined,
   );
   const [items, translations, [totalRow]] = await Promise.all([

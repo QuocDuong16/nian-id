@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, or } from "drizzle-orm";
+import { and, count, desc, eq, like, or } from "drizzle-orm";
 import { contactMessages } from "@/db/schema";
 import { queryChoice, queryPage, queryValue, type SearchParams } from "@/features/admin/filters";
 import { ListFilters, Pagination } from "@/features/admin/list-filters";
@@ -29,9 +29,9 @@ export default async function MessagesPage({
     status === "all" ? undefined : eq(contactMessages.status, status),
     query
       ? or(
-          ilike(contactMessages.name, `%${query}%`),
-          ilike(contactMessages.email, `%${query}%`),
-          ilike(contactMessages.message, `%${query}%`),
+          like(contactMessages.name, `%${query}%`),
+          like(contactMessages.email, `%${query}%`),
+          like(contactMessages.message, `%${query}%`),
         )
       : undefined,
   );
@@ -101,6 +101,12 @@ export default async function MessagesPage({
                 <span>{message.locale.toUpperCase()}</span>
                 <span>Spam score {message.spamScore}</span>
                 <span>{message.sourcePath}</span>
+                {message.consentAt ? (
+                  <span>
+                    Consent {message.consentAt.toLocaleDateString("en-US")} (
+                    {message.consentVersion})
+                  </span>
+                ) : null}
               </div>
               <footer>
                 <AdminLinkButton

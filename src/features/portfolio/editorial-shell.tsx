@@ -64,11 +64,11 @@ function buildLocaleHref(pathname: string, currentLocale: Locale, targetLocale: 
 
 export function EditorialShell({
   payload,
-  contactToken,
+  turnstileSiteKey,
   children,
 }: {
   payload: PortfolioExperiencePayload;
-  contactToken: string;
+  turnstileSiteKey?: string | undefined;
   children: ReactNode;
 }) {
   const { locale, profile, about, capabilities, tracks, socialLinks } = payload;
@@ -106,12 +106,14 @@ export function EditorialShell({
           audioToggleLabel: "Âm thanh ambient",
           audioPopoverLabel: "Trình phát âm thanh ambient",
           audioHeading: "Web Audio · Tổng hợp trực tiếp",
+          audioFallback: "Âm nền",
           play: "Phát",
           pause: "Tạm dừng",
           volume: "Âm lượng",
           noTrack: "Chưa có bản nhạc nào.",
           audioBlocked: "Trình duyệt đang chặn âm thanh. Hãy cho phép âm thanh rồi thử lại.",
           footerSuffix: "Hồ sơ biên tập & Mục lục dự án",
+          privacy: "Quyền riêng tư",
         }
       : {
           colophon: "№ 04 · PAPER EDITION 2026",
@@ -124,12 +126,14 @@ export function EditorialShell({
           audioToggleLabel: "Ambient audio",
           audioPopoverLabel: "Ambient audio player",
           audioHeading: "Web Audio · Synthesized live",
+          audioFallback: "Ambient",
           play: "Play",
           pause: "Pause",
           volume: "Volume",
           noTrack: "No tracks published yet.",
           audioBlocked: "The browser blocked audio playback. Allow audio and try again.",
           footerSuffix: "Editorial Dossier & Paper Index",
+          privacy: "Privacy",
         };
 
   const showToast = useCallback((message: string) => {
@@ -144,6 +148,16 @@ export function EditorialShell({
       audioRef.current?.dispose();
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     };
+  }, []);
+
+  // Warm the lazy dialog chunks after first paint so About and Contact open
+  // immediately from any route, including long case-study pages.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import("./about-modal");
+      void import("@/features/contact/contact-panel");
+    }, 900);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -249,7 +263,12 @@ export function EditorialShell({
     audioRef.current?.setVolume(next);
   }
 
-  const externalSocials = socialLinks.filter((item) => item.url.startsWith("http"));
+  const locationLabel =
+    locale === "vi"
+      ? profile.location
+      : profile.location === "Việt Nam"
+        ? "Vietnam"
+        : profile.location;
   const viHref = buildLocaleHref(pathname, locale, "vi");
   const enHref = buildLocaleHref(pathname, locale, "en");
 
@@ -272,10 +291,15 @@ export function EditorialShell({
             >
               {copy.navIndex}
             </Link>
-            <button type="button" className="nav-btn" onClick={openAbout}>
+            <button type="button" className="nav-btn" aria-haspopup="dialog" onClick={openAbout}>
               {copy.navAbout}
             </button>
-            <button type="button" className="nav-btn" onClick={() => openContact()}>
+            <button
+              type="button"
+              className="nav-btn"
+              aria-haspopup="dialog"
+              onClick={() => openContact()}
+            >
               {copy.navContact}
             </button>
           </nav>
@@ -296,7 +320,7 @@ export function EditorialShell({
                 <span />
               </span>
               <span className="audio-btn-text">
-                {audioPlaying && currentTrack ? currentTrack.title : "Ambient"}
+                {audioPlaying && currentTrack ? currentTrack.title : copy.audioFallback}
               </span>
             </button>
 
@@ -391,14 +415,18 @@ export function EditorialShell({
             © 2026 {profile.displayName} · {copy.footerSuffix}
           </span>
           <div className="footer-links">
-            {externalSocials.map((social) => (
-              <a key={social.id} href={social.url} target="_blank" rel="noopener noreferrer">
+            {socialLinks.map((social) => (
+              <a
+                key={social.id}
+                href={social.url}
+                target={social.url.startsWith("http") ? "_blank" : undefined}
+                rel={social.url.startsWith("http") ? "noopener noreferrer" : undefined}
+              >
                 {social.label} <Icon name="arrow" />
               </a>
             ))}
-            <button type="button" onClick={() => openContact()}>
-              {profile.email}
-            </button>
+            <a href={`mailto:${profile.email}`}>{profile.email}</a>
+            <Link href={`/${locale}/privacy`}>{copy.privacy}</Link>
             <button type="button" onClick={openAbout}>
               {copy.navAbout}
             </button>
@@ -410,7 +438,7 @@ export function EditorialShell({
         <AboutModal
           locale={locale}
           about={about}
-          profile={profile}
+          profile={{ ...profile, location: locationLabel }}
           socialLinks={socialLinks}
           capabilities={capabilities}
           onClose={() => setAboutOpen(false)}
@@ -421,7 +449,7 @@ export function EditorialShell({
       {contactOpen ? (
         <ContactPanel
           locale={locale}
-          formToken={contactToken}
+          turnstileSiteKey={turnstileSiteKey}
           profileEmail={profile.email}
           {...(contactProject
             ? { projectId: contactProject.id, projectTitle: contactProject.title }

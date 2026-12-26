@@ -1,4 +1,4 @@
-import { and, asc, count, eq, ilike, or } from "drizzle-orm";
+import { and, asc, count, eq, like, or } from "drizzle-orm";
 import Link from "next/link";
 import { projectPlanetMappings, projects, projectTranslations } from "@/db/schema";
 import { queryChoice, queryValue, type SearchParams } from "@/features/admin/filters";
@@ -39,7 +39,7 @@ export default async function ProjectsAdminPage({
   const condition = and(
     status === "all" ? undefined : eq(projects.status, status),
     query
-      ? or(ilike(projects.slug, `%${query}%`), ilike(projectTranslations.title, `%${query}%`))
+      ? or(like(projects.slug, `%${query}%`), like(projectTranslations.title, `%${query}%`))
       : undefined,
   );
   const [rows, [totalRow]] = await Promise.all([

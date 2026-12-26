@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { auth, signIn } from "@/auth";
+import { getSession, githubOAuthConfigured } from "@/auth";
 import { SubmitButton } from "@/features/admin/action-form";
 import { adminGithubIds } from "@/server/env";
 
@@ -9,10 +9,10 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const session = await auth();
+  const session = await getSession();
   if (session?.user.githubId && adminGithubIds().has(session.user.githubId)) redirect("/admin");
   const { error } = await searchParams;
-  const configured = Boolean(process.env.AUTH_GITHUB_ID && process.env.AUTH_GITHUB_SECRET);
+  const configured = githubOAuthConfigured();
 
   return (
     <main className="admin-login" id="main-content" tabIndex={-1}>
@@ -34,16 +34,17 @@ export default async function LoginPage({
         {!configured ? (
           <p className="admin-alert">GitHub sign-in is not configured in this environment.</p>
         ) : null}
-        <form
-          action={async () => {
-            "use server";
-            await signIn("github", { redirectTo: "/admin" });
-          }}
-        >
-          <SubmitButton variant="primary" disabled={!configured} pendingLabel="Connecting…">
+        {configured ? (
+          <form action="/api/auth/github" method="get">
+            <SubmitButton variant="primary" pendingLabel="Connecting…">
+              Continue with GitHub
+            </SubmitButton>
+          </form>
+        ) : (
+          <SubmitButton variant="primary" disabled pendingLabel="Connecting…">
             Continue with GitHub
           </SubmitButton>
-        </form>
+        )}
         <Link href="/">← Back to portfolio</Link>
       </section>
     </main>
