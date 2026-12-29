@@ -478,12 +478,12 @@ const projectSeed = [
     repositoryUrl: null,
     vi: {
       title: "Niandio",
-      shortSummary: "Website báo giá thiết kế website với 4 gói và 27 hạng mục minh bạch",
+      shortSummary: "Website báo giá với 16 dịch vụ, 5 nhóm và 21 hạng mục minh bạch",
       category: "Thiết kế & nội dung · Website báo giá",
       description:
-        "Website báo giá dịch vụ thiết kế website trình bày 4 gói theo giai đoạn kinh doanh, 27 hạng mục so sánh và phạm vi bàn giao rõ ràng.",
+        "Website báo giá dịch vụ thiết kế website trình bày 16 dịch vụ chia 5 nhóm từ 1 triệu, 21 hạng mục so sánh và 17 trang dịch vụ chi tiết.",
       highlight:
-        "Không có chữ “liên hệ để biết thêm”: giá, phí định kỳ, quy trình 5 bước và quyền sở hữu mã nguồn – tài khoản – dữ liệu được nói rõ trước khi go-live.",
+        "Không có chữ “liên hệ để biết thêm”: giá, phí bên thứ ba, thanh toán 40/30/30 và quyền sở hữu mã nguồn – tài khoản – dữ liệu được nói rõ trước khi go-live.",
       role: "Thiết kế & phát triển web",
       focus: "Sản phẩm dịch vụ & SEO",
       statusLabel: "Đang vận hành",
@@ -491,56 +491,56 @@ const projectSeed = [
     },
     en: {
       title: "Niandio",
-      shortSummary: "Website pricing site with four packages and 27 transparent line items",
+      shortSummary: "Pricing site with 16 services, 5 groups, and 21 transparent line items",
       category: "Design & content · Pricing site",
       description:
-        "A web-design pricing site presenting four packages by business stage, 27 comparable line items, and a clear delivery scope.",
+        "A web-design pricing site presenting 16 services in 5 groups from 1M VND, 21 comparison rows, and 17 dedicated service pages.",
       highlight:
-        "No “contact us for pricing”: prices, recurring fees, a five-step process, and ownership of code, accounts, and data are stated before go-live.",
+        "No “contact us for pricing”: prices, third-party fees, 40/30/30 payment milestones, and ownership of code, accounts, and data are stated before go-live.",
       role: "Design & web development",
       focus: "Service design & SEO",
       statusLabel: "Live",
       orbitLabel: "Plate VI",
     },
     context: {
-      vi: "Niandio (niand.io.vn) là website báo giá dịch vụ thiết kế website, công khai 4 gói từ Catalogue số đến Shop Chuyên Nghiệp, đi kèm 27 hạng mục so sánh minh bạch và các khoản phí định kỳ được liệt kê trước khi go-live.\n\nMục tiêu của trang là thay câu trả lời “liên hệ để biết thêm” bằng phạm vi, thời gian thanh toán và quyền sở hữu rõ ràng để khách hàng tự chọn mức đầu tư phù hợp. Trang đang vận hành tại [niand.io.vn](https://niand.io.vn).",
-      en: "Niandio (niand.io.vn) is a pricing website for web-design services, publishing four packages from Catalogue Số to Shop Chuyên Nghiệp alongside 27 comparable line items and recurring fees listed before go-live.\n\nThe goal is to replace “contact us for pricing” with clear scope, payment milestones, and ownership so visitors can choose the right investment level themselves. It is live at [niand.io.vn](https://niand.io.vn).",
+      vi: "Niandio (niand.io.vn) là website báo giá dịch vụ thiết kế website, công khai 16 dịch vụ chia 5 nhóm — từ Landing Page 1–2 triệu đến Shop Chuyên Nghiệp 16–22 triệu và hai gói dự án riêng báo theo phạm vi — kèm bảng so sánh 21 hạng mục, 17 trang dịch vụ và các khoản phí định kỳ được liệt kê trước khi go-live.\n\nMục tiêu của trang là thay câu trả lời “liên hệ để biết thêm” bằng phạm vi, mốc thời gian, thanh toán 40/30/30 và quyền sở hữu rõ ràng để khách tự chọn mức đầu tư phù hợp. Trang đang vận hành tại [niand.io.vn](https://niand.io.vn).",
+      en: "Niandio (niand.io.vn) is a pricing website for web-design services, publishing 16 services in 5 groups — from a 1–2M VND landing page to a 16–22M VND professional shop plus two scope-based custom engagements — alongside 21 comparison rows, 17 service pages, and recurring fees listed before go-live.\n\nThe goal is to replace “contact us for pricing” with clear scope, timelines, 40/30/30 payment milestones, and ownership so visitors can choose the right investment level themselves. It is live at [niand.io.vn](https://niand.io.vn).",
     },
     sections: [
       {
         vi: {
           heading: "Minh bạch phạm vi & giá",
           bodyMarkdown:
-            "Trang tổ chức nội dung theo bốn gói: Catalogue Số, Website Doanh Nghiệp, Shop Khởi Nghiệp và Shop Chuyên Nghiệp, kèm ghi chú Dự án riêng/Custom. Mỗi gói nêu rõ tính năng, thanh toán theo 3 đợt nghiệm thu và ranh giới giữa phần bàn giao với các khoản phí định kỳ như tên miền, hạ tầng hosting & CDN, cổng thanh toán và vận chuyển.\n\nBảng so sánh 27 hạng mục giúp khách hàng đối chiếu từng gói thay vì phải suy đoán; câu hỏi thường gặp và phần giải thích “AI làm website rẻ, cho đến khi có chuyện” xử lý các phản đối phổ biến trước khi liên hệ.",
+            "Danh mục được tổ chức thành 5 nhóm dạng accordion — Starter Websites, Business Websites, Catalogue & Commerce, Industry Solutions và Custom Development — với bộ lọc theo 6 nhu cầu và bảng so sánh 21 hạng mục chia 3 tiêu chí. Mỗi dịch vụ nêu rõ giá, thời gian tính bằng ngày làm việc, tính năng, thanh toán 3 đợt 40/30/30 và ranh giới với phí bên thứ ba như tên miền, hạ tầng, cổng thanh toán, vận chuyển và email/SMS.\n\n17 trang dịch vụ đi sâu vào “phù hợp nhất khi nào / chưa phù hợp nếu…”, ví dụ triển khai, quy trình có mốc thời gian và 8–11 FAQ riêng; nút báo giá trên mỗi trang mở form với dịch vụ đã chọn sẵn. Bảng mặt bằng giá thị trường 12/2026 đặt giá Niandio cạnh các phân khúc chung, ghi rõ loại nguồn và không nêu tên đối thủ.",
         },
         en: {
           heading: "Transparent scope & pricing",
           bodyMarkdown:
-            "The site is organized around four packages — Catalogue Số, Website Doanh Nghiệp, Shop Khởi Nghiệp, and Shop Chuyên Nghiệp — plus a custom project note. Each package states features, three-stage payment, and the boundary between delivery and recurring costs such as domain, hosting/CDN, payment gateway, and shipping.\n\nA 27-row comparison table lets visitors check every package instead of guessing; the FAQ and the “cheap AI websites until something breaks” section address common objections before contact.",
+            "The catalog is organized into 5 accordion groups — Starter Websites, Business Websites, Catalogue & Commerce, Industry Solutions, and Custom Development — with a 6-need finder and a 21-row comparison table across 3 criteria sets. Each service states its price, duration in working days, features, three-stage 40/30/30 payment, and the boundary with third-party costs such as domain, hosting, payment gateway, shipping, and email/SMS.\n\n17 service pages go deeper into best-fit and non-fit cases, implementation examples, a timelineed process, and 8–11 page-specific FAQs; each CTA opens the quote form with that service preselected. A 12/2026 market benchmark places Niandio's prices alongside market segments by source type without naming competitors.",
         },
       },
       {
         vi: {
           heading: "Tối ưu tìm kiếm & chuyển đổi",
           bodyMarkdown:
-            "Mỗi gói đều gắn với Technical SEO, Core Web Vitals và Page Experience; nội dung trang được tổ chức thành các khối dễ quét: bảng giá, so sánh mặt bằng thị trường, chi phí định kỳ, quy trình 5 bước từ khảo sát đến bàn giao và cam kết bàn giao 100% mã nguồn, tài khoản, dữ liệu.\n\nCác điểm chạm chuyển đổi được đặt lặp lại nhưng không gây rối: CTA “Nhận báo giá trong 24h”, thanh thông tin cam kết và biểu mẫu liên hệ ngắn.",
+            "Mỗi dịch vụ đều gắn với Technical SEO, Core Web Vitals (LCP ≤ 2,5s · INP ≤ 200ms · CLS ≤ 0,1) và Page Experience; danh mục, giá, bảng so sánh và FAQ dùng chung một nguồn dữ liệu để trang chủ, 17 trang dịch vụ, sitemap 21 URL và JSON-LD (đủ 16 Offer cùng founder) luôn khớp nhau.\n\nSite build tĩnh bằng Astro, phục vụ qua Cloudflare Workers với form báo giá gửi về Telegram và Email Routing, không lưu lead trên server. Điểm chạm chuyển đổi gồm CTA “Nhận báo giá trong 24h”, liên kết `?dv=` chọn sẵn dịch vụ và trang “AI làm web rẻ — cho đến khi có chuyện” với 8 rủi ro cùng checklist 10 câu hỏi trước khi đặt cọc, xử lý phản đối trước khi liên hệ.",
         },
         en: {
           heading: "Search visibility & conversion",
           bodyMarkdown:
-            "Every package is tied to Technical SEO, Core Web Vitals, and Page Experience, while the page is structured into scannable blocks: pricing, market comparison, recurring costs, a five-step survey-to-handover process, and a commitment to 100% code, account, and data ownership.\n\nConversion touchpoints repeat without clutter: a “quote within 24h” CTA, a commitment strip, and a short contact form.",
+            "Every service is tied to Technical SEO, Core Web Vitals (LCP ≤ 2.5s · INP ≤ 200ms · CLS ≤ 0.1), and Page Experience; catalog, prices, comparison rows, and FAQs share one data source so the homepage, 17 service pages, 21-URL sitemap, and JSON-LD (all 16 Offers plus founder) stay in sync.\n\nThe site is built as static Astro output served by Cloudflare Workers, with quote submissions routed to Telegram and Email Routing and no leads stored on the server. Conversion touchpoints include a “quote within 24h” CTA, `?dv=` preselected-service links, and an “AI makes websites cheap — until it doesn't” risk page with 8 failure modes and a 10-question checklist before deposit.",
         },
       },
       {
         vi: {
           heading: "Kết quả & Bài học",
           bodyMarkdown:
-            "Website đang vận hành công khai với 4 mức đầu tư, 27 hạng mục so sánh, 5 bước triển khai và thanh toán chia 3 đợt; thông điệp cốt lõi là “Không chỉ đẹp. Phải bán được hàng.”\n\nBài học là với dịch vụ B2B nhỏ, sự rõ ràng về phạm vi và quyền sở hữu có giá trị hơn hiệu ứng hào nhoáng; trang ưu tiên cấu trúc nội dung, tốc độ và khả năng tự phục vụ của khách hàng trước khi họ gửi yêu cầu.",
+            "Website đang vận hành công khai với 16 dịch vụ / 5 nhóm, 21 hạng mục so sánh, 17 trang dịch vụ, quy trình 5 bước và thanh toán chia 3 đợt; thông điệp cốt lõi là “Không chỉ đẹp. Phải bán được hàng.”\n\nBài học là với dịch vụ B2B nhỏ, sự rõ ràng về phạm vi, nguồn giá và quyền sở hữu có giá trị hơn hiệu ứng hào nhoáng; việc đưa cả mốc chậm phản hồi nghiệm thu, cơ chế giải quyết tranh chấp và thời hạn xoá tin nhắn lên trang pháp lý giúp khách yên tâm trước khi gửi yêu cầu.",
         },
         en: {
           heading: "Outcome & lessons",
           bodyMarkdown:
-            "The site is live with four investment tiers, 27 comparison items, a five-step process, and three payment stages; its core message is “not just pretty — it has to sell.”\n\nThe lesson is that for small B2B services, clarity about scope and ownership beats flashy effects; the site prioritizes content structure, speed, and customer self-service before an enquiry is sent.",
+            "The site is live with 16 services in 5 groups, 21 comparison rows, 17 service pages, a five-step process, and three payment stages; its core message is “not just pretty — it has to sell.”\n\nThe lesson is that for small B2B services, clarity about scope, pricing sources, and ownership beats flashy effects; publishing acceptance-response timelines, dispute resolution, and message-retention limits on the legal pages builds confidence before an enquiry is sent.",
         },
       },
     ],

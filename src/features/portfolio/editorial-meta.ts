@@ -104,9 +104,10 @@ export const FALLBACK_PLATES: Record<
   },
   niandio: {
     url: "/plates/niandio.webp",
-    captionVi: "Bản in VI — Website báo giá thiết kế website với 4 gói và 27 hạng mục minh bạch.",
+    captionVi:
+      "Bản in VI — Website báo giá thiết kế website với 16 dịch vụ, 5 nhóm và 21 hạng mục minh bạch.",
     captionEn:
-      "Plate VI — Web-design pricing site with four packages and 27 transparent line items.",
+      "Plate VI — Web-design pricing site with 16 services, 5 groups, and 21 transparent line items.",
   },
 };
 
@@ -195,8 +196,8 @@ export const PROJECT_DETAIL_PLATES: Record<
     url: "/plates/niandio-detail.webp",
     width: 1200,
     height: 750,
-    captionVi: "Trang báo giá Niandio — 4 gói, 27 hạng mục và phạm vi bàn giao.",
-    captionEn: "Niandio pricing page — four packages, 27 line items, and delivery scope.",
+    captionVi: "Trang báo giá Niandio — 16 dịch vụ, 5 nhóm, 21 hạng mục và phạm vi bàn giao.",
+    captionEn: "Niandio pricing page — 16 services, 5 groups, 21 line items, and delivery scope.",
   },
 };
 
