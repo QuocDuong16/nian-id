@@ -761,6 +761,22 @@ test("localizes the public 404 page", async ({ page }) => {
   );
 });
 
+test("renders the branded 404 on unprefixed unknown paths", async ({ page }) => {
+  for (const path of ["/g", "/g/deeper"]) {
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(404);
+    await expect(page.locator("html"), path).toHaveAttribute("lang", "vi");
+    await expect(page.getByRole("heading", { level: 1 }), path).toHaveText(
+      "Không tìm thấy trang này.",
+    );
+    await expect(page.getByRole("link", { name: "Về bảng chỉ mục" }), path).toHaveAttribute(
+      "href",
+      "/vi",
+    );
+    await expect(page.locator("body"), path).not.toContainText("This page could not be found");
+  }
+});
+
 test("a synchronous double submit sends one request", async ({ page }) => {
   let requests = 0;
   await page.route("**/api/contact", async (route) => {
